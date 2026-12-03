@@ -120,7 +120,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       )}
 
       {nothing ? (
-        <div className="workspace-panel border-dashed p-10 text-center text-base text-gray-600">
+        <div className="workspace-panel workspace-panel-dashed p-10 text-center text-base text-gray-600">
           Nothing is waiting. <Link href="/generate/quick" className="text-violet-700 underline">Write a post</Link> or check back tomorrow morning.
         </div>
       ) : (
