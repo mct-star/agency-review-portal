@@ -38,7 +38,7 @@
   text-wrap: balance;
 }
 .workspace h2, .workspace h3 { letter-spacing: -.02em; }
-.workspace-content { width: 100%; max-width: 1280px; margin-inline: auto; padding: 28px 20px 80px; }
+.workspace-content { width: 100%; max-width: 1280px; margin-inline: auto; padding: 28px 20px 112px; }
 .workspace-eyebrow { color: var(--secondary); font-size: 12px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
 .workspace-title { margin-top: 8px; }
 .workspace-description { margin-top: 12px; max-width: 62ch; color: var(--secondary); font-size: 16px; line-height: 1.5; }
@@ -80,7 +80,8 @@
 .workspace-quick input, .workspace-quick select, .workspace-quick textarea { font-size: 16px; }
 .workspace-quick textarea { line-height: 1.6; }
 .workspace-result-tools button { min-height: 44px; }
-.workspace-calendar-toolbar { padding: 16px; }
+.workspace-calendar-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; }
+.workspace-calendar-toolbar select, .workspace-calendar-toolbar input { border-color: var(--line); background: var(--surface); }
 .workspace-calendar-toolbar button, .workspace-calendar-toolbar select, .workspace-calendar-toolbar input { min-height: 44px; }
 
 /* One bold welcome, with quieter colour marking each part of the journey. */
@@ -158,11 +159,12 @@
 }
 
 @media (min-width: 768px) {
-  .workspace-content { padding: 36px 32px 80px; }
+  .workspace-content { padding: 36px 32px 112px; }
 }
 @media (max-width: 639px) {
   .workspace-welcome { padding: 24px; }
   .workspace-welcome::before { display: none; }
+  .workspace-welcome-art { display: none; }
   .workspace-review-row { align-items: stretch; flex-direction: column; gap: 12px; }
   .workspace-summary > div { padding: 16px 12px; }
   .workspace-calendar-toolbar input { font-size: 16px; }

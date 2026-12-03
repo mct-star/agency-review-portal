@@ -22,13 +22,13 @@ export default async function CompaniesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Companies</h1>
+      <div className="flex flex-wrap items-end justify-between gap-5">
+        <h1 className="workspace-title">Companies</h1>
         <AddCompanyButton />
       </div>
 
       {/* Company cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {(companies || []).map((company: Company) => {
           const initials = (company.spokesperson_name || company.name)
             .split(" ")
@@ -38,10 +38,10 @@ export default async function CompaniesPage() {
             .slice(0, 2);
 
           return (
-            <div key={company.id} className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+            <div key={company.id} className="workspace-panel workspace-card flex h-full flex-col overflow-hidden">
             <Link
               href={`/setup/${company.id}`}
-              className="group block transition-all hover:bg-gray-50"
+              className="group block flex-1 transition-all hover:bg-gray-50"
             >
               {/* Brand bar */}
               <div className="h-1.5" style={{ backgroundColor: company.brand_color || "#e5e7eb" }} />
@@ -67,7 +67,7 @@ export default async function CompaniesPage() {
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-base font-bold text-gray-900 group-hover:text-sky-700">
+                    <h3 className="text-base font-bold text-gray-900 group-hover:text-violet-800">
                       {company.name}
                     </h3>
                     {company.spokesperson_name && (
@@ -95,23 +95,25 @@ export default async function CompaniesPage() {
                 <div className="mt-4 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-gray-500">{company.slug}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${
+                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
                       company.plan === "agency"
-                        ? "bg-purple-100 text-purple-700"
+                        ? "bg-violet-100 text-violet-800"
                         : company.plan === "pro"
-                        ? "bg-sky-100 text-sky-700"
-                        : "bg-gray-100 text-gray-500"
+                        ? "bg-sky-100 text-sky-800"
+                        : "bg-gray-100 text-gray-700"
                     }`}>
                       {company.plan || "free"}
                     </span>
                   </div>
-                  <span className="text-xs font-medium text-sky-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span className="text-xs font-medium text-violet-700 opacity-0 group-hover:opacity-100 transition-opacity">
                     Configure →
                   </span>
                 </div>
               </div>
             </Link>
-            <ViewAsButton companyId={company.id} companyName={company.name} />
+            <div className="mt-auto">
+              <ViewAsButton companyId={company.id} companyName={company.name} />
+            </div>
             </div>
           );
         })}

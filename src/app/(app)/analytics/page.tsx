@@ -149,14 +149,14 @@ export default async function AnalyticsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">LinkedIn analytics</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h1 className="workspace-title">LinkedIn analytics</h1>
+          <p className="workspace-description">
             Engagement for LinkedIn posts published through this platform. Other social networks and posts published outside this platform are not counted here.
           </p>
         </div>
-        {isAdmin && <PollButton />}
+        {isAdmin && <div className="shrink-0"><PollButton /></div>}
       </div>
 
       {/* Summary Cards */}
@@ -185,21 +185,22 @@ export default async function AnalyticsPage() {
 
       {/* Post Type Breakdown */}
       {postTypeBreakdown.length > 0 && (
-        <div className="rounded-xl border border-gray-200 bg-white p-6">
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">
+        <div className="workspace-panel p-6">
+          <h2 className="workspace-section-title mb-4">
             Performance by Post Type
           </h2>
           <div className="space-y-3">
             {postTypeBreakdown.map((pt) => (
               <div key={pt.name} className="flex items-center gap-3">
-                <span className="w-36 shrink-0 text-sm text-gray-600 truncate">
+                <span className="w-24 sm:w-36 shrink-0 text-sm text-gray-600 truncate">
                   {pt.name}
                 </span>
                 <div className="flex-1">
-                  <div className="h-6 rounded-full bg-gray-100 overflow-hidden">
+                  <div className="h-3 rounded-full bg-gray-100 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-emerald-500 transition-all"
+                      className="h-full rounded-full transition-all"
                       style={{
+                        background: "var(--purple-ink)",
                         width: `${(pt.avgEngagement / maxPostTypeEngagement) * 100}%`,
                       }}
                     />
@@ -219,21 +220,22 @@ export default async function AnalyticsPage() {
 
       {/* Day of Week Breakdown */}
       {dayBreakdown.length > 0 && (
-        <div className="rounded-xl border border-gray-200 bg-white p-6">
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">
+        <div className="workspace-panel p-6">
+          <h2 className="workspace-section-title mb-4">
             Performance by Day of Week
           </h2>
           <div className="space-y-3">
             {dayBreakdown.map((d) => (
               <div key={d.name} className="flex items-center gap-3">
-                <span className="w-24 shrink-0 text-sm text-gray-600">
+                <span className="w-24 sm:w-36 shrink-0 text-sm text-gray-600">
                   {d.name}
                 </span>
                 <div className="flex-1">
-                  <div className="h-6 rounded-full bg-gray-100 overflow-hidden">
+                  <div className="h-3 rounded-full bg-gray-100 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-emerald-400 transition-all"
+                      className="h-full rounded-full transition-all"
                       style={{
+                        background: "var(--purple)",
                         width: `${(d.avgEngagement / maxDayEngagement) * 100}%`,
                       }}
                     />
@@ -252,9 +254,9 @@ export default async function AnalyticsPage() {
       )}
 
       {/* Performance Table */}
-      <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+      <div className="workspace-panel overflow-hidden">
         <div className="border-b border-gray-200 px-6 py-4">
-          <h2 className="text-lg font-semibold text-gray-900">
+          <h2 className="workspace-section-title">
             Recent Post Performance
           </h2>
         </div>
@@ -268,7 +270,7 @@ export default async function AnalyticsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-gray-100 bg-gray-50">
+                <tr className="border-b border-gray-200 bg-gray-50">
                   <th className="px-6 py-3 font-medium text-gray-500">Post</th>
                   <th className="px-4 py-3 font-medium text-gray-500 text-right">Likes</th>
                   <th className="px-4 py-3 font-medium text-gray-500 text-right">Comments</th>
@@ -351,13 +353,13 @@ function SummaryCard({
   sublabel: string;
 }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5">
-      <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
+    <div className="workspace-panel p-5">
+      <p className="workspace-eyebrow">
         {label}
       </p>
-      <p className="mt-2 text-2xl font-bold text-gray-900">{value}</p>
+      <p className="mt-2 text-3xl font-medium tabular-nums">{value}</p>
       {sublabel && (
-        <p className="mt-1 text-xs text-gray-500">{sublabel}</p>
+        <p className="mt-1 text-xs text-gray-600">{sublabel}</p>
       )}
     </div>
   );

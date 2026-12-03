@@ -64,7 +64,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-sm space-y-8 rounded-xl bg-white p-8 shadow-sm border border-gray-200">
+    <div className="w-full max-w-sm space-y-8 rounded-xl bg-[#fffefa] p-8 shadow-sm border border-[#deded5]">
       <div className="text-center">
         <h1 className="text-2xl font-bold tracking-tight text-gray-900">
           AGENCY
@@ -108,7 +108,7 @@ function LoginForm() {
 
           <div className="relative my-2">
             <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200" /></div>
-            <div className="relative flex justify-center"><span className="bg-white px-3 text-[10px] text-gray-500">or sign in with email</span></div>
+            <div className="relative flex justify-center"><span className="bg-[#fffefa] px-3 text-xs text-gray-500">or sign in with email</span></div>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
@@ -123,7 +123,7 @@ function LoginForm() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.com"
                 required
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                className="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
               />
             </div>
 
@@ -139,7 +139,7 @@ function LoginForm() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Your password"
                   required
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                 />
               </div>
             )}
@@ -151,7 +151,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="min-h-11 w-full rounded-lg bg-[#6f47bd] px-4 py-3 text-base font-semibold text-white hover:bg-[#593598] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (loginMode === "password" ? "Signing in..." : "Sending...") : (loginMode === "password" ? "Sign in" : "Send login link")}
             </button>
@@ -160,7 +160,7 @@ function LoginForm() {
               <button
                 type="button"
                 onClick={() => setLoginMode(loginMode === "password" ? "magic" : "password")}
-                className="text-xs text-gray-500 hover:text-gray-600 transition-colors"
+                className="min-h-11 text-sm text-gray-500 hover:text-gray-600 transition-colors"
               >
                 {loginMode === "password" ? "Use magic link instead" : "Use password instead"}
               </button>
@@ -179,7 +179,7 @@ function LoginForm() {
                     if (resetError) { setError(resetError.message); }
                     else { setResetSent(true); }
                   }}
-                  className="text-xs text-violet-600 hover:text-violet-700 transition-colors"
+                  className="min-h-11 text-sm text-violet-600 hover:text-violet-700 transition-colors"
                 >
                   Forgot password?
                 </button>
@@ -194,7 +194,7 @@ function LoginForm() {
           </form>
 
           <div className="text-center">
-            <a href="/signup" className="text-xs font-medium text-violet-600 hover:text-violet-700">
+            <a href="/signup" className="text-sm font-medium text-[#6f47bd] hover:text-[#593598]">
               Don&apos;t have an account? Start free trial
             </a>
           </div>
@@ -206,9 +206,9 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
+    <div className="flex min-h-screen items-center justify-center bg-[#f8f7f2] px-4">
       <Suspense fallback={
-        <div className="w-full max-w-sm space-y-8 rounded-xl bg-white p-8 shadow-sm border border-gray-200">
+        <div className="w-full max-w-sm space-y-8 rounded-xl bg-[#fffefa] p-8 shadow-sm border border-[#deded5]">
           <div className="text-center">
             <h1 className="text-2xl font-bold tracking-tight text-gray-900">
               AGENCY Bristol

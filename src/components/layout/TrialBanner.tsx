@@ -9,13 +9,13 @@ export default function TrialBanner({ daysRemaining }: TrialBannerProps) {
 
   return (
     <div
-      className={`flex items-center justify-between gap-3 px-4 py-2.5 text-sm md:px-6 ${
+      className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 text-sm md:px-8 ${
         urgency
           ? "bg-amber-50 border-b border-amber-200 text-amber-800"
-          : "bg-violet-50 border-b border-violet-200 text-violet-800"
+          : "bg-violet-50 border-b border-violet-200 text-violet-900"
       }`}
     >
-      <p>
+      <p className="leading-snug">
         <span className="font-semibold">
           {daysRemaining === 1
             ? "1 day left"
@@ -26,11 +26,11 @@ export default function TrialBanner({ daysRemaining }: TrialBannerProps) {
       </p>
       <a
         href="mailto:mct@agencybristol.com?subject=Content%20platform%20plan"
-        className={`inline-flex min-h-[44px] shrink-0 items-center rounded-md px-3 text-xs font-semibold transition-colors ${
+        className={
           urgency
-            ? "bg-amber-600 text-white hover:bg-amber-700"
-            : "bg-violet-600 text-white hover:bg-violet-700"
-        }`}
+            ? "inline-flex min-h-[44px] shrink-0 items-center rounded-md bg-amber-600 px-3 text-xs font-semibold text-white transition-colors hover:bg-amber-700"
+            : "workspace-button shrink-0 !min-h-11 !px-4 !py-2"
+        }
       >
         Talk to us about your plan
       </a>
