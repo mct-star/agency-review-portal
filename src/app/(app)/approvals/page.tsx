@@ -122,10 +122,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       {nothing ? (
         <div className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-center text-sm text-gray-600 sm:p-10">
           <p className="text-base font-medium text-gray-900">Nothing is waiting.</p>
-          <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-            <Link href="/generate/quick" className="workspace-button workspace-button-secondary">Write a post</Link>
-            <span>or check back tomorrow morning.</span>
-          </div>
+          <p className="mt-2"><Link href="/generate/quick" className="inline-flex min-h-11 items-center rounded-sm px-1 font-medium text-violet-800 underline underline-offset-2 hover:text-violet-900">Write a post</Link> or check back tomorrow morning.</p>
         </div>
       ) : (
         <ul className="max-w-5xl space-y-4">
