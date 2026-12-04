@@ -76,11 +76,11 @@ function LoginForm() {
       </div>
 
       {sent ? (
-        <div className="rounded-lg bg-sky-50 p-4 text-center">
+        <div role="status" className="rounded-lg bg-sky-50 p-4 text-center">
           <p className="text-sm font-medium text-sky-800">
             Check your email
           </p>
-          <p className="mt-1 text-sm text-sky-600">
+          <p className="mt-1 text-sm text-sky-800">
             We sent a login link to <strong>{email}</strong>
           </p>
         </div>
@@ -145,7 +145,7 @@ function LoginForm() {
             )}
 
             {error && (
-              <p className="text-sm text-red-600">{error}</p>
+              <p role="alert" className="text-sm text-red-700">{error}</p>
             )}
 
             <button
@@ -187,7 +187,7 @@ function LoginForm() {
             </div>
 
             {resetSent && (
-              <div className="rounded-lg bg-violet-50 p-3 text-center">
+              <div role="status" className="rounded-lg bg-violet-50 p-3 text-center">
                 <p className="text-xs font-medium text-violet-800">Password reset link sent to {email}</p>
               </div>
             )}

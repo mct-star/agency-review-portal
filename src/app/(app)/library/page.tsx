@@ -23,7 +23,7 @@ export default async function LibraryPage() {
   let query = supabase.from("companies").select("id, name, spokesperson_name, post_pack").order("name");
   if (!isAdmin) {
     if (!profile.company_id) {
-      return <p className="text-sm text-gray-600">Your account is not linked to a company yet.</p>;
+      return <div role="status" className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-center text-sm text-gray-600 sm:p-10"><p>Your account is not linked to a company yet.</p></div>;
     }
     query = query.eq("id", profile.company_id);
   }
@@ -36,7 +36,7 @@ export default async function LibraryPage() {
     ({ data, error } = (await plain) as { data: any[] | null; error: unknown });
   }
   const list = (data || []) as Array<{ id: string; name: string; spokesperson_name: string | null; post_pack?: string | null }>;
-  if (list.length === 0) return <p className="text-sm text-gray-600">No companies yet.</p>;
+  if (list.length === 0) return <div role="status" className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-center text-sm text-gray-600 sm:p-10"><p>No companies yet.</p></div>;
 
   const initial =
     list.find((c) => c.id === profile.company_id) ||

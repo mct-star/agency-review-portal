@@ -151,26 +151,25 @@ export default function Sidebar({ user, platformLogoUrl, companyPlan = "free", c
         )}
       </div>
 
-      {/* Home */}
-      <div className="px-3 pt-3 pb-1 space-y-0.5">
-        <Link
-          href={HOME_HREF}
-          aria-current={pathname === HOME_HREF ? "page" : undefined}
-          className={`workspace-nav-link flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${
-            pathname === HOME_HREF
-              ? "bg-violet-50 text-violet-700"
-              : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-          }`}
-        >
-          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1h-2z" />
-          </svg>
-          Home
-        </Link>
-      </div>
-
-      {/* Journey phases + settings */}
-      <nav aria-label="Main navigation" className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
+      {/* Home, journey phases and settings */}
+      <nav aria-label="Main navigation" className="flex-1 space-y-3 overflow-y-auto px-3 pt-3 pb-3">
+        {/* Home */}
+        <div className="space-y-0.5 pt-0">
+          <Link
+            href={HOME_HREF}
+            aria-current={pathname === HOME_HREF ? "page" : undefined}
+            className={`workspace-nav-link flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${
+              pathname === HOME_HREF
+                ? "bg-violet-50 text-violet-700"
+                : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+            }`}
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1h-2z" />
+            </svg>
+            Home
+          </Link>
+        </div>
         {sections.map((section) => {
           const visibleItems = section.items.filter(isVisible);
           if (visibleItems.length === 0) return null;

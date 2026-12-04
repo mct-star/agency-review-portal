@@ -67,12 +67,12 @@ export default function SignupPage() {
 
         {sent ? (
           <div className="space-y-4">
-            <div className="rounded-lg bg-green-50 p-5 text-center">
+            <div role="status" className="rounded-lg bg-green-50 p-5 text-center">
               <div className="mb-2 text-2xl">&#9993;</div>
               <p className="text-sm font-medium text-green-800">
                 Check your email
               </p>
-              <p className="mt-1 text-sm text-green-600">
+              <p className="mt-1 text-sm text-green-800">
                 We sent a login link to <strong>{email}</strong>.
                 Click it to activate your trial.
               </p>
@@ -202,7 +202,7 @@ export default function SignupPage() {
               </div>
 
               {error && (
-                <p className="text-sm text-red-600">{error}</p>
+                <p role="alert" className="text-sm text-red-700">{error}</p>
               )}
 
               <button
