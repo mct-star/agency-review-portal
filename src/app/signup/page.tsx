@@ -214,7 +214,7 @@ export default function SignupPage() {
               </button>
             </form>
 
-            <p className="text-center text-sm text-[#626363]">
+            <p className="border-t border-[#deded5] pt-4 text-center text-sm text-[#626363]">
               Already have an account?{" "}
               <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-[#6f47bd] hover:text-[#593598] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]">
                 Sign in

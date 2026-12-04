@@ -54,7 +54,7 @@ export default async function CompaniesPage() {
                       <img
                         src={company.logo_url}
                         alt={company.name}
-                        className="h-12 w-12 rounded-lg object-contain border border-gray-100"
+                        className="h-12 w-12 rounded-lg border border-gray-200 bg-[var(--surface)] object-contain p-1.5"
                       />
                     ) : (
                       <div

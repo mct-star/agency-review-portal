@@ -309,7 +309,7 @@ function WeekCard({
             <img
               src={company.logo_url}
               alt={company.name}
-              className="h-8 w-8 rounded object-contain flex-shrink-0"
+              className="h-8 w-8 flex-shrink-0 rounded border border-gray-200 bg-[var(--surface)] object-contain p-1"
             />
           ) : (
             <div
