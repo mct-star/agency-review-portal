@@ -216,6 +216,10 @@ describe("trimAtFrameLines", () => {
       const glare = plain((_x, y) => (y >= y0 - 3 && y < y0 + 3 ? 272 : 232));
       expect(trimAtFrameLines(glare, W, W, quad, filled, centre)).toBe(quad);
     }
+    for (const y0 of [60, 82, 167, 185]) {
+      const fading = plain((_x, y) => Math.min(255, 215 + 40 * Math.exp(-(((y - y0) / 6) ** 2))));
+      expect(trimAtFrameLines(fading, W, W, quad, filled, centre)).toBe(quad);
+    }
     const band = plain((_x, y) => 232 - 18 * Math.exp(-((y - 120) ** 2) / (2 * 8 * 8)));
     expect(trimAtFrameLines(band, W, W, quad, filled, centre)).toBe(quad);
   });

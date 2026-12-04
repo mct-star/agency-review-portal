@@ -182,6 +182,19 @@ export function visibleBoard(region: Uint8Array, lum: Float32Array, sat: Float32
  * at its edge, is not caught; the 5% inset in writeOnBoard covers the latter.
  */
 export function trimAtFrameLines(lum: Float32Array, width: number, height: number, quad: BoardQuad, region: Uint8Array, seed: Point): BoardQuad | null {
+  // Each cut straightens the view of the board, which can show a line the
+  // first view smeared (a leak along one edge after another was cut), so cut
+  // again until nothing changes, at most three times.
+  let current: BoardQuad | null = quad;
+  for (let pass = 0; pass < 3 && current; pass++) {
+    const next = trimOnce(lum, width, height, current, region, seed);
+    if (next === current) break;
+    current = next;
+  }
+  return current;
+}
+
+function trimOnce(lum: Float32Array, width: number, height: number, quad: BoardQuad, region: Uint8Array, seed: Point): BoardQuad | null {
   const R = 96;
   const toPx = (p: Point) => ({ x: p.x * width, y: p.y * height });
   const h = homography(UNIT, [quad.tl, quad.tr, quad.br, quad.bl].map(toPx));
@@ -204,7 +217,7 @@ export function trimAtFrameLines(lum: Float32Array, width: number, height: numbe
   const lineAt = (along: (k: number, t: number) => number, at: number) => {
     // A frame is a dark line (darker than both sides; the shoulders of a
     // bright streak do not count) or a lasting step in brightness: the change
-    // over rows 3 to 8 each side must still hold over rows 9 to 16, which
+    // over rows 3 to 5, 6 to 10 and 11 to 16 each side must each hold, which
     // glare and the shadow of an arm (they come back to the board's level)
     // fail. Away from the quad's edge the step must also be sharp, most of it
     // within two rows, since lighting changes slowly; near the edge a soft step
@@ -223,11 +236,12 @@ export function trimAtFrameLines(lum: Float32Array, width: number, height: numbe
       const outer = c < 0.25 * R || c > 0.75 * R;
       for (let t = 0; t < R; t++) {
         const v = valley(c, t); sum += v; if (v > 4) hits++;
-        if (c < 9 || c > R - 10) continue;
+        if (c < 7 || c > R - 8) continue;
         const d = span(c, t, 3, 8);
         if (Math.abs(d) <= 12) continue;
-        const far = span(c, t, 9, 16);
-        if (Math.sign(far) !== Math.sign(d) || Math.abs(far) <= 12) continue;
+        // It must hold near, middle and far, each on its own: a fading tail of
+        // glare passes on average but fails the near rows.
+        if (![span(c, t, 3, 5), span(c, t, 6, 10), span(c, t, 11, 16)].every((x) => Math.sign(x) === Math.sign(d) && Math.abs(x) > 12)) continue;
         if (!outer && Math.abs(along(c + 2, t) - along(c - 2, t)) < 0.6 * Math.abs(d)) continue;
         if (d > 0) ups++; else downs++;
       }
