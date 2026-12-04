@@ -35,7 +35,7 @@ export default async function MonthFillPage() {
   if (companies.length === 0) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold text-gray-900">Fill My Month</h1>
+        <h1 className="workspace-title">Fill My Month</h1>
         <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center">
           <p className="text-sm text-gray-500">
             No company set up yet. Complete your company setup first.
@@ -48,8 +48,8 @@ export default async function MonthFillPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Fill My Month</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <h1 className="workspace-title">Fill My Month</h1>
+        <p className="workspace-description">
           One click to plan an entire month. Previews your posting schedule, generates AI-powered
           titles from your strategy pillars, and creates every week and content slot ready for
           batch generation.

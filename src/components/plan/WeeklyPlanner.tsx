@@ -170,22 +170,22 @@ export default function WeeklyPlanner({
     <div className="space-y-6">
       {/* Summary bar */}
       <div className="workspace-panel flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-        <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 gap-4 sm:flex sm:items-center sm:gap-6">
           <div>
             <p className="text-xs font-medium text-gray-500">Company</p>
             <p className="text-sm font-semibold text-gray-900">{companyName}</p>
           </div>
-          <div className="h-8 w-px bg-gray-200" />
+          <div className="hidden h-8 w-px bg-gray-200 sm:block" />
           <div>
             <p className="text-xs font-medium text-gray-500">Posts per week</p>
             <p className="text-sm font-semibold text-gray-900">{totalActive}</p>
           </div>
-          <div className="h-8 w-px bg-gray-200" />
+          <div className="hidden h-8 w-px bg-gray-200 sm:block" />
           <div>
             <p className="text-xs font-medium text-gray-500">Social</p>
             <p className="text-sm font-semibold text-gray-900">{socialCount}</p>
           </div>
-          <div className="h-8 w-px bg-gray-200" />
+          <div className="hidden h-8 w-px bg-gray-200 sm:block" />
           <div>
             <p className="text-xs font-medium text-gray-500">Long-form</p>
             <p className="text-sm font-semibold text-gray-900">
@@ -222,14 +222,14 @@ export default function WeeklyPlanner({
           return (
             <div
               key={dayIndex}
-              className={`rounded-lg border bg-white ${
-                isWeekend ? "border-gray-150 bg-gray-50/30" : "border-gray-200"
+              className={`rounded-lg border border-gray-200 ${
+                isWeekend ? "bg-gray-50" : "bg-white"
               }`}
             >
               {/* Day header */}
               <div className="border-b border-gray-100 px-3 py-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-gray-900">
+                  <span className="text-sm font-semibold text-gray-900">
                     {DAY_NAMES[dayIndex]}
                   </span>
                   {daySlots.length > 0 && (
@@ -306,7 +306,7 @@ export default function WeeklyPlanner({
                   aria-expanded={addingToDay === dayIndex}
                   className={`min-h-11 w-full rounded-lg border border-dashed p-2.5 text-center text-xs font-medium transition-colors ${
                     addingToDay === dayIndex
-                      ? "border-blue-400 bg-blue-50 text-blue-600"
+                      ? "border-violet-400 bg-violet-50 text-violet-700"
                       : "border-gray-200 text-gray-500 hover:border-gray-300 hover:text-gray-500"
                   } disabled:opacity-50`}
                 >
@@ -320,7 +320,7 @@ export default function WeeklyPlanner({
 
       {/* Post type picker */}
       {addingToDay !== null && (
-        <div className="rounded-lg border border-blue-200 bg-blue-50/30 p-5">
+        <div className="rounded-lg border border-violet-200 bg-violet-50/30 p-5">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-sm font-semibold text-gray-900">
               Add to {DAY_NAMES[addingToDay]}
@@ -346,7 +346,7 @@ export default function WeeklyPlanner({
                   key={pt.slug}
                   onClick={() => addSlot(dbType, addingToDay)}
                   disabled={saving}
-                  className="flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 text-left transition-colors hover:border-blue-300 hover:bg-blue-50/50 disabled:opacity-50"
+                  className="flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 text-left transition-colors hover:border-violet-300 hover:bg-violet-50/50 disabled:opacity-50"
                 >
                   <div
                     className={`mt-0.5 h-3 w-3 flex-shrink-0 rounded-full ${getSlugColor(
@@ -396,10 +396,12 @@ export default function WeeklyPlanner({
               />
               <div>
                 <p className="text-xs font-medium text-gray-800">{pt.label}</p>
-                <p className="text-xs text-gray-500">
-                  {pt.weekdayHint ? `${pt.weekdayHint} ` : ""}
-                  {pt.description}
-                </p>
+                {pt.weekdayHint && (
+                  <span className="block text-[11px] font-medium uppercase tracking-wide text-gray-600">
+                    {pt.weekdayHint}
+                  </span>
+                )}
+                <p className="text-xs text-gray-500">{pt.description}</p>
               </div>
             </div>
           ))}

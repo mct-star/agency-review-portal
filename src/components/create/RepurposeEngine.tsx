@@ -162,26 +162,18 @@ export default function RepurposeEngine({ companies, showCompanyPicker }: Repurp
       <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
         <div className="space-y-5">
           {/* Input mode toggle */}
-          <div className="flex gap-2">
+          <div className="workspace-tabs w-fit">
             <button
               type="button"
               onClick={() => setInputMode("text")}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                inputMode === "text"
-                  ? "bg-amber-100 text-amber-800"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-              }`}
+              aria-pressed={inputMode === "text"}
             >
               Paste text
             </button>
             <button
               type="button"
               onClick={() => setInputMode("url")}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                inputMode === "url"
-                  ? "bg-amber-100 text-amber-800"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-              }`}
+              aria-pressed={inputMode === "url"}
             >
               From URL
             </button>
@@ -199,7 +191,7 @@ export default function RepurposeEngine({ companies, showCompanyPicker }: Repurp
                 onChange={(e) => setSourceText(e.target.value)}
                 placeholder="Paste your blog post or article here (minimum 100 characters)..."
                 rows={12}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-500 focus:border-violet-600 focus:outline-none focus:ring-1 focus:ring-violet-600"
               />
               <p className="mt-1 text-xs text-gray-500">
                 {sourceText.length} characters
@@ -220,7 +212,7 @@ export default function RepurposeEngine({ companies, showCompanyPicker }: Repurp
                 value={sourceUrl}
                 onChange={(e) => setSourceUrl(e.target.value)}
                 placeholder="https://example.com/blog/your-article"
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-500 focus:border-violet-600 focus:outline-none focus:ring-1 focus:ring-violet-600"
               />
             </div>
           )}
@@ -235,7 +227,7 @@ export default function RepurposeEngine({ companies, showCompanyPicker }: Repurp
                 id="repurpose-company"
                 value={companyId}
                 onChange={(e) => setCompanyId(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-violet-600 focus:outline-none focus:ring-1 focus:ring-violet-600"
               >
                 {companies.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -251,7 +243,7 @@ export default function RepurposeEngine({ companies, showCompanyPicker }: Repurp
             type="button"
             onClick={handleGenerate}
             disabled={!canGenerate}
-            className="w-full rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-amber-600 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
+            className="workspace-button w-full"
           >
             {generating ? "Repurposing..." : "Repurpose"}
           </button>
@@ -260,15 +252,15 @@ export default function RepurposeEngine({ companies, showCompanyPicker }: Repurp
 
       {/* ── Progress Section ───────────────────────────────── */}
       {generating && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-6">
+        <div className="rounded-xl border border-violet-200 bg-violet-50 p-6">
           <div className="space-y-3">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-amber-100">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-violet-100">
               <div
-                className="h-full rounded-full bg-amber-500 transition-all duration-500"
+                className="h-full rounded-full bg-violet-600 transition-all duration-500"
                 style={{ width: `${((progressStep + 1) / PROGRESS_STEPS.length) * 100}%` }}
               />
             </div>
-            <p className="text-sm font-medium text-amber-800">
+            <p className="text-sm font-medium text-violet-800">
               {PROGRESS_STEPS[progressStep]}
             </p>
           </div>
@@ -315,7 +307,7 @@ export default function RepurposeEngine({ companies, showCompanyPicker }: Repurp
                       <button
                         type="button"
                         onClick={() => toggleExpand(cardId)}
-                        className="mt-1 text-xs font-medium text-amber-600 hover:text-amber-700"
+                        className="mt-1 inline-flex min-h-11 items-center text-xs font-medium text-violet-700 hover:text-violet-800"
                       >
                         {isExpanded ? "Show less" : "Show more"}
                       </button>
@@ -325,14 +317,14 @@ export default function RepurposeEngine({ companies, showCompanyPicker }: Repurp
                     <button
                       type="button"
                       onClick={() => handleCopy(post.body, cardId)}
-                      className="rounded-md bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200"
+                      className="min-h-11 rounded-md bg-gray-100 px-3 text-xs font-medium text-gray-700 hover:bg-gray-200"
                     >
                       {isCopied ? "Copied" : "Copy"}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSendToQuickGenerate(post.title)}
-                      className="rounded-md bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-200"
+                      className="min-h-11 rounded-md bg-violet-100 px-3 text-xs font-medium text-violet-800 hover:bg-violet-200"
                     >
                       Send to Quick Generate
                     </button>
@@ -366,14 +358,14 @@ export default function RepurposeEngine({ companies, showCompanyPicker }: Repurp
                           "carousel"
                         )
                       }
-                      className="rounded-md bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200"
+                      className="min-h-11 rounded-md bg-gray-100 px-3 text-xs font-medium text-gray-700 hover:bg-gray-200"
                     >
                       {copiedId === "carousel" ? "Copied" : "Copy"}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSendToQuickGenerate(result.carousel.title)}
-                      className="rounded-md bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-200"
+                      className="min-h-11 rounded-md bg-violet-100 px-3 text-xs font-medium text-violet-800 hover:bg-violet-200"
                     >
                       Send to Quick Generate
                     </button>
@@ -405,7 +397,7 @@ export default function RepurposeEngine({ companies, showCompanyPicker }: Repurp
                           "newsletter"
                         )
                       }
-                      className="rounded-md bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200"
+                      className="min-h-11 rounded-md bg-gray-100 px-3 text-xs font-medium text-gray-700 hover:bg-gray-200"
                     >
                       {copiedId === "newsletter" ? "Copied" : "Copy"}
                     </button>

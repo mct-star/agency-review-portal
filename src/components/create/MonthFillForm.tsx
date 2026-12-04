@@ -321,9 +321,9 @@ export default function MonthFillForm({ companies, showCompanyPicker }: MonthFil
 
       {/* Controls */}
       <div className="rounded-xl border border-gray-200 bg-white p-6">
-        <div className="flex flex-wrap items-end gap-4">
+        <div className="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap sm:items-end">
           {showCompanyPicker && (
-            <div>
+            <div className="col-span-2">
               <label htmlFor="company-select" className="block text-xs font-medium text-gray-500 mb-1">Company</label>
               <select
                 id="company-select"
@@ -334,7 +334,7 @@ export default function MonthFillForm({ companies, showCompanyPicker }: MonthFil
                   setPhase("idle");
                 }}
                 disabled={isGenerating}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:opacity-50"
+                className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base disabled:opacity-50 sm:w-auto sm:text-sm"
               >
                 {companies.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
@@ -353,7 +353,7 @@ export default function MonthFillForm({ companies, showCompanyPicker }: MonthFil
                 setPhase("idle");
               }}
               disabled={isGenerating}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:opacity-50"
+              className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base disabled:opacity-50 sm:w-auto sm:text-sm"
             >
               {MONTH_NAMES.map((name, i) => (
                 <option key={i} value={i}>{name}</option>
@@ -371,7 +371,7 @@ export default function MonthFillForm({ companies, showCompanyPicker }: MonthFil
                 setPhase("idle");
               }}
               disabled={isGenerating}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:opacity-50"
+              className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base disabled:opacity-50 sm:w-auto sm:text-sm"
             >
               {[now.getFullYear(), now.getFullYear() + 1].map((y) => (
                 <option key={y} value={y}>{y}</option>
@@ -383,7 +383,7 @@ export default function MonthFillForm({ companies, showCompanyPicker }: MonthFil
             <button
               onClick={loadPreview}
               disabled={loadingPreview || !companyId || isGenerating}
-              className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-700 disabled:opacity-50"
+              className="workspace-button col-span-2"
             >
               {loadingPreview ? (
                 <span className="flex items-center gap-2">
@@ -401,7 +401,7 @@ export default function MonthFillForm({ companies, showCompanyPicker }: MonthFil
             <button
               onClick={handleFillClick}
               disabled={isGenerating || slots.length === 0 || phase === "confirming"}
-              className="rounded-lg bg-amber-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-amber-700 disabled:opacity-50 shadow-sm"
+              className="workspace-button col-span-2"
             >
               Fill This Month
             </button>
@@ -470,9 +470,9 @@ export default function MonthFillForm({ companies, showCompanyPicker }: MonthFil
                     {day.inMonth && daySlots.map((slot, si) => (
                       <div
                         key={si}
-                        className="mb-1 rounded bg-amber-50 border border-amber-100 px-1.5 py-1"
+                        className="mb-1 rounded bg-violet-50 border border-violet-100 px-1.5 py-1"
                       >
-                        <div className="text-[10px] font-medium text-amber-700 truncate">
+                        <div className="text-[10px] font-medium text-violet-700 truncate">
                           {slot.postType}
                         </div>
                         <div className="text-[10px] text-gray-500 truncate">

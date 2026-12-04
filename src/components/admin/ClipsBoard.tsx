@@ -37,8 +37,8 @@ const JOB_STATUS_META: Record<JobStatus, StatusMeta> = {
 
 const NOT_PROCESSED_META: StatusMeta = {
   label: "Not processed",
-  badgeClass: "bg-gray-100 text-gray-400",
-  dotClass: "bg-gray-300",
+  badgeClass: "bg-gray-100 text-gray-600",
+  dotClass: "bg-gray-400",
 };
 
 function weekLabel(piece: ClipCard["piece"]): string {
@@ -164,16 +164,16 @@ export default function ClipsBoard({ initialClips, initialWeeks }: ClipsBoardPro
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Clips</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h1 className="workspace-title">Clips</h1>
+          <p className="workspace-description">
             Upload a phone clip, then render it into a captioned vertical post.
           </p>
         </div>
         <button
           onClick={refresh}
-          className="text-xs font-medium text-gray-500 hover:text-gray-700"
+          className="workspace-button workspace-button-quiet whitespace-nowrap"
         >
           Refresh now
         </button>
@@ -277,7 +277,7 @@ function ClipCardView({ clip, pending, errorMessage, onProcess }: ClipCardViewPr
       )}
 
       {!rawAsset && (
-        <p className="text-xs text-gray-400">No clip uploaded yet.</p>
+        <p className="text-xs text-gray-500">No clip uploaded yet.</p>
       )}
 
       {primaryRender && (
@@ -333,16 +333,16 @@ function ClipCardView({ clip, pending, errorMessage, onProcess }: ClipCardViewPr
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-1">
-        <span className="text-[11px] text-gray-400">{formatTimestamp(latestJob?.updated_at ?? null)}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <span className="text-xs text-gray-500">{formatTimestamp(latestJob?.updated_at ?? null)}</span>
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1 text-[11px] text-gray-500">
+          <label className="flex items-center gap-2 text-xs text-gray-500">
             Captions
             <select
               value={captionStyle}
               onChange={(e) => setCaptionStyle(e.target.value as CaptionStyle)}
               disabled={buttonDisabled}
-              className="rounded-md border border-gray-200 bg-white px-1.5 py-1 text-xs text-gray-700 disabled:opacity-50"
+              className="min-h-11 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 disabled:opacity-50"
             >
               {CAPTION_STYLE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
@@ -353,7 +353,7 @@ function ClipCardView({ clip, pending, errorMessage, onProcess }: ClipCardViewPr
             onClick={() => onProcess(piece.id, captionStyle)}
             disabled={buttonDisabled}
             title={!rawAsset ? "Upload a clip before processing" : undefined}
-            className="rounded-md bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 rounded-md bg-violet-700 px-3 text-sm font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {buttonLabel}
           </button>
@@ -501,10 +501,10 @@ function ClipUploader({ weeks, onUploaded }: ClipUploaderProps) {
         }}
         className={`mt-3 rounded-md border border-dashed px-4 py-6 text-center text-sm transition-colors ${
           !selectedWeek || busy
-            ? "cursor-not-allowed border-gray-100 text-gray-300"
+            ? "cursor-not-allowed border-gray-300 bg-gray-50 text-gray-500"
             : isDraggingOver
             ? "cursor-pointer border-violet-400 bg-violet-50 text-violet-700"
-            : "cursor-pointer border-gray-200 text-gray-400 hover:border-gray-300 hover:bg-gray-50"
+            : "cursor-pointer border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50"
         }`}
       >
         <input

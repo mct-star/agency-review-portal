@@ -35,7 +35,7 @@ export default async function RepurposePage() {
   if (companies.length === 0) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold text-gray-900">Repurpose Content</h1>
+        <h1 className="workspace-title">Repurpose Content</h1>
         <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center">
           <p className="text-sm text-gray-500">
             No company set up yet. Complete your company setup first.
@@ -48,8 +48,8 @@ export default async function RepurposePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Repurpose Content</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <h1 className="workspace-title">Repurpose Content</h1>
+        <p className="workspace-description">
           Paste one blog post or article. Get multiple content pieces auto-generated from it.
         </p>
       </div>
