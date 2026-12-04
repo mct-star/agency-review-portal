@@ -87,7 +87,7 @@ function Thumb({ piece, selected, onSelect }: { piece: PlanPiece; selected: bool
       {...attributes}
       onClick={onSelect}
       title={`${label(piece.post_type)}, ${STATUS_LABEL[piece.approval_status] || piece.approval_status}. Tap, then tap a day.`}
-      className={`group cursor-grab rounded-md border border-gray-200 border-l-4 ${EDGE[piece.approval_status] || EDGE.pending} bg-white shadow-sm transition ${
+      className={`group cursor-grab rounded-md border border-gray-200 border-l-4 ${EDGE[piece.approval_status] || EDGE.pending} bg-white shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
         selected ? "ring-2 ring-violet-500" : "hover:shadow"
       } ${isDragging ? "opacity-40" : ""}`}
     >
@@ -232,16 +232,16 @@ export default function PlanBoard({ companyId, companyName }: { companyId: strin
 
   return (
     <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd}>
-      <div className="space-y-3">
+      <div className="space-y-3 md:pr-14">
         <p className="text-xs text-gray-600">{companyName} | Four-week plan | {shortDate(start)} to {new Date(addDaysIso(start, WEEKS_SHOWN * 7 - 1) + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-gray-600" aria-live="polite">
             {selected ? "Now tap a day, or the tray, to place it." : "Drag a post onto a day. On a phone, tap it, then tap a day."}
           </p>
           <div className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white">
-            <button onClick={() => setStart(addDaysIso(start, -7))} className="px-2.5 py-1.5 text-sm text-gray-600 hover:text-gray-900" aria-label="Earlier week">&larr;</button>
-            <button onClick={() => setStart(mondayOf(today))} className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900">This week</button>
-            <button onClick={() => setStart(addDaysIso(start, 7))} className="px-2.5 py-1.5 text-sm text-gray-600 hover:text-gray-900" aria-label="Later week">&rarr;</button>
+            <button onClick={() => setStart(addDaysIso(start, -7))} className="min-h-11 min-w-11 rounded-lg px-2.5 py-1.5 text-sm text-gray-600 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1" aria-label="Earlier week"><span aria-hidden="true">&larr;</span></button>
+            <button onClick={() => setStart(mondayOf(today))} className="min-h-11 rounded-lg px-3 py-1.5 text-xs font-medium text-gray-700 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1">This week</button>
+            <button onClick={() => setStart(addDaysIso(start, 7))} className="min-h-11 min-w-11 rounded-lg px-2.5 py-1.5 text-sm text-gray-600 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1" aria-label="Later week"><span aria-hidden="true">&rarr;</span></button>
           </div>
         </div>
 
@@ -261,7 +261,7 @@ export default function PlanBoard({ companyId, companyName }: { companyId: strin
               ))}
             </div>
             {tray.length === 0 && !loading && !error && (
-              <p className="px-1 py-4 text-xs text-gray-500" onClick={tapTarget(null)}>
+              <p className="px-1 py-4 text-xs text-gray-600" onClick={tapTarget(null)}>
                 No unscheduled posts to show. Posts you send to review from Quick Generate land here.
               </p>
             )}
@@ -276,10 +276,10 @@ export default function PlanBoard({ companyId, companyName }: { companyId: strin
                   <header className="flex items-center justify-between border-b border-gray-100 px-3 py-1.5">
                     <h3 className="text-xs font-semibold text-gray-700">
                       {week ? `Week ${week.week_number}` : "No content week yet"}
-                      <span className="ml-2 font-normal text-gray-500">{shortDate(monday)} to {shortDate(addDaysIso(monday, 6))}</span>
+                      <span className="ml-2 font-normal text-gray-600">{shortDate(monday)} to {shortDate(addDaysIso(monday, 6))}</span>
                     </h3>
                     {week && (
-                      <Link href={`/review/${week.id}`} className="text-xs text-violet-600 hover:text-violet-800">Review this week</Link>
+                      <Link href={`/review/${week.id}`} className="rounded text-xs text-violet-700 hover:text-violet-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1">Review this week</Link>
                     )}
                   </header>
                   <div className="grid grid-cols-1 sm:grid-cols-7">
@@ -292,9 +292,9 @@ export default function PlanBoard({ companyId, companyName }: { companyId: strin
                           id={date}
                           date={date}
                           onTap={tapTarget(date)}
-                          className={`min-h-24 border-gray-100 p-1.5 sm:border-l first:sm:border-l-0 ${date === today ? "bg-violet-50/50" : ""} ${date < today ? "opacity-60" : ""} ${selected ? "cursor-pointer" : ""}`}
+                          className={`min-h-24 border-gray-100 p-1.5 sm:border-l first:sm:border-l-0 focus-within:ring-2 focus-within:ring-inset focus-within:ring-violet-200 ${date === today ? "bg-violet-50/50" : ""} ${date < today ? "opacity-75" : ""} ${selected ? "cursor-pointer" : ""}`}
                         >
-                          <p className={`mb-1 text-[11px] font-medium ${date === today ? "text-violet-700" : "text-gray-500"}`} onClick={tapTarget(date)}>
+                          <p className={`mb-1 text-xs font-medium ${date === today ? "text-violet-700" : "text-gray-600"}`} onClick={tapTarget(date)}>
                             {day} {shortDate(date)}
                           </p>
                           <div className="space-y-1.5">
@@ -309,7 +309,7 @@ export default function PlanBoard({ companyId, companyName }: { companyId: strin
                 </section>
               );
             })}
-            <p className="flex flex-wrap gap-4 text-[11px] text-gray-500">
+            <p className="flex flex-wrap gap-4 text-xs text-gray-600">
               <span><span className="mr-1 inline-block h-2.5 w-1 bg-green-500 align-middle" />Approved</span>
               <span><span className="mr-1 inline-block h-2.5 w-1 bg-gray-300 align-middle" />Awaiting review</span>
               <span><span className="mr-1 inline-block h-2.5 w-1 bg-amber-500 align-middle" />Changes requested</span>
