@@ -42,5 +42,9 @@ export default async function LibraryPage() {
     list.find((c) => c.id === profile.company_id) ||
     list.find((c) => c.name === "AGENCY Bristol") ||
     list[0];
-  return <MediaBank companies={list} initialCompanyId={initial.id} />;
+  return (
+    <div className="md:pr-14">
+      <MediaBank companies={list} initialCompanyId={initial.id} />
+    </div>
+  );
 }

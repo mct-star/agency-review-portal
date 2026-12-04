@@ -3,7 +3,7 @@
 import { getPostType } from "@/lib/constants/post-types";
 import { calendarQuickCreateHref, readDraftPlan } from "@/lib/calendar/quick-create";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useId } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatWeekLabelShort } from "@/lib/utils/format-week-label";
@@ -286,6 +286,7 @@ function PiecePopover({
   anchorRef: HTMLElement | null;
 }) {
   const popoverRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -322,13 +323,15 @@ function PiecePopover({
   return (
     <div
       ref={popoverRef}
+      role="dialog"
+      aria-labelledby={titleId}
       className="absolute z-50 w-72 rounded-xl border border-gray-200 bg-white shadow-lg p-4"
       style={{ top: "100%", left: 0, marginTop: 4 }}
     >
       {/* Close button */}
       <button
         onClick={onClose}
-        className="absolute top-2 right-2 text-gray-500 hover:text-gray-600"
+        className="absolute top-1 right-1 flex h-11 w-11 items-center justify-center rounded-lg text-gray-600 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
         aria-label="Close preview"
       >
         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -336,7 +339,7 @@ function PiecePopover({
         </svg>
       </button>
 
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3 pr-8">
         {/* Thumbnail */}
         {piece.cover_image_url && (
           <img
@@ -347,7 +350,7 @@ function PiecePopover({
           />
         )}
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-gray-900 line-clamp-2 leading-snug">
+          <p id={titleId} className="text-sm font-semibold text-gray-900 line-clamp-2 leading-snug">
             {piece.title || "Untitled post"}
           </p>
           <div className="mt-1 flex items-center gap-2 flex-wrap">
@@ -362,14 +365,14 @@ function PiecePopover({
       </div>
 
       {piece.scheduled_time && (
-        <p className="mt-2 text-xs text-gray-500">
+        <p className="mt-2 text-xs text-gray-600">
           Scheduled: {formatTime(piece.scheduled_time)}
           {piece.day_of_week ? `, ${piece.day_of_week}` : ""}
         </p>
       )}
 
       {bodyPreview && (
-        <p className="mt-2 text-xs text-gray-500 leading-relaxed line-clamp-4">
+        <p className="mt-2 text-xs text-gray-600 leading-relaxed line-clamp-4">
           {bodyPreview}
         </p>
       )}
@@ -377,7 +380,7 @@ function PiecePopover({
       <div className="mt-3 border-t border-gray-100 pt-2">
         <Link
           href={`/content/${piece.id}`}
-          className="text-xs font-medium text-violet-600 hover:text-violet-800"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-violet-800 underline-offset-2 hover:underline hover:text-violet-900"
         >
           Open full &rarr;
         </Link>
@@ -933,7 +936,7 @@ export default function ContentCalendar({
                     key={mode}
                     aria-pressed={viewMode === mode}
                     onClick={() => setViewMode(mode)}
-                    className={`min-h-9 flex-1 rounded-md px-3 py-1.5 text-xs sm:flex-none font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
+                    className={`min-h-11 flex-1 rounded-md px-3 py-1.5 text-xs sm:flex-none font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
                       viewMode === mode
                         ? "bg-violet-100 text-violet-700"
                         : "text-gray-600 hover:text-gray-900"
@@ -1211,7 +1214,7 @@ function MonthDayCellView({
             {date.getDate()}
           </span>
           {week && (
-            <Link href={`/review/${week.id}`} className="rounded text-xs text-gray-600 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1">
+            <Link href={`/review/${week.id}`} className="inline-flex min-h-11 items-center rounded px-1 text-xs text-gray-600 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1">
               {formatWeekLabelShort(week.date_start, week.week_number)}
             </Link>
           )}
@@ -1345,7 +1348,7 @@ function WeekDayCellView({
             {week && (
               <Link
                 href={`/review/${week.id}`}
-                className="rounded text-xs text-gray-600 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
+                className="inline-flex min-h-11 items-center rounded px-1 text-xs text-gray-600 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
               >
                 {formatWeekLabelShort(week.date_start, week.week_number)}
               </Link>
