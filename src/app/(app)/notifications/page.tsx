@@ -48,11 +48,11 @@ export default async function NotificationsPage() {
   const unread = rows.filter((r) => !r.read).length;
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-4xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Notifications</h1>
-          <p className="mt-1 text-sm text-gray-600">{unread === 0 ? "You are up to date." : `${unread} new.`}</p>
+          <h1 className="workspace-title">Notifications</h1>
+          <p className="workspace-description">{unread === 0 ? "You are up to date." : `${unread} new.`}</p>
         </div>
         {unread > 0 && (
           <form action={markAllRead}>

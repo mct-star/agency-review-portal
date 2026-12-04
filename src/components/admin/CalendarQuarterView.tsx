@@ -47,8 +47,8 @@ export default function CalendarQuarterView({ weeks }: CalendarQuarterViewProps)
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Source Calendar</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <h1 className="workspace-title">Source Calendar</h1>
+        <p className="workspace-description">
           The calendar_slots source contract, grouped by ISO week. Read-only.
         </p>
       </div>
@@ -92,11 +92,11 @@ function WeekCard({ group }: { group: WeekGroup }) {
   const orderedSlots = [...group.slots].sort((a, b) => a.slot_date.localeCompare(b.slot_date));
 
   return (
-    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
+    <div className="workspace-panel space-y-3 p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p
-            className="text-xs font-medium uppercase tracking-wide text-gray-400"
+            className="text-xs font-medium uppercase tracking-wide text-gray-500"
             title={
               group.sourceWeekLabel
                 ? `Source file label: ${group.sourceWeekLabel}`
@@ -108,12 +108,12 @@ function WeekCard({ group }: { group: WeekGroup }) {
           <p className="mt-0.5 text-sm font-semibold text-gray-900">
             {formatDateRange(group.weekStartDate, group.weekEndDate)}
           </p>
-          <p className={`mt-0.5 text-xs ${line ? "text-gray-500" : "italic text-gray-400"}`}>
+          <p className={`mt-0.5 text-xs ${line ? "text-gray-500" : "italic text-gray-500"}`}>
             {line || "No theme set"}
           </p>
         </div>
         <span
-          className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${tierMeta.badgeClass}`}
+          className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${tierMeta.badgeClass}`}
         >
           {tierMeta.label}
         </span>
@@ -134,7 +134,7 @@ function WeekCard({ group }: { group: WeekGroup }) {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {orderedSlots.map((slot) => (
           <SlotChip key={slot.id} slot={slot} />
         ))}
@@ -147,8 +147,8 @@ function SlotChip({ slot }: { slot: CalendarSlotRow }) {
   const ownerMeta = SOURCE_OWNER_META[slot.source_owner];
 
   return (
-    <div className="flex w-full flex-col gap-1 rounded-md border border-gray-200 bg-gray-50 p-2.5 text-xs sm:w-[220px]">
-      <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-gray-400">
+    <div className="flex w-full flex-col gap-1 rounded-lg border border-gray-200 bg-white p-3 text-xs">
+      <div className="flex items-center justify-between text-[11px] uppercase tracking-wide text-gray-500">
         <span>{dayShortLabel(slot.day_of_week)}</span>
         <span>{slotTypeLabel(slot.slot_type)}</span>
       </div>
@@ -159,27 +159,29 @@ function SlotChip({ slot }: { slot: CalendarSlotRow }) {
       </p>
       <div className="flex flex-wrap items-center gap-1 pt-0.5">
         <span
-          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${ownerMeta.badgeClass}`}
+          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ownerMeta.badgeClass}`}
         >
           {ownerMeta.label}
         </span>
         {slot.photo_needed && (
           <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${PHOTO_NEEDED_META.badgeClass}`}
+            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${PHOTO_NEEDED_META.badgeClass}`}
           >
             {PHOTO_NEEDED_META.label}
           </span>
         )}
         {slot.anchor_pending && (
           <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${ANCHOR_PENDING_META.badgeClass}`}
+            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ANCHOR_PENDING_META.badgeClass}`}
           >
             {ANCHOR_PENDING_META.label}
           </span>
         )}
       </div>
       {(slot.day_of_week !== "sunday" || slot.slot_type === "video" || slot.slot_type === "meme") && (
-        <SinglePostButton slotId={slot.id} compact kind={slot.slot_type === "video" ? "video" : slot.post_type_slug === "mini_infographic" ? "infographic" : slot.post_type_slug === "profile_statement" ? "profile" : slot.slot_type === "meme" ? "meme" : "post"} />
+        <div className="[&_button]:min-h-11">
+          <SinglePostButton slotId={slot.id} compact kind={slot.slot_type === "video" ? "video" : slot.post_type_slug === "mini_infographic" ? "infographic" : slot.post_type_slug === "profile_statement" ? "profile" : slot.slot_type === "meme" ? "meme" : "post"} />
+        </div>
       )}
     </div>
   );

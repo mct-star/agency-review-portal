@@ -20,9 +20,15 @@ export default async function WeekInterviewPage({ searchParams }: { searchParams
   if (profile.role !== "admin" && profile.company_id !== companyId) return null;
   if (company.post_pack !== "hospitality") {
     return (
-      <p className="text-sm text-gray-600">
-        This is part of the hospitality pack. <Link href={`/setup/${companyId}/hospitality`} className="text-violet-700 underline">Change the pack</Link> to use it.
-      </p>
+      <div className="space-y-6">
+        <h1 className="workspace-title">Talk through the week</h1>
+        <div className="workspace-panel workspace-panel-dashed p-8 text-center text-sm text-gray-600">
+          <p>This is part of the hospitality pack.</p>
+          <p className="mt-4">
+            <Link href={`/setup/${companyId}/hospitality`} className="workspace-button workspace-button-secondary">Change the pack to use it</Link>
+          </p>
+        </div>
+      </div>
     );
   }
   return (
