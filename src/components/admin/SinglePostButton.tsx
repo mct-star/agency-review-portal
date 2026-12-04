@@ -22,10 +22,13 @@ export default function SinglePostButton({
   label,
   compact = false,
   kind = "post",
+  className,
 }: {
   slotId?: string;
   label?: string;
   compact?: boolean;
+  /** Replaces the default button styling; visual only. */
+  className?: string;
   /** What the slot produces; changes the wording, not the route. */
   kind?: "post" | "video" | "meme" | "infographic" | "profile";
 }) {
@@ -96,7 +99,9 @@ export default function SinglePostButton({
         onClick={write}
         disabled={busy || active || job?.status === "completed"}
         className={
-          compact
+          className
+            ? className
+            : compact
             ? "rounded border border-violet-300 bg-white px-2 py-0.5 text-xs font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50"
             : "rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-700 disabled:opacity-50"
         }

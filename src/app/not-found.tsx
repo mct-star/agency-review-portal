@@ -1,8 +1,12 @@
 import Link from "next/link";
+import localFont from "next/font/local";
+
+// The 404 page sits outside the (app) layout, so it loads the workspace font itself.
+const font = localFont({ src: "../../public/fonts/Jost-variable-latin.woff2", variable: "--font-workspace", weight: "100 900", display: "swap" });
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f8f7f2]">
+    <div className={`${font.variable} ${font.className} flex min-h-screen items-center justify-center bg-[#f8f7f2]`}>
       <div className="text-center max-w-md px-6">
         <p className="text-7xl font-semibold text-[#6f47bd]">404</p>
         <h1 className="mt-4 text-xl font-bold text-[#1d2021]">Page not found</h1>

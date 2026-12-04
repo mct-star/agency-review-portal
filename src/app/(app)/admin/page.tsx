@@ -153,7 +153,7 @@ export default function AdminPage() {
             key={plan.value}
             onClick={() => setSelectedPlanView(selectedPlanView === plan.value ? null : plan.value)}
             aria-expanded={selectedPlanView === plan.value}
-            className={`cursor-pointer rounded-xl border bg-[var(--surface)] p-5 text-left transition-all hover:shadow-sm ${
+            className={`min-h-11 cursor-pointer rounded-xl border bg-[var(--surface)] p-5 text-left transition-all hover:shadow-sm ${
               selectedPlanView === plan.value
                 ? "border-violet-400 ring-1 ring-violet-200 shadow-sm"
                 : "border-gray-200 hover:border-gray-300"
@@ -166,6 +166,19 @@ export default function AdminPage() {
               <span className="text-2xl font-bold text-gray-900">{planCounts[plan.value]}</span>
             </div>
             <p className="mt-2 text-xs text-gray-500">{plan.description}</p>
+            <span className="mt-3 flex justify-end text-gray-500" aria-hidden="true">
+              <svg
+                className={`h-4 w-4 transition-transform ${selectedPlanView === plan.value ? "rotate-180" : ""}`}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </span>
           </button>
         ))}
       </div>

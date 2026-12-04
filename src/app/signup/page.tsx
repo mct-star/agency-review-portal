@@ -54,7 +54,7 @@ export default function SignupPage() {
     <div className="flex min-h-screen items-center justify-center bg-[#f8f7f2] px-4 py-10">
       <div className="w-full max-w-md space-y-8 rounded-xl bg-[#fffefa] p-8 shadow-sm border border-[#deded5]">
         <div className="text-center">
-          <h1 className="text-2xl font-bold tracking-tight text-[#1d2021]">
+          <h1 className="text-2xl font-semibold tracking-[-0.035em] text-[#1d2021]">
             Start Your Free Trial
           </h1>
           <p className="mt-2 text-sm text-[#626363]">

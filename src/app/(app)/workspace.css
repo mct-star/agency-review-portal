@@ -18,6 +18,11 @@
   --color-gray-800: #303633;
   --color-gray-900: #1d2021;
   --color-white: #fffefa;
+  --color-violet-500: #8560c4;
+  --color-violet-600: #6f47bd;
+  --color-violet-700: #593598;
+  --color-violet-800: #4a2d70;
+  accent-color: var(--purple-ink);
   font-family: var(--font-workspace), system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.5;
@@ -30,6 +35,11 @@
   outline: 3px solid var(--purple-ink);
   outline-offset: 3px;
 }
+.workspace :is(input, select, textarea):focus-visible {
+  outline: 3px solid var(--purple-ink) !important;
+  outline-offset: 2px;
+}
+.workspace :is(input[type=checkbox], input[type=radio]):focus-visible { outline-offset: 3px; }
 .workspace h1 {
   font-size: clamp(1.875rem, 2.4vw, 2.25rem);
   line-height: 1.12;
@@ -54,9 +64,11 @@
   transition: background-color 140ms, border-color 140ms, box-shadow 140ms;
 }
 .workspace-button:hover { background: #593598; border-color: #593598; box-shadow: 0 4px 10px #4a2d7026; }
-.workspace-button:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.workspace-button:disabled { background: #e9e8e1; border-color: #deded5; color: #545958; opacity: 1; cursor: not-allowed; box-shadow: none; }
 .workspace-button-secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .workspace-button-secondary:hover { background: #eeeee7; border-color: #c4c6bd; }
+.workspace-button-secondary:disabled { background: var(--surface); color: #82867e; }
+.workspace button:disabled:is(.bg-violet-300, .bg-violet-400, .bg-violet-500, .bg-violet-600) { background: #e9e8e1; color: #545958; opacity: 1; cursor: not-allowed; }
 .workspace-button-quiet { background: transparent; color: var(--secondary); border-color: transparent; }
 .workspace-button-quiet:hover { background: #eeeee7; border-color: transparent; }
 .workspace-button-danger { color: #a33223; background: #fffefa; border-color: #e2c7bd; }

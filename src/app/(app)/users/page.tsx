@@ -297,7 +297,7 @@ export default function UsersPage() {
       </div>
 
       {/* Users list */}
-      <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+      <div className="hidden overflow-x-auto rounded-lg border border-gray-200 bg-white md:block">
         <table className="min-w-[900px] w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
@@ -365,7 +365,7 @@ export default function UsersPage() {
                     {user.role === "admin" ? (
                       <span className="text-xs text-gray-500">always</span>
                     ) : (
-                      <label className="flex items-center gap-1.5 text-xs text-gray-600">
+                      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-gray-600">
                         <input
                           type="checkbox"
                           checked={!!user.can_publish}
@@ -413,6 +413,88 @@ export default function UsersPage() {
           </tbody>
         </table>
       </div>
+      <ul className="space-y-3 md:hidden">
+        {users.map((user) => {
+          const isLoading = actionLoading === user.id;
+          const status = rowStatus[user.id];
+          return (
+            <li key={user.id} className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
+              <div>
+                <p className="text-sm font-medium text-gray-900">{user.full_name || "(no name)"}</p>
+                <p className="break-all text-sm text-gray-500">{user.email}</p>
+              </div>
+              <select
+                value={user.role}
+                onChange={(e) => saveUser(user.id, { role: e.target.value as "admin" | "client" })}
+                disabled={status?.kind === "saving"}
+                aria-label={`Role for ${user.email}`}
+                className="min-h-11 w-full rounded border border-gray-300 px-2 py-1 text-sm"
+              >
+                <option value="client">Client</option>
+                <option value="admin">Admin</option>
+              </select>
+              <select
+                value={user.company_id ?? ""}
+                onChange={(e) => saveUser(user.id, { company_id: e.target.value || null })}
+                disabled={status?.kind === "saving"}
+                aria-label={`Company for ${user.email}`}
+                className="min-h-11 w-full rounded border border-gray-300 px-2 py-1 text-sm"
+              >
+                <option value="">No company</option>
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <div>
+                {user.role === "admin" ? (
+                  <span className="text-xs text-gray-500">always</span>
+                ) : (
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-gray-600">
+                    <input
+                      type="checkbox"
+                      checked={!!user.can_publish}
+                      onChange={(e) => saveUser(user.id, { can_publish: e.target.checked })}
+                      disabled={status?.kind === "saving"}
+                      className="h-4 w-4 rounded border-gray-300 text-violet-600"
+                    />
+                    Publish
+                  </label>
+                )}
+                {status && (
+                  <p
+                    role={status.kind === "error" ? "alert" : "status"}
+                    className={`mt-1 text-xs ${
+                      status.kind === "error" ? "text-red-600" : status.kind === "saved" ? "text-green-600" : "text-gray-500"
+                    }`}
+                  >
+                    {status.text}
+                  </p>
+                )}
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  onClick={() => handleSendMagicLink(user)}
+                  disabled={isLoading}
+                  className="min-h-11 rounded border border-gray-200 px-3 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                  title="Send sign-in link"
+                >
+                  {isLoading ? "..." : "Send Login Link"}
+                </button>
+                <button
+                  onClick={() => handleSendWelcome(user)}
+                  disabled={isLoading}
+                  className="min-h-11 rounded border border-violet-200 bg-violet-50 px-3 text-sm font-medium text-violet-800 hover:bg-violet-100 disabled:opacity-50"
+                  title="Resend welcome email"
+                >
+                  {isLoading ? "..." : "Resend Welcome"}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
