@@ -36,10 +36,10 @@ interface AnthropicMessage {
 
 /** Deprecated: use the writer on the returned result. No process-global identity is stored. */
 export function lastWriterUsed(): WriterIdentity | null { return null; }
-async function callClaude(apiKey: string, model: string, system: string, messages: AnthropicMessage[], maxTokens = 4096, effort: "low" | "medium" = "low", config?: TextConfig) {
+async function callClaude(apiKey: string, model: string, system: string, messages: AnthropicMessage[], maxTokens = 4096, effort: "low" | "medium" = "low", config?: TextConfig, timeoutMs?: number) {
   const userMessage = messages.find(m => m.role === "user")?.content || "Generate now.";
   return config
-    ? requestText(config, { systemPrompt: system, userPrompt: userMessage, maxTokens, effort })
+    ? requestText(config, { systemPrompt: system, userPrompt: userMessage, maxTokens, effort, ...(timeoutMs ? { timeoutMs } : {}) })
     : callText(apiKey, model, system, userMessage, maxTokens, { effort });
 }
 
@@ -600,7 +600,10 @@ export function createClaudeContentProvider(
  */
 export function createClaudeFixProvider(
   credentials: Record<string, unknown>,
-  settings: Record<string, unknown>
+  settings: Record<string, unknown>,
+  /** The company's resolved writer (and approved fallback). Without it the key and model come from credentials and settings. */
+  config?: TextConfig,
+  timeoutMs?: number
 ) {
   const apiKey = credentials.api_key as string;
   if (!apiKey) throw new Error("Fix provider requires API key");
@@ -669,7 +672,10 @@ RULES:
         model,
         [content.rules ? rulePrompt(content.rules) : '', system].filter(Boolean).join('\n\n'),
         [{ role: "user", content: "Fix the issues now." }],
-        longForm ? 16384 : 8192
+        longForm ? 16384 : 8192,
+        "low",
+        config,
+        timeoutMs
       );
       if (longForm) {
         try {

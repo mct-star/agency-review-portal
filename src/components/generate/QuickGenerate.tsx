@@ -2,6 +2,8 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import LinkedInPreview from "@/components/content/LinkedInPreview";
+import ElapsedSeconds from "@/components/generate/ElapsedSeconds";
+import { readQuickStream, quickStageText } from "@/lib/generation/quick-stream";
 import VoiceDictation from "@/components/ui/VoiceDictation";
 import VoiceToPost from "@/components/generate/VoiceToPost";
 import { calculateVoiceMatch } from "@/lib/utils/voice-match";
@@ -488,7 +490,7 @@ export default function QuickGenerate({
     setState("generating");
     setError(null);
     setResult(null);
-    setProgress("Creating content...");
+    setProgress(quickStageText("context"));
 
     try {
       const contentRes = await fetch("/api/generate/quick", {
@@ -501,11 +503,14 @@ export default function QuickGenerate({
           postTypeSlug: selectedPostType.slug,
           platform,
           mode: topicMode,
+          stream: true,
         }),
       });
+      // Real progress: the route reports each stage as it starts.
+      const streamed = await readQuickStream(contentRes, (stage) => setProgress(quickStageText(stage)));
 
-      if (!contentRes.ok) {
-        const err = await contentRes.json();
+      if (streamed.status < 200 || streamed.status >= 300) {
+        const err = streamed.body as { error?: string; limitReached?: boolean; used?: number; limit?: number };
         if (err.limitReached) {
           setError(`You've used ${err.used} of ${err.limit} posts this month. Upgrade to Pro for unlimited content generation.`);
           setLimitReached(true);
@@ -515,7 +520,8 @@ export default function QuickGenerate({
         throw new Error(err.error || "Content generation failed");
       }
 
-      const data = await contentRes.json();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = streamed.body as Record<string, any>;
 
       const generated: GeneratedResult = {
         postText: data.postText,
@@ -1152,7 +1158,7 @@ export default function QuickGenerate({
           <div className="mb-4 h-10 w-10 animate-spin rounded-full border-4 border-violet-200 border-t-violet-600" />
           <p className="text-sm font-medium text-gray-900">{progress}</p>
           {selectedPostType?.production === "portal" && (
-            <p className="mt-1 text-xs text-gray-500">This usually takes 15-30 seconds</p>
+            <p className="mt-1 text-xs text-gray-500">Elapsed <ElapsedSeconds /></p>
           )}
         </div>
       ) : state === "complete" && result ? (
