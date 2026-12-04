@@ -17,7 +17,7 @@ import {
 import { generateQuoteCard, QUOTE_CARD_COLORS } from "@/lib/image/quote-card";
 import { generateCarousel, type CarouselSlide } from "@/lib/image/carousel";
 import { getScenePrompt } from "@/lib/image/scene-quote";
-import { generateSceneQuoteImage, sceneHook } from "@/lib/image/scene-quote-image";
+import { finishSceneQuoteImage, generateSceneBackground, sceneHook } from "@/lib/image/scene-quote-image";
 import { getEffectivePlan } from "@/lib/utils/get-effective-plan";
 import { checkPostLimit, isVisualStyleAllowed, isFaceMatchAllowed } from "@/lib/utils/plan-limits";
 import type { PlanTier } from "@/types/database";
@@ -25,6 +25,9 @@ import { getPostType, packOf } from "@/lib/constants/post-types";
 import { refuseHospitality } from "@/lib/hospitality/pack-guard";
 import { contentPrincipal } from "@/lib/ops-content/principal";
 import { createStageTimer } from "@/lib/generation/stage-timer";
+import { restoreExactSignoff } from "@/lib/generation/signoff-repair";
+import type { QuickStage } from "@/lib/generation/quick-stream";
+import { resolveTextConfig } from "@/lib/providers/text-runtime";
 
 /**
  * POST /api/generate/quick
@@ -101,9 +104,38 @@ const STYLE_PROMPTS: Record<string, string | ((appearance: string) => string)> =
 };
 
 
+/**
+ * With `stream: true` in the body the response is NDJSON: one
+ * {"type":"stage","stage":...} line as each stage starts, then one
+ * {"type":"done","status":...,"body":...} line carrying exactly what the
+ * plain JSON response would have. Without it the response is unchanged.
+ */
 export async function POST(request: Request) {
-  const timer = createStageTimer();
   const body = await request.json();
+  if (body?.stream !== true) return handle(body, () => {});
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (line: unknown) => controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`));
+      try {
+        const res = await handle(body, (stage) => send({ type: "stage", stage }));
+        send({ type: "done", status: res.status, body: await res.json() });
+      } catch (err) {
+        console.error("[quick] Streamed generation failed:", err);
+        send({ type: "done", status: 500, body: { error: "Generation failed" } });
+      }
+      controller.close();
+    },
+  });
+  return new Response(stream, {
+    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store, no-transform" },
+  });
+}
+
+// The body is the parsed request JSON, read field by field below as it always was.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function handle(body: Record<string, any>, emit: (stage: QuickStage) => void): Promise<Response> {
+  const timer = createStageTimer();
   const { companyId, spokespersonId, topic, postTypeSlug, platform } = body;
   const nativeContext=contentPrincipal()?`\nActual supplied media inventory: ${JSON.stringify(body.sourceContext || [])}. Never infer events or visual details from filenames. Selected canonical CTA: ${body.ctaUrl || "none"}. Use only this CTA when supplied; if none, do not invent a CTA URL. No fictional personal stories.`:"";
 
@@ -139,6 +171,7 @@ export async function POST(request: Request) {
     const refused = await refuseHospitality(user, companyId);
     if (refused) return refused;
   }
+  emit("context");
 
   const supabase = await createAdminSupabaseClient();
   const typeConfig = getTypeConfig(postTypeSlug);
@@ -177,49 +210,66 @@ export async function POST(request: Request) {
     const postTypeOverride = imageMapping[postTypeSlug];
     const preferredStyles = (company?.preferred_image_styles as string[]) || [];
 
-    const { data: blueprint } = await supabase
-      .from("company_blueprints")
-      .select("id, version, blueprint_content, derived_source_context")
-      .eq("company_id", companyId)
-      .eq("is_active", true)
-      .single();
-
-    // If a specific spokesperson was selected, use their details instead of company defaults
-    let activeSpokesPerson: { name: string; tagline: string | null; appearance: string | null } | null = null;
-    if (spokespersonId) {
-      const { data: person } = await supabase
-        .from("company_spokespersons")
-        .select("name, tagline, profile_picture_url, appearance_description")
-        .eq("id", spokespersonId)
-        .eq("company_id", companyId)
-        .single();
-      if (person) {
-        activeSpokesPerson = {
-          name: person.name,
-          tagline: person.tagline,
-          appearance: person.appearance_description || null,
-        };
-      }
-    }
-
-    // ── Fetch voice profile for this spokesperson (or company default) ──
-    const voiceProfile = await loadGenerationVoiceProfile(supabase, companyId, spokespersonId);
-    const voicePromptText = buildVoicePrompt(voiceProfile);
-
     // Blog teasers use CTA URLs instead of sign-offs, and have no first comment.
     // Other post types use the standard signoff + first comment flow.
     const isBlogTeaser = postTypeSlug === "blog_teaser";
 
-    // Fetch the matching signoff for this post type (skip for blog teasers)
-    let selectedSignoff: { signoff_text?: string; first_comment_template?: string } | null = null;
-    if (!isBlogTeaser) {
-      const { data: signoffs } = await supabase
-        .from("company_signoffs")
-        .select("*")
+    // The context lookups do not depend on each other, so they run together
+    // (they were one after another: about 2.5 s before the writer started).
+    const [blueprintRes, personRes, voiceProfile, signoffsRes, ctaUrlsRes, contentProviderPick] = await Promise.all([
+      supabase
+        .from("company_blueprints")
+        .select("id, version, blueprint_content, derived_source_context")
         .eq("company_id", companyId)
         .eq("is_active", true)
-        .order("sort_order");
+        .single(),
+      spokespersonId
+        ? supabase
+            .from("company_spokespersons")
+            .select("name, tagline, profile_picture_url, appearance_description")
+            .eq("id", spokespersonId)
+            .eq("company_id", companyId)
+            .single()
+        : Promise.resolve({ data: null }),
+      loadGenerationVoiceProfile(supabase, companyId, spokespersonId),
+      isBlogTeaser
+        ? Promise.resolve({ data: null })
+        : supabase
+            .from("company_signoffs")
+            .select("*")
+            .eq("company_id", companyId)
+            .eq("is_active", true)
+            .order("sort_order"),
+      isBlogTeaser
+        ? supabase
+            .from("company_cta_urls")
+            .select("label, url")
+            .eq("company_id", companyId)
+            .eq("is_active", true)
+            .order("sort_order")
+        : Promise.resolve({ data: null }),
+      getContentProvider(companyId),
+    ]);
+    const blueprint = blueprintRes.data;
 
+    // If a specific spokesperson was selected, use their details instead of company defaults
+    let activeSpokesPerson: { name: string; tagline: string | null; appearance: string | null } | null = null;
+    const person = personRes.data as { name: string; tagline: string | null; appearance_description: string | null } | null;
+    if (person) {
+      activeSpokesPerson = {
+        name: person.name,
+        tagline: person.tagline,
+        appearance: person.appearance_description || null,
+      };
+    }
+
+    const voicePromptText = buildVoicePrompt(voiceProfile);
+
+    // The matching signoff for this post type (none for blog teasers)
+    type Signoff = { signoff_text?: string; first_comment_template?: string };
+    let selectedSignoff: Signoff | null = null;
+    if (!isBlogTeaser) {
+      const signoffs = signoffsRes.data as Record<string, unknown>[] | null;
       const matchedSignoff = signoffs?.find(
         (s: Record<string, unknown>) =>
           Array.isArray(s.applies_to_post_types) &&
@@ -229,26 +279,18 @@ export async function POST(request: Request) {
       const defaultSignoff = signoffs?.find(
         (s: Record<string, unknown>) => !Array.isArray(s.applies_to_post_types) || (s.applies_to_post_types as string[]).length === 0
       );
-      selectedSignoff = matchedSignoff || defaultSignoff || signoffs?.[0] || null;
+      selectedSignoff = (matchedSignoff || defaultSignoff || signoffs?.[0] || null) as Signoff | null;
     }
 
-    // For blog teasers, fetch CTA URLs to include in the post
+    // For blog teasers, the CTA URLs to include in the post
     let ctaUrlContext = "";
-    if (isBlogTeaser) {
-      const { data: ctaUrls } = await supabase
-        .from("company_cta_urls")
-        .select("label, url")
-        .eq("company_id", companyId)
-        .eq("is_active", true)
-        .order("sort_order");
-
-      if (ctaUrls && ctaUrls.length > 0) {
-        ctaUrlContext = `\n\nCTA URLs AVAILABLE (include the most relevant one in the post body as a call-to-action):\n${ctaUrls.map((u: { label: string; url: string }) => `- ${u.label}: ${u.url}`).join("\n")}`;
-      }
+    const ctaUrls = ctaUrlsRes.data as { label: string; url: string }[] | null;
+    if (isBlogTeaser && ctaUrls && ctaUrls.length > 0) {
+      ctaUrlContext = `\n\nCTA URLs AVAILABLE (include the most relevant one in the post body as a call-to-action):\n${ctaUrls.map((u) => `- ${u.label}: ${u.url}`).join("\n")}`;
     }
 
     // ── 2. Generate content ───────────────────────────────────────
-    const { provider: contentProvider } = await getContentProvider(companyId);
+    const { provider: contentProvider } = contentProviderPick;
 
     // Build Content Intelligence pre-generation context
     const preGenContext = buildPreGenerationContext({
@@ -300,82 +342,7 @@ export async function POST(request: Request) {
       preGenerationContext: preGenContext,
     };
 
-    timer.lap("context");
-    let contentResult = await contentProvider.generate(generateInput);
-    timer.lap("write", contentResult.writer ? `${contentResult.writer.provider}/${contentResult.writer.model}` : undefined);
-
-    // ── Run post-generation quality gates ──────────────────────
-    let qualityGates: GateResult[] = [];
-    let retryCount = 0;
-    const MAX_RETRIES = 2;
-
-    try {
-      qualityGates = await runPostGenerationGates({
-        rules: contentResult.rules,
-        postTypeSlug,
-        content: contentResult.markdownBody || "",
-        hookLine: (contentResult.markdownBody || "").trim().split("\n")[0] || "",
-        companyId,
-        weekNumber: 0,
-        isHealthcareCompany: isHealthcareIndustry((company as Record<string, unknown>)?.industry as string),
-        contentType: "social_post",
-        signoffText: isBlogTeaser ? undefined : (selectedSignoff?.signoff_text || undefined),
-        firstComment: contentResult.firstComment,
-        title: contentResult.title || "",
-      });
-      timer.lap("review");
-
-      // Retry loop for critical gate failures
-      while (hasCriticalFailures(qualityGates) && retryCount < MAX_RETRIES) {
-        retryCount++;
-        const fixInstructions = buildGateFixInstructions(qualityGates);
-
-        // Create a fix provider to retry
-        const contentProviderData = await resolveProvider(companyId, "content_generation");
-        if (contentProviderData) {
-          const { createClaudeFixProvider } = await import(
-            "@/lib/providers/content-generation/anthropic"
-          );
-          const fixProvider = createClaudeFixProvider(
-            contentProviderData.credentials,
-            contentProviderData.settings
-          );
-          const rules = contentResult.rules;
-          contentResult = await fixProvider.fix(contentResult, fixInstructions);
-          if (rules) contentResult = attachRules(contentResult, rules);
-          timer.lap(`fix_${retryCount}`);
-
-          // Re-run gates on fixed content
-          qualityGates = await runPostGenerationGates({
-        rules: contentResult.rules,
-            postTypeSlug,
-            content: contentResult.markdownBody || "",
-            hookLine: (contentResult.markdownBody || "").trim().split("\n")[0] || "",
-            companyId,
-            weekNumber: 0,
-            isHealthcareCompany: isHealthcareIndustry((company as Record<string, unknown>)?.industry as string),
-            contentType: "social_post",
-            signoffText: isBlogTeaser ? undefined : (selectedSignoff?.signoff_text || undefined),
-            firstComment: contentResult.firstComment,
-            title: contentResult.title || "",
-          });
-          timer.lap(`review_${retryCount}`);
-        } else {
-          break;
-        }
-      }
-    } catch (gateErr) {
-      // Quality gates are additive , don't block content delivery
-      console.warn("[quick] Quality gate evaluation error:", gateErr);
-      timer.lap("review_error");
-    }
-
-    // Separate warnings (high gates that failed but content is still returned)
-    const warnings = qualityGates
-      .filter((g) => !g.passed && (g.severity === "high" || g.severity === "critical"))
-      .map((g) => ({ gate: g.gate, severity: g.severity, explanation: g.explanation }));
-
-    // ── 3. Generate image ────────────────────────────────────────
+    // ── Image style (resolved before writing, so AI images can start in parallel) ────────────────────────────────────────
     let imageUrl: string | null = null;
     let imagePrompt: string | null = null;
     let carouselImageUrls: string[] | null = null;
@@ -427,6 +394,234 @@ export async function POST(request: Request) {
       effectiveStyle = "quote_card";
     }
 
+    // Scene backgrounds and AI images depend only on the topic and the style,
+    // not on the post text, so they start now and run while the writer works.
+    // (Before 4 Dec 2026 they started only after writing and review.)
+    const settle = <T,>(p: Promise<T>) => p.then((value) => ({ ok: true as const, value }), (error: unknown) => ({ ok: false as const, error }));
+    const scenePrompt = isSceneQuote
+      ? getScenePrompt((company as Record<string, unknown>)?.industry as string || (company as Record<string, unknown>)?.description as string || undefined, topic)
+      : null;
+    const sceneBackground = scenePrompt ? settle(generateSceneBackground(companyId, scenePrompt)) : null;
+    const aiImageJob = !isQuoteCard && !isCarousel && !isSceneQuote && !isSkip ? settle((async () => {
+      let imageUrl: string | null = null;
+      let imagePrompt: string | null = null;
+        // Route to optimal provider based on image style
+        // Check for company-specific provider override first
+        const companyRouting = (company as Record<string, unknown>)?.provider_routing as Record<string, string> | null;
+        const providerOverride = companyRouting?.[styleSlug];
+
+        const hasRefPhotos = !!(spokespersonId && styleSlug === "pixar_3d");
+        const route = routeImageStyle(styleSlug, hasRefPhotos);
+
+        // Use company override if set and not "auto", otherwise use smart routing
+        const effectiveProviderKey = (providerOverride && providerOverride !== "auto")
+          ? providerOverride as "gemini_imagen" | "fal_flux" | "openai_gpt_image"
+          : getEffectiveProvider(route.provider);
+        console.log(`[quick] Image routing: ${route.reason}${providerOverride ? ` (override: ${providerOverride})` : ""} to using ${effectiveProviderKey}`);
+
+        // Get the routed provider (may differ from company default)
+        let imgProvider;
+        if (effectiveProviderKey === "gemini_imagen") {
+          // Use Gemini directly if available
+          const { createGeminiImageProvider } = await import("@/lib/providers/image-generation/gemini");
+          imgProvider = createGeminiImageProvider(
+            { api_key: process.env.GOOGLE_GEMINI_API_KEY || "" },
+            {}
+          );
+        } else {
+          // Fall back to company's configured provider (likely fal.ai)
+          const result = await getImageProvider(companyId);
+          imgProvider = result.provider;
+        }
+
+        const appearance = effectiveCharacterDesc
+          || activeSpokesPerson?.appearance
+          || company?.spokesperson_appearance
+          || DEFAULT_APPEARANCE;
+
+        // Use style override prompt if available, otherwise fall back to post type config
+        const stylePromptTemplate = STYLE_PROMPTS[styleSlug];
+        let resolvedStyle: string;
+
+        if (stylePromptTemplate && stylePromptTemplate !== "PROGRAMMATIC" && stylePromptTemplate !== "SKIP") {
+          resolvedStyle = typeof stylePromptTemplate === "function"
+            ? stylePromptTemplate(appearance)
+            : stylePromptTemplate;
+        } else {
+          // Fall back to the hardcoded post type config
+          resolvedStyle = typeof typeConfig.imageStyle === "function"
+            ? typeConfig.imageStyle(appearance)
+            : typeConfig.imageStyle;
+        }
+
+        const rawPrompt = `${resolvedStyle} Scene illustrating: ${topic.slice(0, 120)}`;
+
+        imagePrompt = rawPrompt;
+
+        // Enhance with Claude if available
+        const contentProviderData = await resolveProvider(companyId, "content_generation");
+        const claudeApiKey = contentProviderData?.credentials?.api_key as string | undefined;
+        const enhancedPrompt = claudeApiKey
+          ? await enhanceImagePrompt(rawPrompt, styleSlug, claudeApiKey, undefined, companyId)
+          : rawPrompt;
+
+        // Resolve dimensions: square for most styles, 4:3 for 3D/Pixar
+        const is3DStyle = styleSlug === "pixar_3d";
+        const aspectRatio = is3DStyle ? "4:3" : "1:1";
+
+        // For person-depicting styles (Pixar/3D), fetch reference photos
+        // to enable face-consistent generation via PuLID
+        let referenceImageUrls: string[] | undefined;
+        if (is3DStyle) {
+          const personId = spokespersonId || null;
+          if (personId) {
+            // List reference photos from Supabase Storage
+            const { data: refFiles } = await supabase.storage
+              .from("content-assets")
+              .list(`reference-photos/${companyId}/${personId}`, { limit: 3 });
+            if (refFiles && refFiles.length > 0 && isFaceMatchAllowed(effectivePlan)) {
+              referenceImageUrls = refFiles.map((f) => {
+                const { data: urlData } = supabase.storage
+                  .from("content-assets")
+                  .getPublicUrl(`reference-photos/${companyId}/${personId}/${f.name}`);
+                return urlData.publicUrl;
+              });
+            } else if (refFiles && refFiles.length > 0) {
+              console.log(`[quick] Face-match photos found but plan "${effectivePlan}" does not include PuLID , using generic Pixar`);
+            }
+          }
+        }
+
+        const imgResult = await imgProvider.generate({
+          prompt: enhancedPrompt,
+          style: styleSlug,
+          aspectRatio,
+          count: 1,
+          referenceImageUrls,
+        });
+
+        if (imgResult.images.length > 0) {
+          // Upload to permanent storage
+          const imgUrl = imgResult.images[0].url;
+          const filename = `quick-${Date.now()}.png`;
+          const storagePath = `images/${companyId}/quick/${filename}`;
+
+          let buffer: Buffer;
+          if (imgUrl.startsWith("data:")) {
+            // Gemini returns base64 data URIs , decode directly
+            const base64Data = imgUrl.split(",")[1];
+            buffer = Buffer.from(base64Data, "base64");
+          } else {
+            // fal.ai / OpenAI return HTTP URLs , fetch the image
+            const imgRes = await fetch(imgUrl, { signal: AbortSignal.timeout(30_000) });
+            if (!imgRes.ok) throw new Error(`Image fetch failed: ${imgRes.status}`);
+            buffer = Buffer.from(await imgRes.arrayBuffer());
+          }
+
+          await supabase.storage.from("content-assets").upload(storagePath, buffer, {
+            contentType: "image/png",
+            upsert: true,
+          });
+          const { data: urlData } = supabase.storage
+            .from("content-assets")
+            .getPublicUrl(storagePath);
+          imageUrl = urlData.publicUrl;
+        }
+      return { imageUrl, imagePrompt };
+    })()) : null;
+
+    timer.lap("context");
+    emit("writing");
+    let contentResult = await contentProvider.generate(generateInput);
+    const exactSignoff = isBlogTeaser ? undefined : selectedSignoff?.signoff_text;
+    contentResult = { ...contentResult, markdownBody: restoreExactSignoff(contentResult.markdownBody || "", exactSignoff) };
+    timer.lap("write", contentResult.writer ? `${contentResult.writer.provider}/${contentResult.writer.model}` : undefined);
+
+    // ── Run post-generation quality gates ──────────────────────
+    let qualityGates: GateResult[] = [];
+    let retryCount = 0;
+    // One targeted fix at most: each one is a full rewrite by the writing model.
+    const MAX_RETRIES = 1;
+
+    emit("checking");
+    try {
+      qualityGates = await runPostGenerationGates({
+        rules: contentResult.rules,
+        postTypeSlug,
+        content: contentResult.markdownBody || "",
+        hookLine: (contentResult.markdownBody || "").trim().split("\n")[0] || "",
+        companyId,
+        weekNumber: 0,
+        isHealthcareCompany: isHealthcareIndustry((company as Record<string, unknown>)?.industry as string),
+        contentType: "social_post",
+        signoffText: isBlogTeaser ? undefined : (selectedSignoff?.signoff_text || undefined),
+        firstComment: contentResult.firstComment,
+        title: contentResult.title || "",
+      });
+      timer.lap("review");
+
+      // Retry loop for critical gate failures
+      while (hasCriticalFailures(qualityGates) && retryCount < MAX_RETRIES) {
+        retryCount++;
+        const fixInstructions = buildGateFixInstructions(qualityGates);
+
+        // The fix uses the company's own writer and its approved fallback, as the
+        // first draft did. It used to build a Claude client from whatever key the
+        // company had, so an OpenAI company's fix never completed, and each
+        // attempt waited out the full 60 s deadline before the draft was kept.
+        emit("fixing");
+        const textConfig = await resolveTextConfig(companyId).catch(() => null);
+        if (textConfig) {
+          const { createClaudeFixProvider } = await import(
+            "@/lib/providers/content-generation/anthropic"
+          );
+          const fixProvider = createClaudeFixProvider(
+            { api_key: textConfig.apiKey },
+            { ...textConfig.settings, provider: textConfig.provider },
+            textConfig,
+            30_000
+          );
+          const rules = contentResult.rules;
+          const fixed = await fixProvider.fix(contentResult, fixInstructions).catch((fixErr) => {
+            console.warn("[quick] Fix attempt failed, keeping the first draft:", fixErr);
+            return null;
+          });
+          if (!fixed) break;
+          contentResult = { ...fixed, markdownBody: restoreExactSignoff(fixed.markdownBody || "", exactSignoff) };
+          if (rules) contentResult = attachRules(contentResult, rules);
+          timer.lap(`fix_${retryCount}`);
+
+          // Re-run gates on fixed content
+          qualityGates = await runPostGenerationGates({
+        rules: contentResult.rules,
+            postTypeSlug,
+            content: contentResult.markdownBody || "",
+            hookLine: (contentResult.markdownBody || "").trim().split("\n")[0] || "",
+            companyId,
+            weekNumber: 0,
+            isHealthcareCompany: isHealthcareIndustry((company as Record<string, unknown>)?.industry as string),
+            contentType: "social_post",
+            signoffText: isBlogTeaser ? undefined : (selectedSignoff?.signoff_text || undefined),
+            firstComment: contentResult.firstComment,
+            title: contentResult.title || "",
+          });
+          timer.lap(`review_${retryCount}`);
+        } else {
+          break;
+        }
+      }
+    } catch (gateErr) {
+      // Quality gates are additive , don't block content delivery
+      console.warn("[quick] Quality gate evaluation error:", gateErr);
+      timer.lap("review_error");
+    }
+
+    // Separate warnings (high gates that failed but content is still returned)
+    const warnings = qualityGates
+      .filter((g) => !g.passed && (g.severity === "high" || g.severity === "critical"))
+      .map((g) => ({ gate: g.gate, severity: g.severity, explanation: g.explanation }));
+
+    emit("image");
     if (isQuoteCard) {
       try {
         // Extract the hook text (first line of content) for the card
@@ -648,16 +843,16 @@ export async function POST(request: Request) {
         console.warn("[quick] Carousel generation failed:", carouselErr);
       }
     } else if (isSceneQuote) {
-      // Scene Quote: the company image provider draws the scene, then the hook is composited on it.
-      const companyIndustry = (company as Record<string, unknown>)?.industry as string || (company as Record<string, unknown>)?.description as string || undefined;
-      const scenePrompt = getScenePrompt(companyIndustry, topic);
+      // Scene Quote: the background was started alongside the writer; the hook is composited now.
       imagePrompt = scenePrompt;
+      const settled = await sceneBackground;
       try {
-        imageUrl = await generateSceneQuoteImage({
+        if (!settled?.ok) throw settled?.error ?? new Error("No scene background");
+        imageUrl = await finishSceneQuoteImage({
           supabase,
           companyId,
           hook: sceneHook(contentResult.markdownBody?.trim().split("\n")[0] || topic),
-          scenePrompt,
+          background: settled.value,
           accentColor: effectiveColor || company?.brand_color || "#7C3AED",
         });
       } catch (sceneErr) {
@@ -669,133 +864,13 @@ export async function POST(request: Request) {
       imageUrl = null;
       imagePrompt = null;
     } else {
-      // AI image generation with smart provider routing
-      try {
-        // Route to optimal provider based on image style
-        // Check for company-specific provider override first
-        const companyRouting = (company as Record<string, unknown>)?.provider_routing as Record<string, string> | null;
-        const providerOverride = companyRouting?.[styleSlug];
-
-        const hasRefPhotos = !!(spokespersonId && styleSlug === "pixar_3d");
-        const route = routeImageStyle(styleSlug, hasRefPhotos);
-
-        // Use company override if set and not "auto", otherwise use smart routing
-        const effectiveProviderKey = (providerOverride && providerOverride !== "auto")
-          ? providerOverride as "gemini_imagen" | "fal_flux" | "openai_gpt_image"
-          : getEffectiveProvider(route.provider);
-        console.log(`[quick] Image routing: ${route.reason}${providerOverride ? ` (override: ${providerOverride})` : ""} to using ${effectiveProviderKey}`);
-
-        // Get the routed provider (may differ from company default)
-        let imgProvider;
-        if (effectiveProviderKey === "gemini_imagen") {
-          // Use Gemini directly if available
-          const { createGeminiImageProvider } = await import("@/lib/providers/image-generation/gemini");
-          imgProvider = createGeminiImageProvider(
-            { api_key: process.env.GOOGLE_GEMINI_API_KEY || "" },
-            {}
-          );
-        } else {
-          // Fall back to company's configured provider (likely fal.ai)
-          const result = await getImageProvider(companyId);
-          imgProvider = result.provider;
-        }
-
-        const appearance = effectiveCharacterDesc
-          || activeSpokesPerson?.appearance
-          || company?.spokesperson_appearance
-          || DEFAULT_APPEARANCE;
-
-        // Use style override prompt if available, otherwise fall back to post type config
-        const stylePromptTemplate = STYLE_PROMPTS[styleSlug];
-        let resolvedStyle: string;
-
-        if (stylePromptTemplate && stylePromptTemplate !== "PROGRAMMATIC" && stylePromptTemplate !== "SKIP") {
-          resolvedStyle = typeof stylePromptTemplate === "function"
-            ? stylePromptTemplate(appearance)
-            : stylePromptTemplate;
-        } else {
-          // Fall back to the hardcoded post type config
-          resolvedStyle = typeof typeConfig.imageStyle === "function"
-            ? typeConfig.imageStyle(appearance)
-            : typeConfig.imageStyle;
-        }
-
-        const rawPrompt = `${resolvedStyle} Scene illustrating: ${topic.slice(0, 120)}`;
-
-        imagePrompt = rawPrompt;
-
-        // Enhance with Claude if available
-        const contentProviderData = await resolveProvider(companyId, "content_generation");
-        const claudeApiKey = contentProviderData?.credentials?.api_key as string | undefined;
-        const enhancedPrompt = claudeApiKey
-          ? await enhanceImagePrompt(rawPrompt, styleSlug, claudeApiKey, undefined, companyId)
-          : rawPrompt;
-
-        // Resolve dimensions: square for most styles, 4:3 for 3D/Pixar
-        const is3DStyle = styleSlug === "pixar_3d";
-        const aspectRatio = is3DStyle ? "4:3" : "1:1";
-
-        // For person-depicting styles (Pixar/3D), fetch reference photos
-        // to enable face-consistent generation via PuLID
-        let referenceImageUrls: string[] | undefined;
-        if (is3DStyle) {
-          const personId = spokespersonId || null;
-          if (personId) {
-            // List reference photos from Supabase Storage
-            const { data: refFiles } = await supabase.storage
-              .from("content-assets")
-              .list(`reference-photos/${companyId}/${personId}`, { limit: 3 });
-            if (refFiles && refFiles.length > 0 && isFaceMatchAllowed(effectivePlan)) {
-              referenceImageUrls = refFiles.map((f) => {
-                const { data: urlData } = supabase.storage
-                  .from("content-assets")
-                  .getPublicUrl(`reference-photos/${companyId}/${personId}/${f.name}`);
-                return urlData.publicUrl;
-              });
-            } else if (refFiles && refFiles.length > 0) {
-              console.log(`[quick] Face-match photos found but plan "${effectivePlan}" does not include PuLID , using generic Pixar`);
-            }
-          }
-        }
-
-        const imgResult = await imgProvider.generate({
-          prompt: enhancedPrompt,
-          style: styleSlug,
-          aspectRatio,
-          count: 1,
-          referenceImageUrls,
-        });
-
-        if (imgResult.images.length > 0) {
-          // Upload to permanent storage
-          const imgUrl = imgResult.images[0].url;
-          const filename = `quick-${Date.now()}.png`;
-          const storagePath = `images/${companyId}/quick/${filename}`;
-
-          let buffer: Buffer;
-          if (imgUrl.startsWith("data:")) {
-            // Gemini returns base64 data URIs , decode directly
-            const base64Data = imgUrl.split(",")[1];
-            buffer = Buffer.from(base64Data, "base64");
-          } else {
-            // fal.ai / OpenAI return HTTP URLs , fetch the image
-            const imgRes = await fetch(imgUrl, { signal: AbortSignal.timeout(30_000) });
-            if (!imgRes.ok) throw new Error(`Image fetch failed: ${imgRes.status}`);
-            buffer = Buffer.from(await imgRes.arrayBuffer());
-          }
-
-          await supabase.storage.from("content-assets").upload(storagePath, buffer, {
-            contentType: "image/png",
-            upsert: true,
-          });
-          const { data: urlData } = supabase.storage
-            .from("content-assets")
-            .getPublicUrl(storagePath);
-          imageUrl = urlData.publicUrl;
-        }
-      } catch (imgErr) {
-        // Image generation is optional , content is still usable without it
-        console.warn("[quick] Image generation failed:", imgErr);
+      // AI image, started alongside the writer (see aiImageJob)
+      const settled = await aiImageJob;
+      if (settled?.ok) {
+        imageUrl = settled.value.imageUrl;
+        imagePrompt = settled.value.imagePrompt;
+      } else {
+        if (settled) console.warn("[quick] Image generation failed:", settled.error);
         imageError = "The image could not be made this time. Use Add image to try again.";
       }
     }
