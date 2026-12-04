@@ -30,10 +30,11 @@ export default function PollButton() {
   }
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center">
       <button
         onClick={handlePoll}
         disabled={loading}
+        aria-busy={loading}
         className="workspace-button workspace-button-secondary"
       >
         {loading ? (
@@ -53,13 +54,14 @@ export default function PollButton() {
           </>
         )}
       </button>
-      {result && (
-        <span className="text-sm text-gray-600">
-          {result.message
+      {/* Always mounted so screen readers announce the result when it arrives. */}
+      <span role="status" aria-live="polite" className="ml-3 text-sm text-gray-600 empty:ml-0">
+        {result
+          ? result.message
             ? result.message
-            : `Polled ${result.polled} of ${result.total} posts${result.errors > 0 ? ` (${result.errors} errors)` : ""}`}
-        </span>
-      )}
+            : `Polled ${result.polled} of ${result.total} posts${result.errors > 0 ? ` (${result.errors} errors)` : ""}`
+          : null}
+      </span>
     </div>
   );
 }

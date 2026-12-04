@@ -44,9 +44,10 @@ export default function PublishClient({ userId }: { userId: string }) {
   const selected = companies.find((item) => item.id === selectedId);
   return <div className="space-y-6">
     <div><p className="workspace-eyebrow">Review and publish</p><h1 className="workspace-title">Publish content</h1></div>
-    <section className="workspace-panel p-5 sm:p-6">
-      <label className="block text-sm font-medium">Company<select aria-label="Select company" value={selectedId} onChange={(event) => selectCompany(event.target.value)} disabled={loading} className="mt-2 block min-h-11 w-full max-w-md rounded-lg border border-gray-300 bg-white px-3"><option value="">Choose a company</option>{companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select></label>
-      {loading && <p className="mt-3 text-sm text-gray-600">Loading companies...</p>}
+    <section aria-busy={loading} className="workspace-panel max-w-2xl p-5 sm:p-6">
+      <label htmlFor="publish-company" className="block text-sm font-medium">Company</label>
+      <select id="publish-company" value={selectedId} onChange={(event) => selectCompany(event.target.value)} disabled={loading} className="mt-2 block min-h-11 w-full max-w-md rounded-lg border border-gray-400 bg-white px-3 disabled:cursor-wait disabled:bg-gray-50"><option value="">Choose a company</option>{companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select>
+      {loading && <p role="status" className="mt-3 flex items-center gap-2 text-sm text-gray-600"><span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-violet-200 border-t-violet-700 motion-reduce:animate-none" />Loading companies...</p>}
       {error && <div role="alert" className="mt-3 text-sm text-red-700"><p>{error}</p><button type="button" onClick={() => setRetry((value) => value + 1)} className="min-h-11 underline">Try again</button></div>}
       {!loading && !error && !selected && <p className="mt-3 text-sm text-gray-600">Choose the company whose content you want to publish.</p>}
     </section>
