@@ -583,7 +583,7 @@ export function createClaudeContentProvider(
           parsed.imagePrompt = null;
         }
         // Social posts only: carousels, scripts and cards use line-per-item layouts.
-        if (input.contentType === "social_post" && typeof parsed.markdownBody === "string") parsed.markdownBody = ensureParagraphBreaks(parsed.markdownBody);
+        if ((input.contentType ?? "social_post") === "social_post" && typeof parsed.markdownBody === "string") parsed.markdownBody = ensureParagraphBreaks(parsed.markdownBody);
         return { ...parsed, writer };
       } catch {
         throw new Error(
