@@ -171,7 +171,7 @@ export default async function StrategyPage() {
                 {isInProgress && (
                   <Link
                     href="/strategy/interview"
-                    className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white shadow transition-all hover:bg-violet-700 hover:shadow-lg"
+                    className="workspace-button"
                   >
                     Resume Interview
                     <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -192,7 +192,7 @@ export default async function StrategyPage() {
                         href={strategyDoc.pdf_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white shadow transition-all hover:bg-violet-700 hover:shadow-lg"
+                        className="workspace-button"
                       >
                         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />

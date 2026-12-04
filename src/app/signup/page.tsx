@@ -54,13 +54,13 @@ export default function SignupPage() {
     <div className="flex min-h-screen items-center justify-center bg-[#f8f7f2] px-4 py-10">
       <div className="w-full max-w-md space-y-8 rounded-xl bg-[#fffefa] p-8 shadow-sm border border-[#deded5]">
         <div className="text-center">
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+          <h1 className="text-2xl font-bold tracking-tight text-[#1d2021]">
             Start Your Free Trial
           </h1>
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 text-sm text-[#626363]">
             7 days of full Pro access. No credit card required.
           </p>
-          <p className="mt-2 text-xs text-gray-500">
+          <p className="mt-2 text-xs text-[#626363]">
             You have the expertise. We give you the time to share it.
           </p>
         </div>
@@ -77,11 +77,11 @@ export default function SignupPage() {
                 Click it to activate your trial.
               </p>
             </div>
-            <p className="text-center text-xs text-gray-500">
+            <p className="text-center text-xs text-[#626363]">
               Didn&apos;t receive it? Check your spam folder or{" "}
               <button
                 onClick={() => { setSent(false); setError(null); }}
-                className="text-violet-600 underline hover:text-violet-700"
+                className="inline-flex min-h-11 items-center text-[#6f47bd] underline hover:text-[#593598]"
               >
                 try again
               </button>
@@ -98,7 +98,7 @@ export default function SignupPage() {
                   options: { redirectTo: `${window.location.origin}/auth/callback` },
                 });
               }}
-              className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 bg-[#fffefa] px-4 py-3 text-base font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
+              className="flex w-full items-center justify-center gap-3 min-h-11 rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-4 py-3 text-base font-semibold text-[#424846] shadow-sm hover:bg-[#f5f4ef] transition-colors"
             >
               <svg className="h-5 w-5" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
@@ -110,13 +110,13 @@ export default function SignupPage() {
             </button>
 
             <div className="relative my-1">
-              <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200" /></div>
-              <div className="relative flex justify-center"><span className="bg-[#fffefa] px-3 text-xs text-gray-500">or sign up with email</span></div>
+              <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-[#deded5]" /></div>
+              <div className="relative flex justify-center"><span className="bg-[#fffefa] px-3 text-xs text-[#626363]">or sign up with email</span></div>
             </div>
 
             <form onSubmit={handleSignup} className="space-y-4">
               <div>
-                <label htmlFor="fullName" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="fullName" className="block text-sm font-medium text-[#424846]">
                   Full name
                 </label>
                 <input
@@ -126,12 +126,12 @@ export default function SignupPage() {
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Jane Smith"
                   required
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                 />
               </div>
 
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="email" className="block text-sm font-medium text-[#424846]">
                   Work email
                 </label>
                 <input
@@ -141,12 +141,12 @@ export default function SignupPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="jane@company.com"
                   required
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                 />
               </div>
 
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="password" className="block text-sm font-medium text-[#424846]">
                   Password
                 </label>
                 <input
@@ -157,12 +157,12 @@ export default function SignupPage() {
                   placeholder="At least 6 characters"
                   required
                   minLength={6}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                 />
               </div>
 
               <div>
-                <label htmlFor="companyName" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="companyName" className="block text-sm font-medium text-[#424846]">
                   Company name
                 </label>
                 <input
@@ -172,19 +172,19 @@ export default function SignupPage() {
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="Acme Healthcare"
                   required
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                 />
               </div>
 
               <div>
-                <label htmlFor="industry" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="industry" className="block text-sm font-medium text-[#424846]">
                   Industry
                 </label>
                 <select
                   id="industry"
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500 bg-white"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                 >
                   <option value="">Select your industry</option>
                   <option value="Healthcare">Healthcare</option>
@@ -208,15 +208,15 @@ export default function SignupPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full rounded-lg bg-[#6f47bd] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#593598] focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="min-h-11 w-full rounded-lg bg-[#6f47bd] px-4 py-3 text-base font-semibold text-white hover:bg-[#593598] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {loading ? "Setting up..." : "Start free trial"}
               </button>
             </form>
 
-            <p className="text-center text-sm text-gray-500">
+            <p className="text-center text-sm text-[#626363]">
               Already have an account?{" "}
-              <Link href="/login" className="font-medium text-violet-600 hover:text-violet-700">
+              <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-[#6f47bd] hover:text-[#593598]">
                 Sign in
               </Link>
             </p>

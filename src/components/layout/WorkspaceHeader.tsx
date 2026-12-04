@@ -6,7 +6,16 @@ import { sectionsFor } from "@/app/(app)/nav";
 import type { User } from "@/types/database";
 
 // Pages that some packs reach without a nav entry; labels match each page's h1.
-const FALLBACK: Record<string, string> = { "/approvals": "Waiting for you", "/library": "Photo and video library" };
+const FALLBACK: Record<string, string> = {
+  "/approvals": "Waiting for you",
+  "/library": "Photo and video library",
+  "/notifications": "Notifications",
+  "/create": "Create Content",
+  "/coming-up": "Coming up",
+  "/create/week-interview": "Talk through the week",
+  "/upgrade": "Upgrade your plan",
+  "/not-available": "That page is not part of your venue's tools",
+};
 
 export default function WorkspaceHeader({ user, postPack }: { user: User; postPack: string }) {
   const pathname = usePathname();
@@ -22,7 +31,11 @@ export default function WorkspaceHeader({ user, postPack }: { user: User; postPa
         {section && <><span>{section}</span><span aria-hidden="true" className="text-gray-300">/</span></>}
         <span className="font-medium text-gray-900" aria-current="page">{label}</span>
       </nav>
-      <Link href="/notifications" className="workspace-button workspace-button-quiet">
+      <Link
+        href="/notifications"
+        aria-current={pathname === "/notifications" ? "page" : undefined}
+        className={`workspace-button workspace-button-quiet${pathname === "/notifications" ? " !bg-violet-50 !text-violet-900" : ""}`}
+      >
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
         Notifications
       </Link>

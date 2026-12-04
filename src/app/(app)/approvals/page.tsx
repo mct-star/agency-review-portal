@@ -120,7 +120,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       )}
 
       {nothing ? (
-        <div className="workspace-panel workspace-panel-dashed p-10 text-center text-base text-gray-600">
+        <div className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-center text-sm text-gray-600 sm:p-10">
           Nothing is waiting. <Link href="/generate/quick" className="text-violet-700 underline">Write a post</Link> or check back tomorrow morning.
         </div>
       ) : (
@@ -157,7 +157,7 @@ async function AdminPicker({ supabase }: { supabase: Awaited<ReturnType<typeof c
         <p className="workspace-description">You are signed in as AGENCY. Choose whose drafts to look at.</p>
       </div>
       {list.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500">Nothing is waiting for any company.</p>
+        <p className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-center text-sm text-gray-600 sm:p-10">Nothing is waiting for any company.</p>
       ) : (
         <ul className="workspace-panel divide-y divide-gray-200">
           {list.map((c) => (

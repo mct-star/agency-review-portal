@@ -18,7 +18,7 @@ export default async function ArticlePage() {
   if (!isAdmin) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold text-gray-900">Blog / Article</h1>
+        <h1 className="workspace-title">Blog / Article</h1>
         <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center">
           <p className="text-sm text-gray-500">Blog articles are written by the AGENCY team and shared with you for review.</p>
         </div>
@@ -57,7 +57,7 @@ export default async function ArticlePage() {
   if (companies.length === 0) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold text-gray-900">Blog / Article</h1>
+        <h1 className="workspace-title">Blog / Article</h1>
         <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center">
           <p className="text-sm text-gray-500">
             No company set up yet. Complete your company setup first.
@@ -70,8 +70,8 @@ export default async function ArticlePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Blog / Article</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <h1 className="workspace-title">Blog / Article</h1>
+        <p className="workspace-description">
           Long-form thought leadership, built on the three layers and written in the company voice.
         </p>
       </div>

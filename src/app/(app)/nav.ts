@@ -122,10 +122,10 @@ export function adminSections(user: User, opts: NavOptions = {}): NavSection[] {
         ...(weekBoard
           ? ([
               { href: "/admin/weeks", label: "Week Board", icon: "grid", adminOnly: true, highlight: true },
-              { href: "/admin/clips", label: "Clips", icon: "video", adminOnly: true },
+              { href: "/admin/clips", label: "Clips", icon: "scissors", adminOnly: true },
             ] as NavItem[])
           : []),
-        { href: "/admin/bank", label: "Photo & Video Bank", icon: "video", adminOnly: true },
+        { href: "/admin/bank", label: "Photo & Video Bank", icon: "image", adminOnly: true },
         { href: "/generate/quick", label: "Quick Post", icon: "zap", highlight: true },
         { href: "/create/voice", label: "Voice to Post", icon: "mic" },
         { href: "/generate", label: "Week Batch", icon: "sparkle" },
