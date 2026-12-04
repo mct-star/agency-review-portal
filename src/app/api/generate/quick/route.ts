@@ -17,7 +17,7 @@ import {
 import { generateQuoteCard, QUOTE_CARD_COLORS } from "@/lib/image/quote-card";
 import { generateCarousel, type CarouselSlide } from "@/lib/image/carousel";
 import { getScenePrompt } from "@/lib/image/scene-quote";
-import { finishSceneQuoteImage, generateSceneBackground, sceneHook } from "@/lib/image/scene-quote-image";
+import { finishSceneQuoteImage, generateSceneBackground, sceneHook, type ScenePlacement } from "@/lib/image/scene-quote-image";
 import { getEffectivePlan } from "@/lib/utils/get-effective-plan";
 import { checkPostLimit, isVisualStyleAllowed, isFaceMatchAllowed } from "@/lib/utils/plan-limits";
 import type { PlanTier } from "@/types/database";
@@ -350,8 +350,8 @@ async function handle(body: Record<string, any>, emit: (stage: QuickStage) => vo
     let imagePrompt: string | null = null;
     let carouselImageUrls: string[] | null = null;
     let imageError: string | null = null;
-    // Scene Provocation only: whether the hook was written on the board or went in the caption.
-    let imageTextPlacement: "board" | "caption" | null = null;
+    // Scene Provocation only: board (first scene), board_retry (regenerated scene) or caption.
+    let imageTextPlacement: ScenePlacement | null = null;
 
     // Resolve the effective image style for this post type.
     // Per-post-type mapping takes priority, then we check if the default
