@@ -27,6 +27,7 @@ import type {
 
 import { callText, resolveClaudeConfig } from "../content-adaptation/claude-util";
 import { requestText, type TextConfig, type WriterIdentity } from "../text-runtime";
+import { ensureParagraphBreaks } from "@/lib/linkedin/paragraphs";
 
 interface AnthropicMessage {
   role: "user" | "assistant";
@@ -52,7 +53,7 @@ const CONTENT_TYPE_INSTRUCTIONS: Record<string, string> = {
 
 STRUCTURE:
 - A brilliant hook (first line that stops the scroll). MAXIMUM 10 WORDS. Punchy, provocative, specific. Sets up tension or contrast. No colons, hyphens, or em-dashes in hooks. Examples of good hooks: "Nobody talks about this." / "Your competitor just stole your best client." / "The meeting lasted 12 minutes." / "We got this completely wrong." / "Three words changed everything."
-- 3-6 short paragraphs. Each paragraph is 1-2 sentences MAX. Use line breaks between paragraphs.
+- 3-6 short paragraphs. Each paragraph is 1-2 sentences MAX. Separate every paragraph with one blank line (two newline characters, \n\n in the JSON string), never a single line break.
 - Apply bracketed asides only when the selected author policy requires them.
 - End with the EXACT sign-off from the blueprint (Section E3). Do not paraphrase it. Copy it verbatim.
 - Before the sign-off, include a context-appropriate engagement question related to the post topic.
@@ -581,6 +582,8 @@ export function createClaudeContentProvider(
         if (!parsed.imagePrompt) {
           parsed.imagePrompt = null;
         }
+        // Social posts only: carousels, scripts and cards use line-per-item layouts.
+        if ((input.contentType ?? "social_post") === "social_post" && typeof parsed.markdownBody === "string") parsed.markdownBody = ensureParagraphBreaks(parsed.markdownBody);
         return { ...parsed, writer };
       } catch {
         throw new Error(
@@ -687,6 +690,7 @@ RULES:
         const parsed = JSON.parse(cleaned) as ContentGenerationOutput;
         if (!parsed.imagePrompt) parsed.imagePrompt = content.imagePrompt;
         if (!parsed.assets || parsed.assets.length === 0) parsed.assets = content.assets;
+        if ((content.rules?.scope.contentType ?? "social_post") === "social_post" && typeof parsed.markdownBody === "string") parsed.markdownBody = ensureParagraphBreaks(parsed.markdownBody);
         return { ...parsed, writer };
       } catch {
         // If parsing fails, return original content unchanged
