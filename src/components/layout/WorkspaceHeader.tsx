@@ -13,7 +13,7 @@ export default function WorkspaceHeader({ user, postPack }: { user: User; postPa
   const entries = sectionsFor(user, postPack).flatMap(section => section.items.map(item => ({ ...item, section: section.title })));
   const current = entries.filter(item => pathname === item.href || pathname.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
   const section = pathname.startsWith("/content/") ? "Review" : current?.section;
-  const label = pathname === "/home" ? "Home" : pathname.startsWith("/content/") ? "Content detail" : FALLBACK[pathname] || current?.label || "Workspace";
+  const label = pathname === "/home" ? "Home" : pathname.startsWith("/content/") ? "Content detail" : current?.label || FALLBACK[pathname] || "Workspace";
   return (
     <div className="hidden min-h-[68px] items-center justify-between gap-4 border-b border-gray-200 px-8 text-sm md:flex">
       <nav aria-label="Breadcrumb" className="flex items-center gap-3 text-gray-500">
