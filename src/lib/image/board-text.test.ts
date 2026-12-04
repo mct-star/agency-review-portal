@@ -110,3 +110,10 @@ describe("writing the hook", () => {
     expect(meta.height).toBe(540);
   });
 });
+
+describe("empty hooks", () => {
+  it("refuses to make a scene image with no hook", async () => {
+    const bg = await sharp({ create: { width: 200, height: 200, channels: 3, background: "#EEE" } }).png().toBuffer();
+    await expect(generateSceneQuote({ text: "  ", backgroundImage: bg, board: null })).rejects.toThrow();
+  });
+});

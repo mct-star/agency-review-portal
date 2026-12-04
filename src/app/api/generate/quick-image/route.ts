@@ -141,6 +141,7 @@ export async function POST(request: Request) {
 
   // ── Scene Provocation: scene from the company image provider, hook composited ──
   if (archetype === "scene_quote") {
+    if (!sceneHook(hookText || "")) return NextResponse.json({ error: "Add the post text first, so the image has a hook to show." }, { status: 400 });
     try {
       const { data: company } = await supabase.from("companies").select("brand_color").eq("id", companyId).single();
       const scene = await generateSceneQuoteImage({

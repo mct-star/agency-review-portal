@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import sharp from "sharp";
 import { getImageProvider } from "@/lib/providers";
 import { generateSceneQuote } from "./scene-quote";
 import { findBoard, type BoardQuad } from "./board-text";
@@ -70,6 +71,8 @@ export async function generateSceneBackground(companyId: string, scenePrompt: st
     if (!res.ok) throw new Error(`Could not download the generated image (${res.status}).`);
     image = Buffer.from(await res.arrayBuffer());
   }
+  // Square it once here, so the board is found on the same pixels it is written on.
+  image = await sharp(image).resize(1080, 1080, { fit: "cover" }).png().toBuffer();
   const board = await findBoard(image).catch((err) => {
     console.warn("[scene-quote] Board detection failed:", err);
     return null;

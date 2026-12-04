@@ -241,7 +241,8 @@ async function renderHandwriting(text: string, width: number, height: number): P
     );
     const png = await sharp(Buffer.from(svg)).png().toBuffer();
     const trimmed = await sharp(png).trim({ threshold: 1 }).toBuffer({ resolveWithObject: true }).catch(() => null);
-    if (!trimmed) return sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer();
+    // Nothing drawn (an empty hook, or no glyphs in the font): let the caller use the caption.
+    if (!trimmed) throw new Error("The hook rendered as nothing in the marker font.");
     const { width: tw, height: th } = trimmed.info;
     // A long word may run a little past the wrap width; the board's margin absorbs that.
     if ((th <= boxH && tw <= width * 0.9) || attempt === 7) {

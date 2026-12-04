@@ -126,6 +126,7 @@ export async function generateSceneQuote(config: SceneQuoteConfig): Promise<Scen
     .png()
     .toBuffer();
 
+  if (!config.text.trim()) throw new Error("A Scene Provocation image needs a hook.");
   if (config.board) {
     try {
       const buffer = await writeOnBoard(background, config.board, config.text);
