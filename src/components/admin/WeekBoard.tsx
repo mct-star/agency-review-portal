@@ -157,13 +157,13 @@ export default function WeekBoard({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Week Board</h1>
-        <div className="flex items-center gap-3">
-          <SinglePostButton label="Today's post" />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="workspace-title whitespace-nowrap">Week Board</h1>
+        <div className="flex flex-wrap items-start gap-3">
+          <SinglePostButton label="Today's post" className="workspace-button whitespace-nowrap" />
           <button
             onClick={refresh}
-            className="workspace-button workspace-button-quiet"
+            className="workspace-button workspace-button-secondary"
           >
             Refresh now
           </button>
@@ -219,13 +219,13 @@ function WeekCard({ week, pending, errorMessage, onAction, onRefresh }: WeekCard
   const job = week.current_job;
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4">
+    <div className="flex h-full flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
             {week.company?.name || "Unknown company"} &middot; {weekLabel(week)}
           </p>
-          <h2 className="mt-0.5 text-sm font-semibold text-gray-900">
+          <h2 className="mt-0.5 line-clamp-2 text-sm font-semibold text-gray-900">
             {week.title || "Untitled"}
           </h2>
           <p className="mt-0.5 text-xs text-gray-500">
@@ -288,7 +288,7 @@ function WeekCard({ week, pending, errorMessage, onAction, onRefresh }: WeekCard
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 pt-1">
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         {isActive ? (
           <span className="rounded-md bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-500">
             {meta.label}&hellip;

@@ -111,7 +111,7 @@ export default async function WeekReviewPage({ params }: PageProps) {
   const changesCount = pieces.filter((p) => p.approval_status === "changes_requested").length;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="max-w-4xl space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-gray-500">
         <Link href="/review" className="hover:text-gray-700">
@@ -128,7 +128,7 @@ export default async function WeekReviewPage({ params }: PageProps) {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <h1 className="text-2xl font-bold text-gray-900" style={{ textWrap: "pretty" }}>
+              <h1 className="workspace-title mt-0! text-[1.625rem]! sm:text-[2rem]!">
                 {formatWeekLabel(week.date_start, week.week_number, " Review")}
               </h1>
               <Badge status={week.status} />

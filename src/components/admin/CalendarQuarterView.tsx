@@ -96,7 +96,7 @@ function WeekCard({ group }: { group: WeekGroup }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p
-            className="text-xs font-medium uppercase tracking-wide text-gray-500"
+            className="text-xs font-medium normal-case tracking-normal text-gray-500 sm:uppercase sm:tracking-wide"
             title={
               group.sourceWeekLabel
                 ? `Source file label: ${group.sourceWeekLabel}`
@@ -113,14 +113,14 @@ function WeekCard({ group }: { group: WeekGroup }) {
           </p>
         </div>
         <span
-          className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${tierMeta.badgeClass}`}
+          className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold ${tierMeta.badgeClass}`}
         >
           {tierMeta.label}
         </span>
       </div>
 
       {(photoNeededCount > 0 || anchorPendingCount > 0) && (
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-500">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
           {photoNeededCount > 0 && (
             <span>
               {photoNeededCount} need{photoNeededCount === 1 ? "s" : ""} a photo
@@ -148,7 +148,7 @@ function SlotChip({ slot }: { slot: CalendarSlotRow }) {
 
   return (
     <div className="flex h-full w-full flex-col gap-1 rounded-lg border border-gray-200 bg-white p-3 text-xs">
-      <div className="flex items-center justify-between text-[11px] uppercase tracking-wide text-gray-500">
+      <div className="flex items-center justify-between text-xs uppercase tracking-wide text-gray-500">
         <span>{dayShortLabel(slot.day_of_week)}</span>
         <span>{slotTypeLabel(slot.slot_type)}</span>
       </div>
@@ -159,20 +159,20 @@ function SlotChip({ slot }: { slot: CalendarSlotRow }) {
       </p>
       <div className="flex flex-wrap items-center gap-1 pt-0.5">
         <span
-          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ownerMeta.badgeClass}`}
+          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${ownerMeta.badgeClass}`}
         >
           {ownerMeta.label}
         </span>
         {slot.photo_needed && (
           <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${PHOTO_NEEDED_META.badgeClass}`}
+            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${PHOTO_NEEDED_META.badgeClass}`}
           >
             {PHOTO_NEEDED_META.label}
           </span>
         )}
         {slot.anchor_pending && (
           <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ANCHOR_PENDING_META.badgeClass}`}
+            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${ANCHOR_PENDING_META.badgeClass}`}
           >
             {ANCHOR_PENDING_META.label}
           </span>
@@ -180,7 +180,7 @@ function SlotChip({ slot }: { slot: CalendarSlotRow }) {
       </div>
       {(slot.day_of_week !== "sunday" || slot.slot_type === "video" || slot.slot_type === "meme") && (
         <div className="mt-auto pt-2 [&_button]:min-h-11">
-          <SinglePostButton slotId={slot.id} compact kind={slot.slot_type === "video" ? "video" : slot.post_type_slug === "mini_infographic" ? "infographic" : slot.post_type_slug === "profile_statement" ? "profile" : slot.slot_type === "meme" ? "meme" : "post"} />
+          <SinglePostButton slotId={slot.id} compact className="workspace-button workspace-button-secondary" kind={slot.slot_type === "video" ? "video" : slot.post_type_slug === "mini_infographic" ? "infographic" : slot.post_type_slug === "profile_statement" ? "profile" : slot.slot_type === "meme" ? "meme" : "post"} />
         </div>
       )}
     </div>

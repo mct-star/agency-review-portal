@@ -155,12 +155,12 @@ function PlanningWeekCard({ group }: { group: WeekGroup }) {
   return (
     <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+        <p className="text-xs font-medium normal-case tracking-normal text-gray-400 sm:uppercase sm:tracking-wide">
           {group.companyName} &middot; Week {group.weekNumber}, {group.year} &middot;{" "}
           {formatDateRange(group.weekStartDate, group.weekEndDate)}
         </p>
         <span
-          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${tierMeta.badgeClass}`}
+          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${tierMeta.badgeClass}`}
         >
           {tierMeta.label}
         </span>
@@ -223,18 +223,18 @@ function PlanningSlotRow({ slot }: { slot: CalendarSlotRow }) {
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
           <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${ownerMeta.badgeClass}`}
+            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${ownerMeta.badgeClass}`}
           >
             {ownerMeta.label}
           </span>
           <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusMeta.badgeClass}`}
+            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusMeta.badgeClass}`}
           >
             {statusMeta.label}
           </span>
           {slot.photo_needed && (
             <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${PHOTO_NEEDED_META.badgeClass}`}
+              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${PHOTO_NEEDED_META.badgeClass}`}
             >
               {PHOTO_NEEDED_META.label}
             </span>
@@ -244,7 +244,7 @@ function PlanningSlotRow({ slot }: { slot: CalendarSlotRow }) {
       <p className={slot.anchor_pending ? "italic text-amber-700" : "text-gray-500"}>
         {anchorText}
       </p>
-      <p className="italic text-gray-400">no brief yet</p>
+      <p className="text-gray-500">no brief yet</p>
     </div>
   );
 }

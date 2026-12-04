@@ -96,7 +96,7 @@ export default function AddCompanyButton() {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-gray-800"
+        className="workspace-button"
       >
         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
@@ -316,7 +316,7 @@ export default function AddCompanyButton() {
               </button>
               <button
                 onClick={() => router.push(`/setup/${enrichResult.companyId}`)}
-                className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+                className="workspace-button"
               >
                 Continue Setup →
               </button>
@@ -394,7 +394,7 @@ export default function AddCompanyButton() {
               <button
                 onClick={handleCreateManual}
                 disabled={saving || !form.name}
-                className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
+                className="workspace-button"
               >
                 {saving ? "Creating..." : "Create Company"}
               </button>

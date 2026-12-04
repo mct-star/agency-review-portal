@@ -482,7 +482,7 @@ export default function StrategyInterview({
                   )}
                 </div>
                 <span
-                  className={`mt-1.5 text-[10px] leading-tight text-center hidden sm:block ${
+                  className={`mt-1.5 text-xs leading-tight text-center hidden md:block ${
                     active ? "text-violet-700 font-semibold" : "text-gray-500"
                   }`}
                 >
@@ -1199,9 +1199,9 @@ export default function StrategyInterview({
       </div>
 
       {/* ═══ Navigation Buttons ═══ */}
-      <div className="fixed bottom-0 left-0 right-0 z-20 bg-white/90 backdrop-blur-md border-t border-gray-100">
-        <div className="mx-auto max-w-3xl flex items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-4">
+      <div className="fixed bottom-0 left-0 right-0 z-20 bg-white/90 backdrop-blur-md border-t border-gray-100 md:left-[248px]">
+        <div className="mx-auto grid max-w-3xl grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-4 sm:flex sm:justify-between sm:px-6">
+          <div className="flex items-center gap-2 sm:gap-4">
             <button
               onClick={async () => {
                 if (dictationBusy) return;
@@ -1210,29 +1210,30 @@ export default function StrategyInterview({
                 router.push("/home");
               }}
               disabled={saving || dictationBusy}
-              className="text-sm text-gray-500 hover:text-gray-600 transition-colors disabled:opacity-50"
+              className="inline-flex min-h-11 items-center whitespace-nowrap text-sm text-gray-500 hover:text-gray-600 transition-colors disabled:opacity-50"
             >
               Save & continue later
             </button>
             <button
               onClick={goBack}
               disabled={currentStep <= 1 || saving || dictationBusy}
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition-all hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed"
+              aria-label="Back"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-semibold text-gray-700 transition-all hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed sm:px-5"
             >
-              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
                 <path d="M19 12H5M12 19l-7-7 7-7" />
               </svg>
-              Back
+              <span className="hidden sm:inline">Back</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center justify-center gap-3">
             {saving && (
-              <span className="flex items-center gap-1.5 text-xs text-gray-500">
-                <Spinner /> Saving...
+              <span className="flex items-center gap-1.5 whitespace-nowrap text-xs text-gray-500">
+                <Spinner /> <span className="sr-only sm:not-sr-only">Saving...</span>
               </span>
             )}
-            <span className="text-xs text-gray-500">
+            <span className="whitespace-nowrap text-xs text-gray-600">
               Step {currentStep} of 8
             </span>
           </div>
@@ -1241,7 +1242,7 @@ export default function StrategyInterview({
             <button
               onClick={goNext}
               disabled={saving || dictationBusy}
-              className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow transition-all hover:bg-violet-700 hover:shadow-lg disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow transition-all hover:bg-violet-700 hover:shadow-lg disabled:opacity-50"
             >
               Next
               <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">

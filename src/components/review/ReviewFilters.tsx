@@ -62,7 +62,7 @@ export default function ReviewFilters() {
       </form>
 
       {/* Filter buttons */}
-      <div className="-mx-1 flex w-full gap-1 overflow-x-auto py-1.5 pl-1 pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] sm:mx-0 sm:w-auto sm:flex-wrap sm:px-0 sm:pr-0 sm:[mask-image:none]" aria-label="Filter by status">
+      <div className="flex w-full flex-wrap gap-1 py-1.5 sm:w-auto" aria-label="Filter by status">
         {FILTER_OPTIONS.map((option) => (
           <button
             key={option.value}

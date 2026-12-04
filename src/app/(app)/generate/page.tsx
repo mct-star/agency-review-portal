@@ -1320,7 +1320,7 @@ export default function GeneratePage() {
                                 <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600">{topic.pillar}</span>
                               )}
                               {topic.is_used && (
-                                <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-600">Used</span>
+                                <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800">Used</span>
                               )}
                             </div>
                           </div>
@@ -1733,12 +1733,12 @@ export default function GeneratePage() {
                           </span>
                         )}
                         {regReviewResults.warningCount > 0 && (
-                          <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-bold text-white">
+                          <span className="rounded-full bg-amber-700 px-2 py-0.5 text-xs font-bold text-white">
                             {regReviewResults.warningCount} warning{regReviewResults.warningCount > 1 ? "s" : ""}
                           </span>
                         )}
                         {regReviewResults.totalIssues === 0 && (
-                          <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs font-bold text-white">
+                          <span className="rounded-full bg-green-700 px-2 py-0.5 text-xs font-bold text-white">
                             All clear
                           </span>
                         )}
@@ -1769,8 +1769,8 @@ export default function GeneratePage() {
                           <div className="flex items-center gap-2">
                             <span className={`rounded px-1 py-0.5 text-xs font-bold uppercase ${
                               issue.flag === "critical" ? "bg-red-600 text-white" :
-                              issue.flag === "warning" ? "bg-amber-500 text-white" :
-                              "bg-blue-500 text-white"
+                              issue.flag === "warning" ? "bg-amber-700 text-white" :
+                              "bg-blue-700 text-white"
                             }`}>{issue.flag}</span>
                             <span className="font-semibold text-gray-800">{issue.title}</span>
                             <span className="text-gray-500">{issue.countries.join(", ")}</span>

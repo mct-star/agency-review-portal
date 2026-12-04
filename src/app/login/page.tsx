@@ -160,7 +160,7 @@ function LoginForm() {
               <button
                 type="button"
                 onClick={() => setLoginMode(loginMode === "password" ? "magic" : "password")}
-                className="min-h-11 text-sm text-[#626363] hover:text-[#424846] transition-colors"
+                className="min-h-11 text-sm font-medium text-[#424846] underline underline-offset-2 hover:text-[#1d2021] transition-colors"
               >
                 {loginMode === "password" ? "Use magic link instead" : "Use password instead"}
               </button>
@@ -179,7 +179,7 @@ function LoginForm() {
                     if (resetError) { setError(resetError.message); }
                     else { setResetSent(true); }
                   }}
-                  className="min-h-11 text-sm text-violet-600 hover:text-violet-700 transition-colors"
+                  className="min-h-11 text-sm font-medium text-[#6f47bd] underline underline-offset-2 hover:text-[#593598] transition-colors"
                 >
                   Forgot password?
                 </button>
