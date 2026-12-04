@@ -24,7 +24,7 @@ const SLUG_COLORS: Record<string, string> = {
   launch_story: "bg-[#41CDA9]",
   if_i_was: "bg-[#A27BF9]",
   contrarian: "bg-[#41C9FE]",
-  tactical: "bg-[#CDD856]",
+  tactical: "bg-[#DB2777]",
   founder_friday: "bg-[#F59E0B]",
   blog_teaser: "bg-[#059669]",
   personal_update: "bg-[#E11D48]",
@@ -222,12 +222,14 @@ export default function WeeklyPlanner({
           return (
             <div
               key={dayIndex}
-              className={`rounded-lg border border-gray-200 ${
-                isWeekend ? "bg-gray-50" : "bg-white"
-              }`}
+              className="rounded-lg border border-gray-200 bg-white"
             >
               {/* Day header */}
-              <div className="border-b border-gray-100 px-3 py-2.5">
+              <div
+                className={`border-b border-gray-100 px-3 py-2.5 ${
+                  isWeekend ? "rounded-t-lg bg-gray-50" : ""
+                }`}
+              >
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold text-gray-900">
                     {DAY_NAMES[dayIndex]}
@@ -273,7 +275,7 @@ export default function WeeklyPlanner({
                       {/* Colour dot + label */}
                       <div className="flex items-start gap-2 pr-7">
                         <div
-                          className={`mt-0.5 h-2.5 w-2.5 flex-shrink-0 rounded-full ${getSlugColor(
+                          className={`mt-0.5 h-2.5 w-2.5 flex-shrink-0 rounded-full ring-1 ring-inset ring-black/40 ${getSlugColor(
                             dbType?.slug || ""
                           )}`}
                         />
@@ -349,7 +351,7 @@ export default function WeeklyPlanner({
                   className="flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 text-left transition-colors hover:border-violet-300 hover:bg-violet-50/50 disabled:opacity-50"
                 >
                   <div
-                    className={`mt-0.5 h-3 w-3 flex-shrink-0 rounded-full ${getSlugColor(
+                    className={`mt-0.5 h-3 w-3 flex-shrink-0 rounded-full ring-1 ring-inset ring-black/40 ${getSlugColor(
                       pt.slug
                     )}`}
                   />
@@ -390,7 +392,7 @@ export default function WeeklyPlanner({
               className="flex items-start gap-2 rounded-md border border-gray-100 px-3 py-2"
             >
               <div
-                className={`mt-0.5 h-2.5 w-2.5 flex-shrink-0 rounded-full ${getSlugColor(
+                className={`mt-0.5 h-2.5 w-2.5 flex-shrink-0 rounded-full ring-1 ring-inset ring-black/40 ${getSlugColor(
                   pt.slug
                 )}`}
               />

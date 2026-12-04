@@ -173,7 +173,7 @@ export default function ClipsBoard({ initialClips, initialWeeks }: ClipsBoardPro
         </div>
         <button
           onClick={refresh}
-          className="workspace-button workspace-button-quiet whitespace-nowrap"
+          className="workspace-button workspace-button-secondary whitespace-nowrap"
         >
           Refresh now
         </button>
@@ -192,7 +192,7 @@ export default function ClipsBoard({ initialClips, initialWeeks }: ClipsBoardPro
           No clips yet. Upload one above to get started.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {clips.map((clip) => (
             <ClipCardView
               key={clip.piece.id}
@@ -232,7 +232,7 @@ function ClipCardView({ clip, pending, errorMessage, onProcess }: ClipCardViewPr
     : "Process";
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4">
+    <div className="flex flex-col gap-3 workspace-panel p-5">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
@@ -247,7 +247,7 @@ function ClipCardView({ clip, pending, errorMessage, onProcess }: ClipCardViewPr
           )}
         </div>
         <span
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
         >
           <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
           {meta.label}
@@ -342,7 +342,7 @@ function ClipCardView({ clip, pending, errorMessage, onProcess }: ClipCardViewPr
               value={captionStyle}
               onChange={(e) => setCaptionStyle(e.target.value as CaptionStyle)}
               disabled={buttonDisabled}
-              className="min-h-11 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 disabled:opacity-50"
+              className="min-h-11 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 disabled:bg-gray-50 disabled:text-gray-500"
             >
               {CAPTION_STYLE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
@@ -353,7 +353,7 @@ function ClipCardView({ clip, pending, errorMessage, onProcess }: ClipCardViewPr
             onClick={() => onProcess(piece.id, captionStyle)}
             disabled={buttonDisabled}
             title={!rawAsset ? "Upload a clip before processing" : undefined}
-            className="min-h-11 rounded-md bg-violet-700 px-3 text-sm font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 rounded-md bg-violet-700 px-3 text-sm font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:border disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-500"
           >
             {buttonLabel}
           </button>
@@ -465,8 +465,8 @@ function ClipUploader({ weeks, onUploaded }: ClipUploaderProps) {
       : null;
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4">
-      <label className="block text-xs font-medium text-gray-500">Week</label>
+    <div className="workspace-panel p-5">
+      <label className="block text-sm font-medium text-gray-700">Week</label>
       <select
         value={selectedWeekId}
         onChange={(e) => setSelectedWeekId(e.target.value)}

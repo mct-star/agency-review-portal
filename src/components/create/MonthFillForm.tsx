@@ -320,11 +320,11 @@ export default function MonthFillForm({ companies, showCompanyPicker }: MonthFil
       )}
 
       {/* Controls */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6">
+      <div className="workspace-panel p-6">
         <div className="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap sm:items-end">
           {showCompanyPicker && (
             <div className="col-span-2">
-              <label htmlFor="company-select" className="block text-xs font-medium text-gray-500 mb-1">Company</label>
+              <label htmlFor="company-select" className="block text-sm font-medium text-gray-700 mb-1">Company</label>
               <select
                 id="company-select"
                 value={companyId}
@@ -343,7 +343,7 @@ export default function MonthFillForm({ companies, showCompanyPicker }: MonthFil
             </div>
           )}
           <div>
-            <label htmlFor="month-select" className="block text-xs font-medium text-gray-500 mb-1">Month</label>
+            <label htmlFor="month-select" className="block text-sm font-medium text-gray-700 mb-1">Month</label>
             <select
               id="month-select"
               value={month}
@@ -361,7 +361,7 @@ export default function MonthFillForm({ companies, showCompanyPicker }: MonthFil
             </select>
           </div>
           <div>
-            <label htmlFor="year-select" className="block text-xs font-medium text-gray-500 mb-1">Year</label>
+            <label htmlFor="year-select" className="block text-sm font-medium text-gray-700 mb-1">Year</label>
             <select
               id="year-select"
               value={year}

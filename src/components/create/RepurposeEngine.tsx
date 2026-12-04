@@ -159,7 +159,7 @@ export default function RepurposeEngine({ companies, showCompanyPicker }: Repurp
   return (
     <div className="space-y-6">
       {/* ── Input Section ──────────────────────────────────── */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+      <div className="workspace-panel p-6">
         <div className="space-y-5">
           {/* Input mode toggle */}
           <div className="workspace-tabs w-fit">
@@ -227,7 +227,7 @@ export default function RepurposeEngine({ companies, showCompanyPicker }: Repurp
                 id="repurpose-company"
                 value={companyId}
                 onChange={(e) => setCompanyId(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-violet-600 focus:outline-none focus:ring-1 focus:ring-violet-600"
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-violet-600 focus:outline-none focus:ring-1 focus:ring-violet-600 sm:max-w-sm"
               >
                 {companies.map((c) => (
                   <option key={c.id} value={c.id}>
