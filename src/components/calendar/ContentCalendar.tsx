@@ -789,7 +789,7 @@ export default function ContentCalendar({
       <div className="workspace-panel workspace-calendar-toolbar space-y-4">
         {/* Row 1: Search bar + Recent button */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[200px] flex-1 sm:max-w-md">
+          <div className="relative min-w-[200px] flex-1 basis-full sm:basis-auto sm:max-w-md">
             <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
@@ -799,12 +799,12 @@ export default function ContentCalendar({
               placeholder="Search posts by title or content..."
               value={searchQuery}
               onChange={(e) => enterSearchMode(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-9 text-sm placeholder:text-gray-500 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+              className="min-h-11 w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-9 text-sm placeholder:text-gray-500 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
             />
             {(viewMode === "search" || viewMode === "recent") && (
               <button
                 onClick={exitSearchMode}
-                className="absolute right-0 top-1/2 flex w-11 -translate-y-1/2 items-center justify-center text-gray-500 hover:text-gray-600"
+                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-gray-500 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
                 aria-label="Clear search"
               >
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -816,13 +816,14 @@ export default function ContentCalendar({
 
           <button
             onClick={enterRecentMode}
-            className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+            aria-pressed={viewMode === "recent"}
+            className={`flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
               viewMode === "recent"
                 ? "border-violet-300 bg-violet-50 text-violet-700"
                 : "border-gray-300 bg-white text-gray-600 hover:bg-gray-50"
             }`}
           >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             Most recent
@@ -839,42 +840,46 @@ export default function ContentCalendar({
                 fetchSearchResults("", "search", "pending");
               }}
               aria-pressed={viewMode === "search" && searchStatus === "pending"}
-              className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-700 hover:bg-amber-100 transition-colors"
+              className={`flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
+                viewMode === "search" && searchStatus === "pending"
+                  ? "border-violet-300 bg-violet-50 text-violet-700"
+                  : "border-gray-300 bg-white text-gray-600 hover:bg-gray-50"
+              }`}
             >
-              <div className="h-2 w-2 rounded-full bg-amber-400" />
+              <span aria-hidden="true" className={`h-2 w-2 rounded-full ${viewMode === "search" && searchStatus === "pending" ? "bg-violet-500" : "bg-gray-400"}`} />
               Pending approval
             </button>
+
+            {/* Company picker sits with the search and filters; hidden in search/recent mode as before */}
+            {showCompanyPicker && viewMode !== "search" && viewMode !== "recent" && (
+              <select
+                value={selectedCompany.id}
+                onChange={(e) => {
+                  const c = companies.find((co) => co.id === e.target.value);
+                  if (c) setSelectedCompany(c);
+                }}
+                aria-label="Select company"
+                className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500 sm:ml-auto sm:max-w-[16rem] sm:flex-none"
+              >
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
         </div>
 
         {/* Row 2: Calendar navigation + view controls (hidden in search/recent mode) */}
         {viewMode !== "search" && viewMode !== "recent" && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
-              {/* Company picker */}
-              {showCompanyPicker && (
-                <select
-                  value={selectedCompany.id}
-                  onChange={(e) => {
-                    const c = companies.find((co) => co.id === e.target.value);
-                    if (c) setSelectedCompany(c);
-                  }}
-                  aria-label="Select company"
-                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
-                >
-                  {companies.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-
               {viewMode !== "plan" && (<>
               {/* Navigation */}
               <div className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white">
                 <button
                   onClick={() => navigate(-1)}
-                  className="min-w-11 px-3 py-2 text-gray-500 hover:text-gray-700 transition-colors"
+                  className="min-h-11 min-w-11 rounded-lg px-3 py-2 text-gray-600 hover:text-gray-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
                   aria-label="Previous"
                 >
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -883,13 +888,13 @@ export default function ContentCalendar({
                 </button>
                 <button
                   onClick={goToToday}
-                  className="px-3 py-2 text-xs font-medium text-gray-600 hover:text-gray-900 transition-colors"
+                  className="min-h-11 rounded-lg px-3 py-2 text-xs font-medium text-gray-700 hover:text-gray-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
                 >
                   Today
                 </button>
                 <button
                   onClick={() => navigate(1)}
-                  className="min-w-11 px-3 py-2 text-gray-500 hover:text-gray-700 transition-colors"
+                  className="min-h-11 min-w-11 rounded-lg px-3 py-2 text-gray-600 hover:text-gray-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
                   aria-label="Next"
                 >
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -917,7 +922,7 @@ export default function ContentCalendar({
                   onChange={(e) => setShowTemplate(e.target.checked)}
                   className="h-3.5 w-3.5 rounded border-gray-300 text-violet-600 focus:ring-violet-500"
                 />
-                <span className="text-xs text-gray-500">Show schedule</span>
+                <span className="text-xs text-gray-600">Show schedule</span>
               </label>
               )}
 
@@ -928,10 +933,10 @@ export default function ContentCalendar({
                     key={mode}
                     aria-pressed={viewMode === mode}
                     onClick={() => setViewMode(mode)}
-                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                    className={`min-h-9 rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
                       viewMode === mode
                         ? "bg-violet-100 text-violet-700"
-                        : "text-gray-500 hover:text-gray-700"
+                        : "text-gray-600 hover:text-gray-900"
                     }`}
                   >
                     {mode === "plan" ? "Plan" : mode === "week" ? "Week" : "Month"}
@@ -977,7 +982,7 @@ export default function ContentCalendar({
       ) : (
         <>
         <div className="sm:hidden"><CalendarAgenda companyId={selectedCompany.id} cells={viewMode === "month" ? getMonthGrid().flat().filter(cell => cell.isCurrentMonth) : getWeekGrid()} /></div>
-        <div className="hidden sm:block">
+        <div className="hidden sm:block md:pr-14">
         <DndContext onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
           {viewMode === "month" ? (
             <MonthView
@@ -1010,8 +1015,8 @@ export default function ContentCalendar({
 
       {/* Legend */}
       {viewMode !== "plan" && (
-      <div className="flex flex-wrap items-center gap-4 rounded-lg border border-gray-200 bg-white px-4 py-3">
-        <span className="text-xs font-medium text-gray-500">Post types:</span>
+      <div className="flex flex-wrap items-center gap-4 rounded-lg border border-gray-200 bg-white px-4 py-3 md:mr-14">
+        <span className="text-xs font-medium text-gray-600">Post types:</span>
         {Object.entries(POST_TYPE_COLORS).slice(0, 8).map(([slug, colors]) => (
           <div key={slug} className="flex items-center gap-1.5">
             <div className="h-2.5 w-2.5 rounded" style={{ backgroundColor: colors.accent, border: `1px solid ${colors.accent}` }} />
@@ -1109,7 +1114,7 @@ function MonthView({
       {/* Header row */}
       <div className="grid grid-cols-7 border-b border-gray-200 bg-gray-50">
         {DAY_NAMES.map((day) => (
-          <div key={day} className="px-3 py-2 text-center text-xs font-semibold text-gray-500">
+          <div key={day} className="px-3 py-2 text-center text-xs font-semibold text-gray-600">
             {day}
           </div>
         ))}
@@ -1200,13 +1205,13 @@ function MonthDayCellView({
                 ? "flex h-6 w-6 items-center justify-center rounded-full bg-violet-600 text-white"
                 : isCurrentMonth
                 ? "text-gray-900"
-                : "text-gray-500"
+                : "text-gray-600"
             }`}
           >
             {date.getDate()}
           </span>
           {week && (
-            <Link href={`/review/${week.id}`} className="text-[9px] text-gray-500 hover:text-violet-600">
+            <Link href={`/review/${week.id}`} className="rounded text-xs text-gray-600 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1">
               {formatWeekLabelShort(week.date_start, week.week_number)}
             </Link>
           )}
@@ -1257,7 +1262,7 @@ function MonthDayCellView({
             <div className="relative">
               <button
                 onClick={() => setExpandedDayKey(expandedDayKey === dateKey ? null : dateKey)}
-                className="text-[9px] text-violet-500 font-medium px-1 hover:text-violet-700 cursor-pointer"
+                className="rounded text-xs text-violet-700 font-medium px-1 hover:text-violet-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
               >
                 +{pieces.length - 3} more
               </button>
@@ -1333,14 +1338,14 @@ function WeekDayCellView({
               <span className={`text-sm font-semibold ${isToday ? "text-violet-700" : "text-gray-900"}`}>
                 {DAY_NAMES[gridDay]}
               </span>
-              <span className={`text-xs ${isToday ? "text-violet-500" : "text-gray-500"}`}>
+              <span className={`text-xs ${isToday ? "text-violet-700" : "text-gray-600"}`}>
                 {date.getDate()} {MONTH_NAMES[date.getMonth()].slice(0, 3)}
               </span>
             </div>
             {week && (
               <Link
                 href={`/review/${week.id}`}
-                className="text-xs text-gray-500 hover:text-violet-600"
+                className="rounded text-xs text-gray-600 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
               >
                 {formatWeekLabelShort(week.date_start, week.week_number)}
               </Link>

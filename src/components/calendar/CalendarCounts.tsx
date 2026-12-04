@@ -40,9 +40,9 @@ export default function CalendarCounts({ items, heading, scope, note, loading = 
 export function UnscheduledCount({ count, loading, error }: { count: number; loading: boolean; error: string | null }) {
   return (
     <div className="mb-2 space-y-1 px-1">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Unscheduled</h3>
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-600">Unscheduled</h3>
       <p className="text-sm text-gray-700">{error ? "Count unavailable" : loading ? "Loading posts..." : `${count} ${count === 1 ? "post shown" : "posts shown"}`}</p>
-      <p className="text-xs text-gray-500">All dates and approval statuses. Shows up to 60 newest posts that have no scheduled day or are saved under Standalone content.</p>
+      <p className="text-xs text-gray-600">All dates and approval statuses. Shows up to 60 newest posts that have no scheduled day or are saved under Standalone content.</p>
     </div>
   );
 }
