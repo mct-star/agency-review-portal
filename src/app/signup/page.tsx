@@ -51,8 +51,8 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <div className="w-full max-w-md space-y-8 rounded-xl bg-white p-8 shadow-sm border border-gray-200">
+    <div className="flex min-h-screen items-center justify-center bg-[#f8f7f2] px-4 py-10">
+      <div className="w-full max-w-md space-y-8 rounded-xl bg-[#fffefa] p-8 shadow-sm border border-[#deded5]">
         <div className="text-center">
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">
             Start Your Free Trial
@@ -98,7 +98,7 @@ export default function SignupPage() {
                   options: { redirectTo: `${window.location.origin}/auth/callback` },
                 });
               }}
-              className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 bg-white px-4 py-3 text-base font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
+              className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 bg-[#fffefa] px-4 py-3 text-base font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
             >
               <svg className="h-5 w-5" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
@@ -111,7 +111,7 @@ export default function SignupPage() {
 
             <div className="relative my-1">
               <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200" /></div>
-              <div className="relative flex justify-center"><span className="bg-white px-3 text-[10px] text-gray-500">or sign up with email</span></div>
+              <div className="relative flex justify-center"><span className="bg-[#fffefa] px-3 text-xs text-gray-500">or sign up with email</span></div>
             </div>
 
             <form onSubmit={handleSignup} className="space-y-4">
@@ -208,7 +208,7 @@ export default function SignupPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="w-full rounded-lg bg-[#6f47bd] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#593598] focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {loading ? "Setting up..." : "Start free trial"}
               </button>

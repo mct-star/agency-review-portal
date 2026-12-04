@@ -316,7 +316,8 @@ export default function VoiceToPostPage({
                   setSelectedPersonId(null);
                 }
               }}
-              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-200"
+              aria-label="Company"
+              className="min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-200"
             >
               {companies.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -329,7 +330,8 @@ export default function VoiceToPostPage({
             <select
               value={selectedPersonId || ""}
               onChange={(e) => setSelectedPersonId(e.target.value || null)}
-              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-200"
+              aria-label="Spokesperson"
+              className="min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-200"
             >
               <option value="">
                 {selectedCompany.authorName} (default)
@@ -373,7 +375,7 @@ export default function VoiceToPostPage({
                 ${
                   isRecording
                     ? "h-24 w-24 bg-red-500 text-white shadow-lg shadow-red-200 hover:bg-red-600 focus:ring-red-300"
-                    : "h-24 w-24 bg-violet-600 text-white shadow-lg shadow-violet-200 hover:bg-violet-700 focus:ring-violet-300"
+                    : "h-24 w-24 bg-[#6f47bd] text-white shadow-lg shadow-violet-200 hover:bg-[#593598] focus:ring-violet-300"
                 }
               `}
               aria-label={isRecording ? "Stop recording" : "Start recording"}
@@ -434,7 +436,7 @@ export default function VoiceToPostPage({
               <p className="mt-1 text-sm text-gray-500">
                 Talk about what happened today, what you are thinking, or what you noticed.
               </p>
-              <p className="mt-2 text-xs text-gray-300">
+              <p className="mt-2 text-xs text-gray-500">
                 Maximum 2 minutes
               </p>
             </div>
@@ -493,7 +495,7 @@ export default function VoiceToPostPage({
                   <button
                     type="button"
                     onClick={() => setEditing(false)}
-                    className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 transition-colors"
+                    className="workspace-button"
                   >
                     Done editing
                   </button>
@@ -503,7 +505,7 @@ export default function VoiceToPostPage({
                       setEditedText(result.postText);
                       setEditing(false);
                     }}
-                    className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+                    className="workspace-button workspace-button-secondary"
                   >
                     Discard changes
                   </button>
@@ -555,7 +557,7 @@ export default function VoiceToPostPage({
               onClick={() => {
                 setEditing(true);
               }}
-              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
+              className="workspace-button workspace-button-secondary"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -566,7 +568,7 @@ export default function VoiceToPostPage({
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
+              className="workspace-button workspace-button-secondary"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -577,7 +579,7 @@ export default function VoiceToPostPage({
             <button
               type="button"
               onClick={regenerate}
-              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
+              className="workspace-button workspace-button-secondary"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -588,7 +590,7 @@ export default function VoiceToPostPage({
             <button
               type="button"
               onClick={resetToRecord}
-              className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-violet-700 transition-colors"
+              className="workspace-button"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path

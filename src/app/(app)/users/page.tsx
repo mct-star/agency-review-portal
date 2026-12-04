@@ -214,7 +214,7 @@ export default function UsersPage() {
           <label htmlFor="account-sign-in-link" className="block font-medium">One-time sign-in link</label>
           <p className="my-2 text-gray-600">Keep this link private. It signs in as this person and works once.</p>
           <input id="account-sign-in-link" readOnly value={signInUrl} onFocus={(e) => e.target.select()} className="w-full rounded border border-gray-300 p-2" />
-          <button type="button" onClick={() => setSignInUrl(null)} className="mt-2 text-sky-700">Dismiss link</button>
+          <button type="button" onClick={() => setSignInUrl(null)} className="mt-2 inline-flex min-h-11 items-center text-violet-800">Dismiss link</button>
         </div>
       )}
 
@@ -228,26 +228,26 @@ export default function UsersPage() {
         </p>
 
         <form onSubmit={handleInvite} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input
               type="email"
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="Email address"
               required
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-sky-300 focus:outline-none focus:ring-1 focus:ring-sky-300"
+              className="min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
             />
             <input
               type="text"
               value={inviteName}
               onChange={(e) => setInviteName(e.target.value)}
               placeholder="Full name"
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-sky-300 focus:outline-none focus:ring-1 focus:ring-sky-300"
+              className="min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
             />
             <select
               value={inviteCompanyId}
               onChange={(e) => setInviteCompanyId(e.target.value)}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              className="min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-sm"
             >
               <option value="">No company (admin)</option>
               {companies.map((c) => (
@@ -259,7 +259,7 @@ export default function UsersPage() {
             <select
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as "client" | "admin")}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              className="min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-sm"
             >
               <option value="client">Client</option>
               <option value="admin">Admin</option>
@@ -270,7 +270,7 @@ export default function UsersPage() {
               type="checkbox"
               checked={inviteCanPublish}
               onChange={(e) => setInviteCanPublish(e.target.checked)}
-              className="h-4 w-4 rounded border-gray-300 text-sky-500 focus:ring-sky-400"
+              className="h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500"
             />
             <span className="text-sm text-gray-600">
               Can post to LinkedIn <span className="text-xs text-gray-500">(grants access to Post section)</span>
@@ -285,7 +285,7 @@ export default function UsersPage() {
           <button
             type="submit"
             disabled={loading}
-            className="rounded-lg bg-sky-500 px-5 py-2 text-sm font-medium text-white hover:bg-sky-600 disabled:opacity-50"
+            className="workspace-button"
           >
             {loading ? "Creating account..." : sendInviteEmail ? "Add User & Send Invitation Email" : "Create Account Without Email"}
           </button>
@@ -335,7 +335,7 @@ export default function UsersPage() {
                       onChange={(e) => saveUser(user.id, { role: e.target.value as "admin" | "client" })}
                       disabled={status?.kind === "saving"}
                       aria-label={`Role for ${user.email}`}
-                      className="rounded border border-gray-300 px-2 py-1 text-xs"
+                      className="min-h-11 rounded border border-gray-300 px-2 py-1 text-xs"
                     >
                       <option value="client">Client</option>
                       <option value="admin">Admin</option>
@@ -347,7 +347,7 @@ export default function UsersPage() {
                       onChange={(e) => saveUser(user.id, { company_id: e.target.value || null })}
                       disabled={status?.kind === "saving"}
                       aria-label={`Company for ${user.email}`}
-                      className="max-w-[180px] rounded border border-gray-300 px-2 py-1 text-xs"
+                      className="min-h-11 max-w-[180px] rounded border border-gray-300 px-2 py-1 text-xs"
                     >
                       <option value="">No company</option>
                       {companies.map((c) => (
@@ -367,7 +367,7 @@ export default function UsersPage() {
                           checked={!!user.can_publish}
                           onChange={(e) => saveUser(user.id, { can_publish: e.target.checked })}
                           disabled={status?.kind === "saving"}
-                          className="h-4 w-4 rounded border-gray-300 text-sky-500"
+                          className="h-4 w-4 rounded border-gray-300 text-violet-600"
                         />
                         Publish
                       </label>
@@ -388,7 +388,7 @@ export default function UsersPage() {
                       <button
                         onClick={() => handleSendMagicLink(user)}
                         disabled={isLoading}
-                        className="rounded border border-gray-200 px-2 py-1 text-[10px] font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                        className="min-h-11 rounded border border-gray-200 px-3 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
                         title="Send sign-in link"
                       >
                         {isLoading ? "..." : "Send Login Link"}
@@ -396,7 +396,7 @@ export default function UsersPage() {
                       <button
                         onClick={() => handleSendWelcome(user)}
                         disabled={isLoading}
-                        className="rounded border border-sky-200 bg-sky-50 px-2 py-1 text-[10px] font-medium text-sky-600 hover:bg-sky-100 disabled:opacity-50"
+                        className="min-h-11 rounded border border-violet-200 bg-violet-50 px-3 text-xs font-medium text-violet-800 hover:bg-violet-100 disabled:opacity-50"
                         title="Resend welcome email"
                       >
                         {isLoading ? "..." : "Resend Welcome"}

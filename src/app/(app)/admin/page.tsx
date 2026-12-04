@@ -152,9 +152,9 @@ export default function AdminPage() {
           <button
             key={plan.value}
             onClick={() => setSelectedPlanView(selectedPlanView === plan.value ? null : plan.value)}
-            className={`rounded-xl border p-5 text-left transition-all ${
+            className={`cursor-pointer rounded-xl border p-5 text-left transition-all hover:shadow-sm ${
               selectedPlanView === plan.value
-                ? "border-sky-400 ring-1 ring-sky-200 shadow-sm"
+                ? "border-violet-400 ring-1 ring-violet-200 shadow-sm"
                 : "border-gray-200 hover:border-gray-300"
             }`}
           >
@@ -171,7 +171,7 @@ export default function AdminPage() {
 
       {/* Feature breakdown for selected plan */}
       {selectedPlanView && (
-        <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-5">
+        <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-5">
           <h3 className="text-sm font-semibold text-gray-900">
             {PLAN_OPTIONS.find((p) => p.value === selectedPlanView)?.label} Plan Features
           </h3>
@@ -182,7 +182,7 @@ export default function AdminPage() {
                   <span className="text-xs font-medium text-gray-500 mt-0.5">{feature}</span>
                 ) : (
                   <>
-                    <svg className="h-4 w-4 shrink-0 text-sky-500 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <svg className="h-4 w-4 shrink-0 text-violet-600 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
                     {feature}
@@ -199,7 +199,7 @@ export default function AdminPage() {
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Company Plans</h2>
         {loading ? (
           <div className="flex justify-center py-12">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-200 border-t-sky-600" />
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-200 border-t-violet-600" />
           </div>
         ) : loadError ? (
           <p className="text-sm text-red-600">{loadError}</p>
@@ -208,7 +208,7 @@ export default function AdminPage() {
             {companies.map((company) => (
               <div
                 key={company.id}
-                className="flex items-center gap-4 rounded-lg border border-gray-200 bg-white px-4 py-3"
+                className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:gap-4"
               >
                 {/* Company identity */}
                 <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -233,20 +233,20 @@ export default function AdminPage() {
                 </div>
 
                 {/* Plan selector */}
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {PLAN_OPTIONS.map((plan) => (
                     <button
                       key={plan.value}
                       onClick={() => handlePlanChange(company.id, plan.value)}
                       disabled={saving === company.id}
-                      className={`rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide transition-all ${
+                      className={`min-h-11 rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wide transition-all ${
                         (company.plan || "free") === plan.value
-                          ? plan.color + " ring-1 ring-offset-1 " + (
+                          ? plan.color + " border border-transparent ring-1 ring-offset-1 " + (
                               plan.value === "agency" ? "ring-purple-300" :
                               plan.value === "pro" ? "ring-sky-300" :
                               plan.value === "starter" ? "ring-blue-300" : "ring-gray-300"
                             )
-                          : "bg-gray-50 text-gray-300 hover:bg-gray-100 hover:text-gray-500"
+                          : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                       } ${saving === company.id ? "opacity-50" : ""}`}
                     >
                       {plan.label}
