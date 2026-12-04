@@ -47,6 +47,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 vi.mock("@/components/content/ContentViewTabs", () => ({ default: (props: { authorName: string; authorTagline: string; authorAvatarUrl: string }) => createElement("div", { "data-author": props.authorName, "data-avatar": props.authorAvatarUrl }, props.authorTagline) }));
 vi.mock("@/components/content/ApprovalButtons", () => ({ default: () => null }));
+vi.mock("@/components/content/QuestionsPanel", () => ({ default: () => null }));
 vi.mock("@/components/comments/CommentThread", () => ({ default: () => null }));
 vi.mock("@/components/comments/CommentForm", () => ({ default: () => null }));
 vi.mock("@/components/content/ContentAssets", () => ({ default: () => null }));

@@ -61,6 +61,29 @@ describe("POST /api/content/approve", () => {
     expect(calls).toEqual(["insert:content_approvals"]);
   });
 
+  it("refuses approval while the piece has an open question, and records nothing", async () => {
+    const before = piece.markdown_body;
+    piece.markdown_body = "Body. [MICHAEL: what happened?]";
+    try {
+      const res = await POST(req({ pieceId: "p1", status: "approved" }));
+      expect(res.status).toBe(409);
+      expect((await res.json()).error).toContain("open question");
+      expect(calls).toEqual([]);
+    } finally {
+      piece.markdown_body = before;
+    }
+  });
+
+  it("still lets a reviewer request changes while a question is open", async () => {
+    const before = piece.markdown_body;
+    piece.markdown_body = "Body. [MICHAEL: what happened?]";
+    try {
+      expect((await POST(req({ pieceId: "p1", status: "changes_requested", note: "x" }))).status).toBe(200);
+    } finally {
+      piece.markdown_body = before;
+    }
+  });
+
   it("refuses a caller outside the piece's company and records nothing", async () => {
     allowed = false;
     expect((await POST(req({ pieceId: "p1", status: "approved" }))).status).toBe(401);

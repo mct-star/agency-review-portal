@@ -10,12 +10,15 @@ interface ApprovalButtonsProps {
   pieceId: string;
   weekId: string;
   currentStatus: ApprovalStatus;
+  /** Why approval is not allowed yet (an open writer's question), or null. */
+  lockReason?: string | null;
 }
 
 export default function ApprovalButtons({
   pieceId,
   weekId,
   currentStatus,
+  lockReason = null,
 }: ApprovalButtonsProps) {
   const [loading, setLoading] = useState(false);
   const [changeComment, setChangeComment] = useState("");
@@ -159,9 +162,15 @@ export default function ApprovalButtons({
         </div>
       ) : (
         <div className="flex flex-wrap gap-3 xl:flex-col">
+          {lockReason && (
+            <p id="approval-lock" className="w-full rounded bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              {lockReason} <a href="#questions-for-you" className="font-medium underline">Go to the questions</a>
+            </p>
+          )}
           <button
             onClick={handleApprove}
-            disabled={loading}
+            disabled={loading || !!lockReason}
+            aria-describedby={lockReason ? "approval-lock" : undefined}
             className="workspace-button"
           >
             {loading ? "Approving..." : "Approve content"}

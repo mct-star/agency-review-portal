@@ -26,6 +26,7 @@ function builder(table: string) {
     eq: (key: string, value: unknown) => { if (key === "company_id") companyId = value; return b; },
     in: (_key: string, values: unknown[]) => { statuses = values; return b; },
     is: () => { individualFilter = "week_id.is.null"; return b; },
+    like: () => b,
     or: (value: string) => { individualFilter = value; return b; },
     order: () => b,
     limit: () => b,

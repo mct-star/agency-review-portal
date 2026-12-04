@@ -27,6 +27,8 @@ import ReviewNotes from "@/components/content/ReviewNotes";
 import NewsletterCopyPanel from "@/components/content/NewsletterCopyPanel";
 import { buildNewsletterCopy } from "@/lib/publishing/newsletter-copy";
 import { canManageChannels } from "@/lib/auth/permissions";
+import QuestionsPanel from "@/components/content/QuestionsPanel";
+import { approvalLockReason, findOpenQuestions } from "@/lib/content/open-questions";
 
 interface PageProps {
   params: Promise<{ pieceId: string }>;
@@ -168,6 +170,11 @@ export default async function ContentPiecePage({ params }: PageProps) {
     : { data: null };
   const websitePreviewUrl = (previewLink as { external_url?: string } | null)?.external_url || null;
 
+  // Questions a writer left for a person in the text. The answers already
+  // given are loaded by the panel from /api/content/[pieceId]/questions.
+  const openQuestions = findOpenQuestions(piece.markdown_body);
+  const lockReason = approvalLockReason(piece.markdown_body);
+
   // Long-form reads get the dictate bar: notes spoken while scrolling, kept per paragraph.
   const dictatedNotes = ["blog_article", "linkedin_article"].includes(piece.content_type);
 
@@ -278,12 +285,19 @@ export default async function ContentPiecePage({ params }: PageProps) {
       />
 
         </div>
-        <aside className="xl:sticky xl:top-6" aria-label="Review decision">
+        <aside className="xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto" aria-label="Review decision">
+      <QuestionsPanel
+        pieceId={piece.id}
+        companyId={piece.company_id}
+        open={openQuestions}
+        approved={piece.approval_status === "approved"}
+      />
       {/* Approval Actions */}
       <ApprovalButtons
         pieceId={piece.id}
         weekId={piece.week_id}
         currentStatus={piece.approval_status}
+        lockReason={lockReason}
       />
 
         </aside>

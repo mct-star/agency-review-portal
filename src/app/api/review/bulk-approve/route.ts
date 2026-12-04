@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireCompanyUser, createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { approvalLockReason } from "@/lib/content/open-questions";
 import { APPROVABLE_COLUMNS, recordDecisions, type ApprovablePiece } from "@/lib/content/version-hash";
 
 /**
@@ -53,7 +54,10 @@ export async function POST(request: Request) {
   if (readError) {
     return NextResponse.json({ error: readError.message }, { status: 500 });
   }
-  const covered = pending || [];
+  // A piece with an open writer's question, or an answer not yet blended, is
+  // held back and named; the rest are approved.
+  const heldForQuestions = (pending || []).filter((p) => approvalLockReason(p.markdown_body)).map((p) => ({ id: p.id, title: p.title }));
+  const covered = (pending || []).filter((p) => !heldForQuestions.some((h) => h.id === p.id));
 
   // Record first: an approved status never exists without its record.
   const recordError = await recordDecisions(supabase, covered, "approved", String(admin.id), "bulk_review");
@@ -104,6 +108,7 @@ export async function POST(request: Request) {
 
   return NextResponse.json({
     approvedCount,
+    heldForQuestions,
     totalPieces: totalCount || 0,
     allApproved: !!allApproved,
     weekStatus: allApproved ? "approved" : "ready_for_review",

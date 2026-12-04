@@ -51,6 +51,16 @@ describe("/api/content/pieces", () => {
     expect(piece.day_of_week).toBeUndefined();
   });
 
+  it("saves a post with an open writer's question as pending, even when asked to approve it", async () => {
+    await POST(req("POST", { companyId: "c1", unscheduled: true, postType: "insight", status: "approved", markdownBody: "A line. [MICHAEL: which year?]" }));
+    expect(inserts.find((i) => i.table === "content_pieces")!.row).toMatchObject({ approval_status: "pending" });
+  });
+
+  it("still saves a clean post as approved when asked", async () => {
+    await POST(req("POST", { companyId: "c1", unscheduled: true, postType: "insight", status: "approved", markdownBody: "A line." }));
+    expect(inserts.find((i) => i.table === "content_pieces")!.row).toMatchObject({ approval_status: "approved" });
+  });
+
   it("makes the standalone week when the company has none", async () => {
     standalone = null;
     const out = await (await POST(req("POST", { companyId: "c1", unscheduled: true, markdownBody: "A line." }))).json();

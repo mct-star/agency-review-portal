@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireCompanyUser, createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { approvalLockReason } from "@/lib/content/open-questions";
 import { APPROVABLE_COLUMNS, recordDecisions, type ApprovablePiece } from "@/lib/content/version-hash";
 
 /**
@@ -45,6 +46,13 @@ export async function POST(request: Request) {
   const user = piece ? await requireCompanyUser(piece.company_id) : null;
   if (!piece || !user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // A writer's question still open in the text, or an answer not yet blended,
+  // would be published as it stands: approval waits until it is dealt with.
+  const lock = status === "approved" ? approvalLockReason(piece.markdown_body) : null;
+  if (lock) {
+    return NextResponse.json({ error: lock }, { status: 409 });
   }
 
   // Record first: an approved status never exists without its record.

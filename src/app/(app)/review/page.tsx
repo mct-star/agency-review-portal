@@ -10,6 +10,9 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import WeekExport, { type WeekViewPost } from "@/components/hospitality/WeekExport";
 import { longDateLabel, mondayOf, todayIn } from "@/lib/hospitality/week";
 import { cleanDate, groupByDay, timeLabel, weekRangeLabel, weekWindow } from "@/lib/hospitality/week-view";
+import OpenQuestionsBadge from "@/components/content/OpenQuestionsBadge";
+import { openItemCount } from "@/lib/content/open-questions";
+import { openQuestionCountsByWeek } from "@/lib/weeks/open-question-counts";
 
 export const dynamic = "force-dynamic";
 
@@ -116,6 +119,9 @@ export default async function WeeksPage({ searchParams }: { searchParams: Promis
     .filter((w) => w.date_start < todayIso)
     .sort((a, b) => b.date_start.localeCompare(a.date_start)); // descending: most recent first
 
+  // Writer's questions waiting for an answer, per week card. Only weeks this caller can already see.
+  const questionCounts = await openQuestionCountsByWeek(supabase, visibleWeeks.map((w) => w.id));
+
   // Fetch content piece counts for stat cards
   let piecesQuery = supabase
     .from("content_pieces")
@@ -205,6 +211,7 @@ export default async function WeeksPage({ searchParams }: { searchParams: Promis
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <span className="text-xs text-gray-500">{post.post_type?.replace(/_/g, " ") || "Post"}</span>
                     <Badge status={post.approval_status} />
+                    <OpenQuestionsBadge count={openItemCount(post.markdown_body)} />
                   </div>
                   <h3 className="text-base font-semibold text-gray-900 [overflow-wrap:anywhere]">{post.title || "Untitled post"}</h3>
                   <p className="mt-1 line-clamp-2 text-sm text-gray-500">{post.markdown_body?.slice(0, 160).replace(/[#*_\n]/g, " ").trim() || "Open this post to review its content."}</p>
@@ -249,7 +256,7 @@ export default async function WeeksPage({ searchParams }: { searchParams: Promis
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {upcomingWeeks.map((week) => (
-                  <WeekCard key={week.id} week={week} isAdmin={isAdmin} />
+                  <WeekCard key={week.id} week={week} isAdmin={isAdmin} openQuestions={questionCounts.get(week.id) ?? 0} />
                 ))}
               </div>
             )}
@@ -271,7 +278,7 @@ export default async function WeeksPage({ searchParams }: { searchParams: Promis
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {pastWeeks.map((week) => (
-                  <WeekCard key={week.id} week={week} isAdmin={isAdmin} />
+                  <WeekCard key={week.id} week={week} isAdmin={isAdmin} openQuestions={questionCounts.get(week.id) ?? 0} />
                 ))}
               </div>
             </section>
@@ -285,9 +292,11 @@ export default async function WeeksPage({ searchParams }: { searchParams: Promis
 function WeekCard({
   week,
   isAdmin,
+  openQuestions,
 }: {
   week: Week & { company?: Company };
   isAdmin: boolean;
+  openQuestions: number;
 }) {
   const company = week.company as Company | undefined;
 
@@ -354,6 +363,7 @@ function WeekCard({
           </div>
           <Badge status={week.status} />
         </div>
+        <OpenQuestionsBadge count={openQuestions} className="mt-2" />
 
         {/* Dates */}
         <div className="mt-3 text-xs text-gray-500">

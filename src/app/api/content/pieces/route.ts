@@ -1,3 +1,4 @@
+import { approvalLockReason } from "@/lib/content/open-questions";
 import { NextResponse } from "next/server";
 import { requireCompanyUser, createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { dayOfDate, plannedWeekId, standaloneWeekId } from "@/lib/calendar/schedule";
@@ -141,7 +142,8 @@ export async function POST(request: Request) {
       first_comment: firstComment || null,
       post_type: postType || null,
       word_count: wordCount,
-      approval_status: plan.date ? "pending" : status === "approved" ? "approved" : "pending",
+      // A writer's open question in the text keeps it pending, whatever was asked.
+      approval_status: plan.date || approvalLockReason(markdownBody) ? "pending" : status === "approved" ? "approved" : "pending",
       cover_image_url: imageUrl || null,
       ...(plan.date ? { day_of_week: dayOfDate(plan.date), scheduled_date: plan.date, scheduled_time: plan.time ? `${plan.time}:00` : null } : {}),
     })

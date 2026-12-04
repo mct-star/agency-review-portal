@@ -1,5 +1,6 @@
 "use client";
 
+import { heldForQuestionsMessage } from "@/lib/content/open-questions";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -29,7 +30,8 @@ export default function ApproveWeekButton({ weekId, unapprovedCount }: Props) {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || `failed (${res.status})`);
-      setMessage({ kind: "ok", text: `${json.approvedCount} approved. Nothing has been published.` });
+      const held = heldForQuestionsMessage(Array.isArray(json.heldForQuestions) ? json.heldForQuestions : []);
+      setMessage({ kind: "ok", text: `${json.approvedCount} approved. Nothing has been published.${held ? ` ${held}` : ""}` });
       router.refresh();
     } catch (err) {
       setMessage({ kind: "error", text: `Not saved: ${err instanceof Error ? err.message : "failed"}. Nothing was approved.` });
