@@ -186,7 +186,7 @@ export default async function AnalyticsPage() {
       </div>
 
       {(postTypeBreakdown.length > 0 || dayBreakdown.length > 0) && (
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
       {/* Post Type Breakdown */}
       {postTypeBreakdown.length > 0 && (
         <div className="workspace-panel p-6">
@@ -282,7 +282,7 @@ export default async function AnalyticsPage() {
                   <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Comments</th>
                   <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Shares</th>
                   <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Engagement</th>
-                  <th scope="col" className="px-4 py-3 font-medium text-gray-500">Day</th>
+                  <th scope="col" className="pl-8 pr-4 py-3 font-medium text-gray-500">Day</th>
                   <th scope="col" className="px-4 py-3 font-medium text-gray-500">Published</th>
                   <th scope="col" className="py-3 pl-4 pr-6 font-medium text-gray-500 text-right">Polls</th>
                 </tr>
@@ -317,13 +317,13 @@ export default async function AnalyticsPage() {
                               ? "bg-emerald-100 text-emerald-700"
                               : totalInteractions >= 5
                               ? "bg-amber-100 text-amber-700"
-                              : "bg-gray-100 text-gray-600"
+                              : "bg-gray-100 text-gray-800"
                           }`}
                         >
                           {totalInteractions}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-gray-500">
+                      <td className="pl-8 pr-4 py-3 text-gray-500">
                         {row.day_of_week ? row.day_of_week.slice(0, 3) : "-"}
                       </td>
                       <td className="px-4 py-3 text-gray-500">
@@ -365,7 +365,7 @@ function SummaryCard({
       <p className="workspace-eyebrow min-h-[3em] xl:min-h-0">
         {label}
       </p>
-      <p className={muted ? "mt-2 text-2xl font-normal text-gray-700 [overflow-wrap:anywhere] sm:text-3xl" : "mt-2 text-2xl font-medium tabular-nums [overflow-wrap:anywhere] sm:text-3xl"}>{value}</p>
+      <p className={muted ? "mt-2 text-2xl font-medium text-gray-600 [overflow-wrap:anywhere] sm:text-3xl" : "mt-2 text-2xl font-medium tabular-nums [overflow-wrap:anywhere] sm:text-3xl"}>{value}</p>
       {sublabel && (
         <p className="mt-1 text-xs text-gray-600">{sublabel}</p>
       )}

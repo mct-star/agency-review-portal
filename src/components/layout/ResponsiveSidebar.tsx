@@ -81,7 +81,7 @@ export default function ResponsiveSidebar(props: SidebarProps) {
             <path d="M4 7h16M4 12h16M4 17h16" />
           </svg>
         </button>
-        <Link href="/home" className="flex-1 px-1 text-base font-bold tracking-tight text-gray-900">
+        <Link href="/home" className="flex min-h-11 flex-1 items-center rounded-lg px-1 text-base font-bold tracking-tight text-gray-900">
           AGENCY
         </Link>
         <button

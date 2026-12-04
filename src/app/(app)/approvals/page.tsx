@@ -26,7 +26,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const companyId = isAdmin ? params.company || profile.company_id : profile.company_id;
   const supabase = await createAdminSupabaseClient();
   if (!companyId) {
-    if (!isAdmin) return <p className="text-sm text-gray-600">Your login is not linked to a venue yet. Ask AGENCY to add you.</p>;
+    if (!isAdmin) return <div role="status" className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-center text-sm text-gray-600 sm:p-10"><p>Your login is not linked to a venue yet. Ask AGENCY to add you.</p></div>;
     return <AdminPicker supabase={supabase} />;
   }
 
@@ -43,7 +43,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       .order("scheduled_time", { ascending: true })
       .limit(60),
   ]);
-  if (!company) return <p className="text-sm text-gray-600">Company not found.</p>;
+  if (!company) return <div role="status" className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-center text-sm text-gray-600 sm:p-10"><p>Company not found.</p></div>;
   if (!isAdmin && profile.company_id !== companyId) return null;
 
   const list = (rows || []) as Array<{ id: string; title: string; post_type: string | null; markdown_body: string; scheduled_date: string | null; scheduled_time: string | null; auto_source: string | null; source_meta: { warnings?: string[]; calendar_item_id?: string } | null }>;
@@ -121,7 +121,8 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
 
       {nothing ? (
         <div className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-center text-sm text-gray-600 sm:p-10">
-          Nothing is waiting. <Link href="/generate/quick" className="inline-flex min-h-11 items-center rounded-sm px-1 font-medium text-violet-800 underline underline-offset-2 hover:text-violet-900">Write a post</Link> or check back tomorrow morning.
+          <p className="text-base font-medium text-gray-900">Nothing is waiting.</p>
+          <p className="mt-2"><Link href="/generate/quick" className="inline-flex min-h-11 items-center rounded-sm px-1 font-medium text-violet-800 underline underline-offset-2 hover:text-violet-900">Write a post</Link> or check back tomorrow morning.</p>
         </div>
       ) : (
         <ul className="max-w-5xl space-y-4">

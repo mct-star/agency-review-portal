@@ -12,12 +12,12 @@ export default async function ComingUpPage({ searchParams }: { searchParams: Pro
   if (!profile) return null;
   const params = await searchParams;
   const companyId = profile.role === "admin" ? params.company || profile.company_id : profile.company_id;
-  if (!companyId) return <p className="text-sm text-gray-600">Choose a company first.</p>;
+  if (!companyId) return <div role="status" className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-center text-sm text-gray-600 sm:p-10"><p>Choose a company first.</p></div>;
   if (profile.role !== "admin" && profile.company_id !== companyId) return null;
 
   const supabase = await createAdminSupabaseClient();
   const { data: company } = await supabase.from("companies").select("id, name, post_pack").eq("id", companyId).maybeSingle();
-  if (!company) return <p className="text-sm text-gray-600">Company not found.</p>;
+  if (!company) return <div role="status" className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-center text-sm text-gray-600 sm:p-10"><p>Company not found.</p></div>;
   if (company.post_pack !== "hospitality") {
     return (
       <div className="space-y-6">

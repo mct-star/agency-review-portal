@@ -193,6 +193,7 @@ export default function UsersPage() {
       {/* Status message */}
       {message && (
         <div
+          role={message.type === "error" ? "alert" : "status"}
           className={`rounded-lg border px-4 py-3 text-sm ${
             message.type === "success"
               ? "border-green-200 bg-green-50 text-green-700"
@@ -202,7 +203,7 @@ export default function UsersPage() {
           {message.text}
           <button
             onClick={() => setMessage(null)}
-            className="ml-2 text-xs opacity-60 hover:opacity-100"
+            className="ml-2 inline-flex min-h-11 items-center text-xs font-medium underline underline-offset-2"
           >
             Dismiss
           </button>
@@ -301,22 +302,22 @@ export default function UsersPage() {
         <table className="min-w-[900px] w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+              <th scope="col" className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                 Name
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+              <th scope="col" className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                 Email
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+              <th scope="col" className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                 Role
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+              <th scope="col" className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                 Company
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+              <th scope="col" className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                 Post
               </th>
-              <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
+              <th scope="col" className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
                 Actions
               </th>
             </tr>

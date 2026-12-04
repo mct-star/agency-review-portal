@@ -206,7 +206,7 @@ export default async function WeeksPage({ searchParams }: { searchParams: Promis
                     <span className="text-xs text-gray-500">{post.post_type?.replace(/_/g, " ") || "Post"}</span>
                     <Badge status={post.approval_status} />
                   </div>
-                  <h3 className="text-base font-medium text-gray-900 [overflow-wrap:anywhere]">{post.title || "Untitled post"}</h3>
+                  <h3 className="text-base font-semibold text-gray-900 [overflow-wrap:anywhere]">{post.title || "Untitled post"}</h3>
                   <p className="mt-1 line-clamp-2 text-sm text-gray-500">{post.markdown_body?.slice(0, 160).replace(/[#*_\n]/g, " ").trim() || "Open this post to review its content."}</p>
                   <p className="mt-2 text-xs text-gray-500">{new Date(post.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} <span className="ml-2 font-medium text-gray-700">Read post <span aria-hidden="true">↗</span></span></p>
                 </Link>
@@ -345,7 +345,7 @@ function WeekCard({
         {/* Week number + status */}
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="text-lg font-bold text-gray-900 group-hover:text-violet-800">
+            <h3 className="text-lg font-semibold text-gray-900 group-hover:text-violet-800">
               {formatWeekLabel(week.date_start, week.week_number)}
             </h3>
             {week.title && (

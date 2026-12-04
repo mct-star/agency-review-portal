@@ -195,7 +195,7 @@ export default async function WeekReviewPage({ params }: PageProps) {
                 {approvedCount}/{totalPieces} approved
               </span>
               {changesCount > 0 && (
-                <span className="text-amber-600">
+                <span className="font-medium text-amber-800">
                   {changesCount} need changes
                 </span>
               )}
