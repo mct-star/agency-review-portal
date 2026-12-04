@@ -23,6 +23,7 @@ import type { PlanTier } from "@/types/database";
 import { getPostType, packOf } from "@/lib/constants/post-types";
 import { refuseHospitality } from "@/lib/hospitality/pack-guard";
 import { contentPrincipal } from "@/lib/ops-content/principal";
+import { createStageTimer } from "@/lib/generation/stage-timer";
 
 /**
  * POST /api/generate/quick
@@ -100,6 +101,7 @@ const STYLE_PROMPTS: Record<string, string | ((appearance: string) => string)> =
 
 
 export async function POST(request: Request) {
+  const timer = createStageTimer();
   const body = await request.json();
   const { companyId, spokespersonId, topic, postTypeSlug, platform } = body;
   const nativeContext=contentPrincipal()?`\nActual supplied media inventory: ${JSON.stringify(body.sourceContext || [])}. Never infer events or visual details from filenames. Selected canonical CTA: ${body.ctaUrl || "none"}. Use only this CTA when supplied; if none, do not invent a CTA URL. No fictional personal stories.`:"";
@@ -297,7 +299,9 @@ export async function POST(request: Request) {
       preGenerationContext: preGenContext,
     };
 
+    timer.lap("context");
     let contentResult = await contentProvider.generate(generateInput);
+    timer.lap("write", contentResult.writer ? `${contentResult.writer.provider}/${contentResult.writer.model}` : undefined);
 
     // ── Run post-generation quality gates ──────────────────────
     let qualityGates: GateResult[] = [];
@@ -318,6 +322,7 @@ export async function POST(request: Request) {
         firstComment: contentResult.firstComment,
         title: contentResult.title || "",
       });
+      timer.lap("review");
 
       // Retry loop for critical gate failures
       while (hasCriticalFailures(qualityGates) && retryCount < MAX_RETRIES) {
@@ -337,6 +342,7 @@ export async function POST(request: Request) {
           const rules = contentResult.rules;
           contentResult = await fixProvider.fix(contentResult, fixInstructions);
           if (rules) contentResult = attachRules(contentResult, rules);
+          timer.lap(`fix_${retryCount}`);
 
           // Re-run gates on fixed content
           qualityGates = await runPostGenerationGates({
@@ -352,6 +358,7 @@ export async function POST(request: Request) {
             firstComment: contentResult.firstComment,
             title: contentResult.title || "",
           });
+          timer.lap(`review_${retryCount}`);
         } else {
           break;
         }
@@ -359,6 +366,7 @@ export async function POST(request: Request) {
     } catch (gateErr) {
       // Quality gates are additive , don't block content delivery
       console.warn("[quick] Quality gate evaluation error:", gateErr);
+      timer.lap("review_error");
     }
 
     // Separate warnings (high gates that failed but content is still returned)
@@ -823,6 +831,10 @@ export async function POST(request: Request) {
       }
     }
 
+    timer.lap("image", `${styleSlug}:${imageUrl ? "made" : "none"}`);
+    const timings = timer.summary();
+    console.info(`[quick] timings ${JSON.stringify({ postTypeSlug, ...timings })}`);
+
     return NextResponse.json({
       postText: contentResult.markdownBody || "",
       rulesProvenance: contentResult.rules || null,
@@ -835,7 +847,7 @@ export async function POST(request: Request) {
       warnings,
       // Admins only: which model family answered, so the API smoke test can
       // fail when Claude is down and Gemini quietly wrote the post.
-      ...(user.role === "admin" ? { provider: contentResult.writer?.provider, model: contentResult.writer?.model } : {}),
+      ...(user.role === "admin" ? { provider: contentResult.writer?.provider, model: contentResult.writer?.model, timings } : {}),
     });
   } catch (err) {
     console.error("[quick] Generation failed:", err);
