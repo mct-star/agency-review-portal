@@ -198,6 +198,18 @@ describe("trimAtFrameLines", () => {
     expect(trimAtFrameLines(lum, W, W, quad, filled, centre)).toBe(quad);
   });
 
+  it("is not fooled by a wide band of glare over the seed", async () => {
+    const { trimAtFrameLines } = await import("./board-text");
+    const lum = plain((_x, y) => (y >= 98 && y < 106 ? 247 : 232));
+    expect(trimAtFrameLines(lum, W, W, quad, filled, { x: 0.5, y: 102 / W })).toBe(quad);
+  });
+
+  it("is not fooled by a soft shadow across the board", async () => {
+    const { trimAtFrameLines } = await import("./board-text");
+    const lum = plain((_x, y) => 232 - 20 * Math.min(1, Math.max(0, (y - 105) / 15)));
+    expect(trimAtFrameLines(lum, W, W, quad, filled, centre)).toBe(quad);
+  });
+
   it("keeps the side the board is on, even when the leak is bigger", async () => {
     const { trimAtFrameLines } = await import("./board-text");
     const lum = plain((_x, y) => (y >= 109 && y < 112 ? 185 : 232));
@@ -221,6 +233,19 @@ describe("visibleBoard", () => {
     const v = visibleBoard(region, lum, sat, W, W);
     expect(v[100 * W + 150]).toBe(1);
     expect(v[150 * W + 200]).toBe(0);
+  });
+
+  it("keeps the ink off a pale coat with a soft edge", async () => {
+    const { visibleBoard } = await import("./board-text");
+    const n = W * W, region = new Uint8Array(n), lum = new Float32Array(n), sat = new Float32Array(n);
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      // Board at 235 easing to a coat at 222 over three pixels, from x = 150.
+      lum[i] = y < 90 ? 235 : 235 - 13 * Math.min(1, Math.max(0, (x - 150) / 3));
+      if (x > 20 && x < 230 && y > 20 && y < 230 && (y < 90 || x < 150)) region[i] = 1;
+    }
+    const v = visibleBoard(region, lum, sat, W, W);
+    expect(v[150 * W + 190]).toBe(0);
   });
 
   it("keeps the ink off someone in a white coat", async () => {

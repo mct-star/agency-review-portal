@@ -163,7 +163,7 @@ export function visibleBoard(region: Uint8Array, lum: Float32Array, sat: Float32
     const x = i % width, y = (i / width) | 0;
     for (const j of [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, y > 0 ? i - width : -1, y < height - 1 ? i + width : -1]) {
       if (j < 0 || visible[j]) continue;
-      if (lum[j] < floor || sat[j] > 45 || Math.abs(lum[j] - lum[i]) > 6) continue;
+      if (lum[j] < floor || sat[j] > 45 || Math.abs(lum[j] - lum[i]) > 4) continue; // the same edge test as floodFill
       visible[j] = 1;
       stack.push(j);
     }
@@ -203,44 +203,57 @@ export function trimAtFrameLines(lum: Float32Array, width: number, height: numbe
   // noise averages out, so neither cuts the board.
   const lineAt = (along: (k: number, t: number) => number, at: number) => {
     // A frame is a dark line (darker than both sides; the shoulders of a
-    // bright streak do not count) or a lasting step in brightness, measured
-    // over six rows each side so a thin streak of glare is averaged away; only
-    // where both sides lie inside the quad, so its own border never counts.
+    // bright streak do not count) or a sharp, lasting step in brightness:
+    // measured over six rows each side, most of it within two rows (lighting
+    // changes slowly; near the quad's edge a soft step counts), and not undone a few rows later (a bright band of
+    // glare steps up and straight back down). Steps are only measured where
+    // both sides lie inside the quad, so its own border never counts.
     const valley = (c: number, t: number) => Math.min(along(c - 2, t), along(c + 2, t)) - along(c, t);
-    const step = (c: number, t: number) => {
-      let d = 0;
-      for (let o = 3; o <= 8; o++) d += along(c + o, t) - along(c - o, t);
-      return d / 6;
-    };
-    const isLine = new Uint8Array(R);
+    const isLine = new Uint8Array(R), up = new Uint8Array(R), down = new Uint8Array(R);
     for (let c = 4; c < R - 4; c++) {
-      let hits = 0, sum = 0, up = 0, down = 0;
+      let hits = 0, sum = 0, ups = 0, downs = 0;
+      // Near the quad's edge a soft step is cut too: that is where a leak past a
+      // blurred frame shows, and the cut costs little board.
+      const outer = c < 0.25 * R || c > 0.75 * R;
       for (let t = 0; t < R; t++) {
         const v = valley(c, t); sum += v; if (v > 4) hits++;
         if (c < 9 || c > R - 10) continue;
-        const d = step(c, t); if (d > 12) up++; else if (d < -12) down++;
+        let d = 0;
+        for (let o = 3; o <= 8; o++) d += along(c + o, t) - along(c - o, t);
+        d /= 6;
+        const sharp = outer || Math.abs(along(c + 2, t) - along(c - 2, t)) >= 0.6 * Math.abs(d);
+        if (sharp && d > 12) ups++; else if (sharp && d < -12) downs++;
       }
-      if ((hits >= 0.6 * R && sum / R > 3) || up >= 0.6 * R || down >= 0.6 * R) isLine[c] = 1;
+      if (hits >= 0.6 * R && sum / R > 3) isLine[c] = 1;
+      if (ups >= 0.6 * R) up[c] = 1;
+      if (downs >= 0.6 * R) down[c] = 1;
+    }
+    for (let c = 0; c < R; c++) {
+      if (!up[c]) continue;
+      let ridge = false;
+      for (let e = c + 1; e < Math.min(R, c + 17); e++) if (down[e]) { ridge = true; down[e] = 0; }
+      if (!ridge) isLine[c] = 1;
+    }
+    for (let c = 0; c < R; c++) {
+      if (!down[c]) continue;
+      let ridge = false;
+      for (let e = Math.max(0, c - 16); e < c; e++) if (up[e]) ridge = true;
+      if (!ridge) isLine[c] = 1;
     }
     const line = new Uint8Array(R);
     for (let k = 6; k < R - 6; k++) line[k] = isLine[k - 1] | isLine[k] | isLine[k + 1];
-    // The run of line-free rows holding the seed (the largest, if the seed is on a line).
-    const k0 = Math.min(R - 1, Math.max(0, Math.floor(at * R)));
-    if (!line[k0]) {
-      let a = k0, b = k0;
-      while (a > 0 && !line[a - 1]) a--;
-      while (b < R && !line[b]) b++;
-      return [a / R, b / R];
+    // The run of line-free rows holding the seed, or nearest to it when the
+    // seed sits on a line.
+    let k0 = Math.min(R - 1, Math.max(0, Math.floor(at * R)));
+    for (let o = 0; o < R && line[k0]; o++) {
+      if (k0 - o >= 0 && !line[k0 - o]) k0 -= o;
+      else if (k0 + o < R && !line[k0 + o]) k0 += o;
     }
-    let bestA = 0, bestB = R, bestLen = -1;
-    for (let a = 0; a < R;) {
-      if (line[a]) { a++; continue; }
-      let b = a;
-      while (b < R && !line[b]) b++;
-      if (b - a > bestLen) { bestLen = b - a; bestA = a; bestB = b; }
-      a = b;
-    }
-    return [bestA / R, bestB / R];
+    if (line[k0]) return [0, 1];
+    let a = k0, b = k0;
+    while (a > 0 && !line[a - 1]) a--;
+    while (b < R && !line[b]) b++;
+    return [a / R, b / R];
   };
   const [v0, v1] = lineAt((k, t) => flat[Math.min(R - 1, Math.max(0, k)) * R + t], s.y);
   const [u0, u1] = lineAt((k, t) => flat[t * R + Math.min(R - 1, Math.max(0, k))], s.x);
