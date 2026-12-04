@@ -274,7 +274,7 @@ export default function MonthFillForm({ companies, showCompanyPicker }: MonthFil
               <div className="mt-4 flex gap-3">
                 <button
                   onClick={handleConfirmGenerate}
-                  className="rounded-lg bg-amber-600 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-700"
+                  className="rounded-lg bg-amber-700 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-800"
                 >
                   Yes, fill this month
                 </button>

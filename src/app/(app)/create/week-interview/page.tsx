@@ -24,9 +24,8 @@ export default async function WeekInterviewPage({ searchParams }: { searchParams
         <h1 className="workspace-title">Talk through the week</h1>
         <div className="workspace-panel workspace-panel-dashed p-8 text-center text-sm text-gray-600">
           <p>This is part of the hospitality pack.</p>
-          <p className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <Link href={`/setup/${companyId}/hospitality`} className="workspace-button workspace-button-secondary">Change the pack</Link>
-            <span>to use it.</span>
+          <p className="mt-4">
+            <Link href={`/setup/${companyId}/hospitality`} className="workspace-button workspace-button-secondary">Change the pack to use it</Link>
           </p>
         </div>
       </div>

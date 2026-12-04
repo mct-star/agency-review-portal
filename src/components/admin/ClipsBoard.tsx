@@ -235,7 +235,7 @@ function ClipCardView({ clip, pending, errorMessage, onProcess }: ClipCardViewPr
     <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+          <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
             {weekLabel(piece)}
           </p>
           <h2 className="mt-0.5 text-sm font-semibold text-gray-900">{piece.title}</h2>
