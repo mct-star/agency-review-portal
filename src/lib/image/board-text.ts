@@ -203,42 +203,35 @@ export function trimAtFrameLines(lum: Float32Array, width: number, height: numbe
   // noise averages out, so neither cuts the board.
   const lineAt = (along: (k: number, t: number) => number, at: number) => {
     // A frame is a dark line (darker than both sides; the shoulders of a
-    // bright streak do not count) or a sharp, lasting step in brightness:
-    // measured over six rows each side, most of it within two rows (lighting
-    // changes slowly; near the quad's edge a soft step counts), and not undone a few rows later (a bright band of
-    // glare steps up and straight back down). Steps are only measured where
-    // both sides lie inside the quad, so its own border never counts.
+    // bright streak do not count) or a lasting step in brightness: the change
+    // over rows 3 to 8 each side must still hold over rows 9 to 16, which
+    // glare and the shadow of an arm (they come back to the board's level)
+    // fail. Away from the quad's edge the step must also be sharp, most of it
+    // within two rows, since lighting changes slowly; near the edge a soft step
+    // counts, as that is where a leak past a blurred frame shows and a cut
+    // costs little board. Steps are only measured where the near rows lie
+    // inside the quad, so its own border never counts.
     const valley = (c: number, t: number) => Math.min(along(c - 2, t), along(c + 2, t)) - along(c, t);
-    const isLine = new Uint8Array(R), up = new Uint8Array(R), down = new Uint8Array(R);
+    const span = (c: number, t: number, from: number, to: number) => {
+      let d = 0;
+      for (let o = from; o <= to; o++) d += along(Math.min(R - 1, c + o), t) - along(Math.max(0, c - o), t);
+      return d / (to - from + 1);
+    };
+    const isLine = new Uint8Array(R);
     for (let c = 4; c < R - 4; c++) {
       let hits = 0, sum = 0, ups = 0, downs = 0;
-      // Near the quad's edge a soft step is cut too: that is where a leak past a
-      // blurred frame shows, and the cut costs little board.
       const outer = c < 0.25 * R || c > 0.75 * R;
       for (let t = 0; t < R; t++) {
         const v = valley(c, t); sum += v; if (v > 4) hits++;
         if (c < 9 || c > R - 10) continue;
-        let d = 0;
-        for (let o = 3; o <= 8; o++) d += along(c + o, t) - along(c - o, t);
-        d /= 6;
-        const sharp = outer || Math.abs(along(c + 2, t) - along(c - 2, t)) >= 0.6 * Math.abs(d);
-        if (sharp && d > 12) ups++; else if (sharp && d < -12) downs++;
+        const d = span(c, t, 3, 8);
+        if (Math.abs(d) <= 12) continue;
+        const far = span(c, t, 9, 16);
+        if (Math.sign(far) !== Math.sign(d) || Math.abs(far) <= 12) continue;
+        if (!outer && Math.abs(along(c + 2, t) - along(c - 2, t)) < 0.6 * Math.abs(d)) continue;
+        if (d > 0) ups++; else downs++;
       }
-      if (hits >= 0.6 * R && sum / R > 3) isLine[c] = 1;
-      if (ups >= 0.6 * R) up[c] = 1;
-      if (downs >= 0.6 * R) down[c] = 1;
-    }
-    for (let c = 0; c < R; c++) {
-      if (!up[c]) continue;
-      let ridge = false;
-      for (let e = c + 1; e < Math.min(R, c + 17); e++) if (down[e]) { ridge = true; down[e] = 0; }
-      if (!ridge) isLine[c] = 1;
-    }
-    for (let c = 0; c < R; c++) {
-      if (!down[c]) continue;
-      let ridge = false;
-      for (let e = Math.max(0, c - 16); e < c; e++) if (up[e]) ridge = true;
-      if (!ridge) isLine[c] = 1;
+      if ((hits >= 0.6 * R && sum / R > 3) || ups >= 0.6 * R || downs >= 0.6 * R) isLine[c] = 1;
     }
     const line = new Uint8Array(R);
     for (let k = 6; k < R - 6; k++) line[k] = isLine[k - 1] | isLine[k] | isLine[k + 1];

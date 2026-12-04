@@ -210,6 +210,16 @@ describe("trimAtFrameLines", () => {
     expect(trimAtFrameLines(lum, W, W, quad, filled, centre)).toBe(quad);
   });
 
+  it("is not fooled by bright glare or a broad shadow band anywhere on the board", async () => {
+    const { trimAtFrameLines } = await import("./board-text");
+    for (const y0 of [60, 82, 110, 167, 185]) {
+      const glare = plain((_x, y) => (y >= y0 - 3 && y < y0 + 3 ? 272 : 232));
+      expect(trimAtFrameLines(glare, W, W, quad, filled, centre)).toBe(quad);
+    }
+    const band = plain((_x, y) => 232 - 18 * Math.exp(-((y - 120) ** 2) / (2 * 8 * 8)));
+    expect(trimAtFrameLines(band, W, W, quad, filled, centre)).toBe(quad);
+  });
+
   it("keeps the side the board is on, even when the leak is bigger", async () => {
     const { trimAtFrameLines } = await import("./board-text");
     const lum = plain((_x, y) => (y >= 109 && y < 112 ? 185 : 232));
