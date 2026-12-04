@@ -786,9 +786,9 @@ export default function ContentCalendar({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="workspace-panel workspace-calendar-toolbar space-y-4">
-        {/* Row 1: Search bar + Recent button */}
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="workspace-panel workspace-calendar-toolbar space-y-4 lg:flex lg:flex-wrap lg:items-center lg:gap-x-3 lg:gap-y-4 lg:space-y-0">
+        {/* Row 1: Search bar + Recent button. On desktop the Plan view toggle joins this row. */}
+        <div className="flex flex-wrap items-center gap-2 lg:min-w-0 lg:flex-1">
           <div className="relative min-w-[200px] flex-1 basis-full sm:basis-auto sm:max-w-md">
             <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -859,7 +859,7 @@ export default function ContentCalendar({
                   if (c) setSelectedCompany(c);
                 }}
                 aria-label="Select company"
-                className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500 sm:ml-auto sm:max-w-[16rem] sm:flex-none"
+                className="min-h-11 min-w-0 basis-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500 sm:ml-auto sm:max-w-[16rem] sm:shrink-0 sm:basis-auto"
               >
                 {companies.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -872,8 +872,8 @@ export default function ContentCalendar({
 
         {/* Row 2: Calendar navigation + view controls (hidden in search/recent mode) */}
         {viewMode !== "search" && viewMode !== "recent" && (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
+          <div className={`flex flex-wrap items-center justify-between gap-3 ${viewMode === "plan" ? "lg:flex-none" : "lg:basis-full"}`}>
+            <div className="flex flex-wrap items-center gap-3 empty:hidden">
               {viewMode !== "plan" && (<>
               {/* Navigation */}
               <div className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white">
@@ -912,7 +912,7 @@ export default function ContentCalendar({
               </>)}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
               {/* Show template toggle */}
               {viewMode !== "plan" && (
               <label className="flex min-h-11 items-center gap-2 cursor-pointer">
@@ -927,13 +927,13 @@ export default function ContentCalendar({
               )}
 
               {/* View mode toggle */}
-              <div className="flex rounded-lg border border-gray-200 bg-white p-0.5">
+              <div className="flex grow rounded-lg border border-gray-200 bg-white p-0.5 sm:grow-0">
                 {(["plan", "week", "month"] as const).map((mode) => (
                   <button
                     key={mode}
                     aria-pressed={viewMode === mode}
                     onClick={() => setViewMode(mode)}
-                    className={`min-h-9 rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
+                    className={`min-h-9 flex-1 rounded-md px-3 py-1.5 text-xs sm:flex-none font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
                       viewMode === mode
                         ? "bg-violet-100 text-violet-700"
                         : "text-gray-600 hover:text-gray-900"
