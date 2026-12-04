@@ -160,30 +160,30 @@ export default async function AnalyticsPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <SummaryCard
-          label="Posts Tracked"
+          label="Posts tracked"
           value={totalPosts.toString()}
           sublabel="with analytics"
         />
         <SummaryCard
-          label="Avg Engagement Rate"
+          label="Avg engagement rate"
           value={`${avgEngagement.toFixed(1)}%`}
           sublabel="across all posts"
         />
         <SummaryCard
-          label="Best Post Type"
+          label="Best post type"
           value={formatLabel(bestPostType)}
           muted={bestPostType === "N/A" || bestPostType === "unknown"}
           sublabel={bestPostTypeAvg > 0 ? `${bestPostTypeAvg.toFixed(1)} avg interactions` : ""}
         />
         <SummaryCard
-          label="Best Day"
+          label="Best day"
           value={bestDay}
           muted={bestDay === "N/A"}
           sublabel={bestDayAvg > 0 ? `${bestDayAvg.toFixed(1)} avg interactions` : ""}
         />
-      </div>
+      </dl>
 
       {(postTypeBreakdown.length > 0 || dayBreakdown.length > 0) && (
       <div className="grid gap-4 lg:grid-cols-2">
@@ -196,11 +196,11 @@ export default async function AnalyticsPage() {
           <div className="space-y-3">
             {postTypeBreakdown.map((pt) => (
               <div key={pt.name} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-1 sm:flex">
-                <span title={pt.name} className="col-span-3 truncate text-sm text-gray-600 sm:w-32 sm:shrink-0">
+                <span title={pt.name} className="col-span-3 truncate text-sm text-gray-600 sm:w-28 sm:shrink-0">
                   {pt.name}
                 </span>
                 <div className="flex-1" aria-hidden="true">
-                  <div className="h-3 rounded-full bg-gray-200 overflow-hidden">
+                  <div className="h-2.5 rounded-full bg-gray-100 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all"
                       style={{
@@ -210,10 +210,10 @@ export default async function AnalyticsPage() {
                     />
                   </div>
                 </div>
-                <span className="w-16 shrink-0 text-right text-sm font-medium text-gray-900">
+                <span className="w-20 shrink-0 text-right text-sm font-medium tabular-nums text-gray-900">
                   {pt.avgEngagement.toFixed(1)} avg
                 </span>
-                <span className="w-16 shrink-0 text-right text-xs text-gray-600">
+                <span className="w-14 shrink-0 text-right text-xs text-gray-600">
                   {pt.count} post{pt.count !== 1 ? "s" : ""}
                 </span>
               </div>
@@ -235,7 +235,7 @@ export default async function AnalyticsPage() {
                   {d.name}
                 </span>
                 <div className="flex-1" aria-hidden="true">
-                  <div className="h-3 rounded-full bg-gray-200 overflow-hidden">
+                  <div className="h-2.5 rounded-full bg-gray-100 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all"
                       style={{
@@ -245,10 +245,10 @@ export default async function AnalyticsPage() {
                     />
                   </div>
                 </div>
-                <span className="w-16 shrink-0 text-right text-sm font-medium text-gray-900">
+                <span className="w-20 shrink-0 text-right text-sm font-medium tabular-nums text-gray-900">
                   {d.avgEngagement.toFixed(1)} avg
                 </span>
-                <span className="w-16 shrink-0 text-right text-xs text-gray-600">
+                <span className="w-14 shrink-0 text-right text-xs text-gray-600">
                   {d.count} post{d.count !== 1 ? "s" : ""}
                 </span>
               </div>
@@ -260,6 +260,7 @@ export default async function AnalyticsPage() {
       )}
 
       {/* Performance Table */}
+      <div className="md:pr-14">
       <div className="workspace-panel overflow-hidden">
         <div className="border-b border-gray-200 px-6 py-4">
           <h2 id="recent-performance" className="workspace-section-title">
@@ -281,7 +282,7 @@ export default async function AnalyticsPage() {
                   <th scope="col" className="px-4 py-3 text-xs font-medium text-gray-600 sm:text-sm text-right">Likes</th>
                   <th scope="col" className="px-4 py-3 text-xs font-medium text-gray-600 sm:text-sm text-right">Comments</th>
                   <th scope="col" className="px-4 py-3 text-xs font-medium text-gray-600 sm:text-sm text-right">Shares</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-medium text-gray-600 sm:text-sm text-right">Engagement</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-medium text-gray-600 sm:text-sm text-right">Engagement</th>
                   <th scope="col" className="px-4 py-3 text-xs font-medium text-gray-600 sm:text-sm">Day</th>
                   <th scope="col" className="px-4 py-3 text-xs font-medium text-gray-600 sm:text-sm">Published</th>
                   <th scope="col" className="py-3 pl-4 pr-6 text-xs font-medium text-gray-600 sm:text-sm text-right">Polls</th>
@@ -314,10 +315,10 @@ export default async function AnalyticsPage() {
                         <span
                           className={`inline-flex min-w-8 justify-center rounded-md px-2 py-0.5 text-sm font-medium tabular-nums ${
                             totalInteractions >= 20
-                              ? "bg-emerald-100 text-emerald-700"
+                              ? "bg-emerald-100 font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-300"
                               : totalInteractions >= 5
-                              ? "bg-amber-100 text-amber-700"
-                              : "bg-violet-50 text-violet-900"
+                              ? "bg-amber-100 text-amber-700 ring-1 ring-inset ring-amber-300"
+                              : "bg-gray-100 text-gray-700"
                           }`}
                         >
                           {totalInteractions}
@@ -345,6 +346,7 @@ export default async function AnalyticsPage() {
           </div>
         )}
       </div>
+      </div>
     </div>
   );
 }
@@ -362,12 +364,12 @@ function SummaryCard({
 }) {
   return (
     <div className="workspace-panel flex min-w-0 flex-col p-4 sm:p-5">
-      <p className="min-h-[2.5em] text-xs uppercase tracking-wider text-gray-500 sm:min-h-0">
+      <dt className="min-h-[2.5em] text-sm text-gray-600 sm:min-h-0">
         {label}
-      </p>
-      <p className={muted ? "mt-2 text-xl font-medium text-gray-500 [overflow-wrap:anywhere] sm:text-2xl" : "mt-2 text-2xl font-medium tabular-nums [overflow-wrap:anywhere] sm:text-3xl"}>{value}</p>
+      </dt>
+      <dd className={`mt-2 text-2xl font-medium tabular-nums [overflow-wrap:anywhere] sm:text-3xl${muted ? " text-gray-600" : ""}`}>{value}</dd>
       {sublabel && (
-        <p className="mt-1 text-xs text-gray-600">{sublabel}</p>
+        <dd className="mt-auto pt-1 text-xs text-gray-600">{sublabel}</dd>
       )}
     </div>
   );
