@@ -163,3 +163,122 @@ describe("fillHoles", () => {
     expect(f[2 * w + 2]).toBe(0);
   });
 });
+
+describe("trimAtFrameLines", () => {
+  const plain = (fill: (x: number, y: number) => number) => {
+    const lum = new Float32Array(W * W);
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) lum[y * W + x] = fill(x, y);
+    return lum;
+  };
+  const quad: BoardQuad = { tl: { x: 40 / W, y: 40 / W }, tr: { x: 216 / W, y: 40 / W }, br: { x: 216 / W, y: 210 / W }, bl: { x: 40 / W, y: 210 / W } };
+  // The region as found: the whole quad, leak included.
+  const filled = new Uint8Array(W * W);
+  for (let y = 40; y < 210; y++) for (let x = 40; x < 216; x++) filled[y * W + x] = 1;
+  const centre = { x: 0.5, y: 0.4 };
+
+  it("cuts a quad that leaked over the frame back to the board", async () => {
+    const { trimAtFrameLines } = await import("./board-text");
+    // Board above, a pale frame line, then wall of the same brightness below.
+    const lum = plain((_x, y) => (y >= 168 && y < 171 ? 185 : 232));
+    const q = trimAtFrameLines(lum, W, W, quad, filled, centre)!;
+    expect(q).not.toBeNull();
+    expect(q.bl.y).toBeLessThan(170 / W);
+    expect(q.tl.y).toBeCloseTo(40 / W, 2);
+  });
+
+  it("leaves a blank board with a lighting gradient alone", async () => {
+    const { trimAtFrameLines } = await import("./board-text");
+    const lum = plain((x) => 240 - x * 0.25);
+    expect(trimAtFrameLines(lum, W, W, quad, filled, centre)).toBe(quad);
+  });
+
+  it("is not fooled by a streak of glare across the board", async () => {
+    const { trimAtFrameLines } = await import("./board-text");
+    const lum = plain((_x, y) => (y >= 109 && y < 112 ? 252 : 232));
+    expect(trimAtFrameLines(lum, W, W, quad, filled, centre)).toBe(quad);
+  });
+
+  it("is not fooled by a wide band of glare over the seed", async () => {
+    const { trimAtFrameLines } = await import("./board-text");
+    const lum = plain((_x, y) => (y >= 98 && y < 106 ? 247 : 232));
+    expect(trimAtFrameLines(lum, W, W, quad, filled, { x: 0.5, y: 102 / W })).toBe(quad);
+  });
+
+  it("is not fooled by a soft shadow across the board", async () => {
+    const { trimAtFrameLines } = await import("./board-text");
+    const lum = plain((_x, y) => 232 - 20 * Math.min(1, Math.max(0, (y - 105) / 15)));
+    expect(trimAtFrameLines(lum, W, W, quad, filled, centre)).toBe(quad);
+  });
+
+  it("is not fooled by bright glare or a broad shadow band anywhere on the board", async () => {
+    const { trimAtFrameLines } = await import("./board-text");
+    for (const y0 of [60, 82, 110, 167, 185]) {
+      const glare = plain((_x, y) => (y >= y0 - 3 && y < y0 + 3 ? 272 : 232));
+      expect(trimAtFrameLines(glare, W, W, quad, filled, centre)).toBe(quad);
+    }
+    for (const y0 of [60, 82, 167, 185]) {
+      const fading = plain((_x, y) => Math.min(255, 215 + 40 * Math.exp(-(((y - y0) / 6) ** 2))));
+      expect(trimAtFrameLines(fading, W, W, quad, filled, centre)).toBe(quad);
+    }
+    // Wide sheen near an edge may cost a soft cut, but never more than a quarter.
+    for (const y0 of [90, 167]) {
+      const sheen = plain((_x, y) => Math.min(255, 215 + 30 * Math.exp(-(((y - y0) / 12) ** 2))));
+      const q = trimAtFrameLines(sheen, W, W, quad, filled, centre)!;
+      expect(q).not.toBeNull();
+      expect((q.bl.y - q.tl.y) / ((210 - 40) / W)).toBeGreaterThanOrEqual(0.74);
+    }
+    const band = plain((_x, y) => 232 - 18 * Math.exp(-((y - 120) ** 2) / (2 * 8 * 8)));
+    expect(trimAtFrameLines(band, W, W, quad, filled, centre)).toBe(quad);
+  });
+
+  it("keeps the side the board is on, even when the leak is bigger", async () => {
+    const { trimAtFrameLines } = await import("./board-text");
+    const lum = plain((_x, y) => (y >= 109 && y < 112 ? 185 : 232));
+    const q = trimAtFrameLines(lum, W, W, quad, filled, { x: 0.5, y: 75 / W })!;
+    expect(q).not.toBeNull();
+    expect(q.bl.y).toBeLessThan(111 / W);
+    expect(q.tl.y).toBeCloseTo(40 / W, 2);
+  });
+});
+
+describe("visibleBoard", () => {
+  it("keeps the ink on a dimmer part of the board but off a person", async () => {
+    const { visibleBoard } = await import("./board-text");
+    const n = W * W, region = new Uint8Array(n), lum = new Float32Array(n), sat = new Float32Array(n);
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      lum[i] = x < 128 ? 235 : 235 - (x - 128) * 0.6; // the region stopped where the light fell off
+      if (x >= 180 && y >= 100) { lum[i] = 60; sat[i] = 20; } // someone in front
+      if (x < 128 && x > 20 && y > 20 && y < 230) region[i] = 1;
+    }
+    const v = visibleBoard(region, lum, sat, W, W);
+    expect(v[100 * W + 150]).toBe(1);
+    expect(v[150 * W + 200]).toBe(0);
+  });
+
+  it("keeps the ink off a pale coat with a soft edge", async () => {
+    const { visibleBoard } = await import("./board-text");
+    const n = W * W, region = new Uint8Array(n), lum = new Float32Array(n), sat = new Float32Array(n);
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      // Board at 235 easing to a coat at 222 over three pixels, from x = 150.
+      lum[i] = y < 90 ? 235 : 235 - 13 * Math.min(1, Math.max(0, (x - 150) / 3));
+      if (x > 20 && x < 230 && y > 20 && y < 230 && (y < 90 || x < 150)) region[i] = 1;
+    }
+    const v = visibleBoard(region, lum, sat, W, W);
+    expect(v[150 * W + 190]).toBe(0);
+  });
+
+  it("keeps the ink off someone in a white coat", async () => {
+    const { visibleBoard } = await import("./board-text");
+    const n = W * W, region = new Uint8Array(n), lum = new Float32Array(n).fill(232), sat = new Float32Array(n);
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (x >= 150 && y >= 90) lum[i] = x < 153 || y < 93 ? 70 : 215; // a pale coat with a dark outline
+      else if (x > 20 && x < 230 && y > 20 && y < 230) region[i] = 1;
+    }
+    const v = visibleBoard(region, lum, sat, W, W);
+    expect(v[150 * W + 190]).toBe(0);
+    expect(v[50 * W + 100]).toBe(1);
+  });
+});
