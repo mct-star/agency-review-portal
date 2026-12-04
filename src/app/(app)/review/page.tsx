@@ -207,14 +207,14 @@ export default async function WeeksPage({ searchParams }: { searchParams: Promis
           <div className="space-y-2">
             {individualPosts.map((post) => (
               <article key={post.id} className="workspace-panel workspace-card workspace-review-row">
-                <Link href={`/content/${post.id}`} aria-labelledby={`post-title-${post.id}`} aria-describedby={`post-excerpt-${post.id}`} className="group min-w-0 flex-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-700">
+                <Link href={`/content/${post.id}`} className="group min-w-0 flex-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-700">
                   <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="inline-block text-xs font-medium text-gray-700 first-letter:uppercase">{post.post_type?.replace(/_/g, " ") || "Post"}</span>
                     <Badge status={post.approval_status} />
                     <OpenQuestionsBadge count={openItemCount(post.markdown_body)} />
                   </div>
-                  <h3 id={`post-title-${post.id}`} className="text-base font-semibold text-gray-900 [overflow-wrap:anywhere]">{post.title || "Untitled post"}</h3>
-                  <p id={`post-excerpt-${post.id}`} className="mt-1 line-clamp-2 text-sm text-gray-500">{post.markdown_body?.slice(0, 160).replace(/[#*_\n]/g, " ").trim() || "Open this post to review its content."}</p>
+                  <h3 className="text-base font-semibold text-gray-900 [overflow-wrap:anywhere]">{post.title || "Untitled post"}</h3>
+                  <p className="mt-1 line-clamp-2 text-sm text-gray-500">{post.markdown_body?.slice(0, 160).replace(/[#*_\n]/g, " ").trim() || "Open this post to review its content."}</p>
                   <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600">{new Date(post.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} <span className="font-medium text-violet-800 group-hover:underline">Read post <span aria-hidden="true">↗</span></span></p>
                 </Link>
                 {(post.approval_status === "pending" || post.approval_status === "changes_requested") && <InlineApproveButtons pieceId={post.id} companyId={post.company_id} />}
@@ -303,7 +303,6 @@ function WeekCard({
   return (
     <Link
       href={`/review/${week.id}`}
-      aria-labelledby={`week-title-${week.id} week-dates-${week.id}`}
       className="workspace-panel workspace-card group overflow-hidden focus-visible:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
     >
       {/* Brand bar — thicker, branded */}
@@ -356,7 +355,7 @@ function WeekCard({
         {/* Week number + status */}
         <div className="flex items-start justify-between">
           <div>
-            <h3 id={`week-title-${week.id}`} className="text-lg font-semibold text-gray-900 group-hover:text-violet-800">
+            <h3 className="text-lg font-semibold text-gray-900 group-hover:text-violet-800">
               {formatWeekLabel(week.date_start, week.week_number)}
             </h3>
             {week.title && (
@@ -368,7 +367,7 @@ function WeekCard({
         <OpenQuestionsBadge count={openQuestions} className="mt-2" />
 
         {/* Dates */}
-        <div id={`week-dates-${week.id}`} className="mt-3 text-sm text-gray-600">
+        <div className="mt-3 text-sm text-gray-600">
           {new Date(week.date_start + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })} to {new Date(week.date_end + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
         </div>
 
