@@ -25,7 +25,7 @@ export default async function ComingUpPage({ searchParams }: { searchParams: Pro
         <div className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-center text-sm text-gray-600 sm:p-10">
           <p>This is for venues.</p>
           <p className="mt-5">
-            <Link href={`/setup/${companyId}/hospitality`} className="workspace-button workspace-button-secondary">Change the pack</Link> to use it.
+            <Link href={`/setup/${companyId}/hospitality`} className="workspace-button workspace-button-secondary">Change the pack to use it</Link>
           </p>
         </div>
       </div>
