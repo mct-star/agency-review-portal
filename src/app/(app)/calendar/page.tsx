@@ -37,7 +37,7 @@ async function VenueDays({ companyId, timezone }: { companyId: string; timezone:
       <div>
         <p className="workspace-eyebrow">See the bigger picture</p>
         <h1 className="workspace-title">The next two weeks</h1>
-        <p className="workspace-description">Every post with a day, one day under the next. Tap Move to put a post on another day.</p>
+        <p className="workspace-description max-w-2xl">Every post with a day, one day under the next. Tap Move to put a post on another day.</p>
       </div>
       <DayList days={groupByDay(posts, dates, today)} firstDate={today} />
     </div>
@@ -92,7 +92,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       const plan = getEffectivePlan(planData as { plan: PlanTier; trial_plan?: PlanTier | null; trial_expires_at?: string | null });
       if (!getPlanFeatures(plan).contentCalendar) {
         return (
-          <div className="p-6">
+          <div className="space-y-6">
             <UpgradeGate allowed={false} featureName="Content Calendar" requiredPlan="pro" companyId={profile.company_id}>
               <div />
             </UpgradeGate>
@@ -107,7 +107,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       <div>
         <p className="workspace-eyebrow">See the bigger picture</p>
         <h1 className="workspace-title">Content Calendar</h1>
-        <p className="workspace-description">
+        <p className="workspace-description max-w-2xl">
           Your drafts, dates and weekly rhythm in one place.
         </p>
       </div>
@@ -121,8 +121,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           initialDate={params.date}
         />
       ) : (
-        <div className="workspace-panel workspace-panel-dashed p-6 text-center sm:p-10">
-          <p className="text-sm text-gray-500">No companies configured yet.</p>
+        <div className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-center sm:p-10">
+          <p className="text-base font-medium text-gray-900">No companies configured yet.</p>
         </div>
       )}
     </div>
