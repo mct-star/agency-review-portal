@@ -219,7 +219,7 @@ export default function MediaBank({ companies, initialCompanyId }: { companies: 
                 const key = tagKey(g, v);
                 const on = activeTags.includes(key);
                 return (
-                  <button key={key} onClick={() => toggleFilterTag(key)} aria-pressed={on} className={`rounded-full border px-2 py-1.5 text-xs ${on ? "border-violet-600 bg-violet-600 text-white" : "border-gray-200 text-gray-700 hover:border-violet-300"}`}>
+                  <button key={key} onClick={() => toggleFilterTag(key)} aria-pressed={on} className={`inline-flex min-h-11 items-center rounded-full border px-3 text-xs ${on ? "border-violet-600 bg-violet-600 text-white" : "border-gray-200 text-gray-700 hover:border-violet-300"}`}>
                     {readableTag(v)}
                   </button>
                 );

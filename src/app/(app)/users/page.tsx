@@ -214,7 +214,7 @@ export default function UsersPage() {
           <label htmlFor="account-sign-in-link" className="block font-medium">One-time sign-in link</label>
           <p className="my-2 text-gray-600">Keep this link private. It signs in as this person and works once.</p>
           <input id="account-sign-in-link" readOnly value={signInUrl} onFocus={(e) => e.target.select()} className="w-full rounded border border-gray-300 p-2" />
-          <button type="button" onClick={() => setSignInUrl(null)} className="mt-2 text-violet-800">Dismiss link</button>
+          <button type="button" onClick={() => setSignInUrl(null)} className="mt-2 inline-flex min-h-11 items-center text-violet-800">Dismiss link</button>
         </div>
       )}
 

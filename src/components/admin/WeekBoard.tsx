@@ -323,7 +323,7 @@ function WeekCard({ week, pending, errorMessage, onAction, onRefresh }: WeekCard
         <div className="ml-auto">
           <MetricoolExportButton
             weekId={week.id}
-            className="flex items-center gap-1 text-xs font-medium text-violet-800 hover:text-violet-950 hover:underline"
+            className="flex min-h-11 items-center gap-1 text-xs font-medium text-violet-800 hover:text-violet-950 hover:underline"
           />
         </div>
       </div>
