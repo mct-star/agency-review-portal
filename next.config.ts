@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
     "/api/admin/single-post": ["./src/lib/image/fonts/**/*"],
     "/api/admin/weeks/*/run": ["./src/lib/image/fonts/**/*"],
     "/api/cron/content-production": ["./src/lib/image/fonts/**/*"],
+    "/api/generate/quick": ["./src/lib/image/fonts/**/*"],
+    "/api/generate/quick-image": ["./src/lib/image/fonts/**/*"],
   },
 };
 

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getImageProvider } from "@/lib/providers";
 import { generateSceneQuote } from "./scene-quote";
+import { findBoard, type BoardQuad } from "./board-text";
 
 /**
  * Makes a Scene Provocation image: a background scene from the company's own
@@ -11,6 +12,9 @@ import { generateSceneQuote } from "./scene-quote";
  * image, so every Scene Provocation came back with no image and the failure
  * was only logged. The company image provider is the same one every other
  * AI image on the platform uses.
+ *
+ * The hook is written on the scene's whiteboard in marker when the board can
+ * be found, and goes in a framed caption otherwise; the result says which.
  */
 export interface SceneQuoteImageInput {
   supabase: SupabaseClient;
@@ -32,8 +36,22 @@ export function sceneHook(firstLine: string): string {
   return words.length > 12 ? words.slice(0, 12).join(" ") : clean;
 }
 
-/** Background only, so it can start before the post text exists. */
-export async function generateSceneBackground(companyId: string, scenePrompt: string): Promise<Buffer> {
+export interface SceneBackground {
+  image: Buffer;
+  /** The blank board's corners, or null when none was found with confidence. */
+  board: BoardQuad | null;
+}
+
+export interface SceneQuoteImage {
+  url: string;
+  textPlacement: "board" | "caption";
+}
+
+/**
+ * Background only, so it can start before the post text exists. The board is
+ * located here too, so that work also runs while the writer works.
+ */
+export async function generateSceneBackground(companyId: string, scenePrompt: string): Promise<SceneBackground> {
   const { provider, providerName } = await getImageProvider(companyId);
   // The Gemini image provider still calls the retired Imagen 3 endpoint.
   if (providerName === "gemini_imagen") throw new Error("This company's image provider (Gemini Imagen 3) is retired. Choose fal.ai in API Providers.");
@@ -45,22 +63,31 @@ export async function generateSceneBackground(companyId: string, scenePrompt: st
   });
   const url = result.images[0]?.url;
   if (!url) throw new Error("The image provider returned no image.");
-  if (url.startsWith("data:")) return Buffer.from(url.split(",")[1], "base64");
-  const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-  if (!res.ok) throw new Error(`Could not download the generated image (${res.status}).`);
-  return Buffer.from(await res.arrayBuffer());
+  let image: Buffer;
+  if (url.startsWith("data:")) image = Buffer.from(url.split(",")[1], "base64");
+  else {
+    const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+    if (!res.ok) throw new Error(`Could not download the generated image (${res.status}).`);
+    image = Buffer.from(await res.arrayBuffer());
+  }
+  const board = await findBoard(image).catch((err) => {
+    console.warn("[scene-quote] Board detection failed:", err);
+    return null;
+  });
+  return { image, board };
 }
 
-/** Composite the hook onto a background and store it. Returns the public URL. */
-export async function finishSceneQuoteImage(input: Omit<SceneQuoteImageInput, "scenePrompt"> & { background: Buffer }): Promise<string> {
-  const scene = await generateSceneQuote({ text: input.hook, backgroundImage: input.background, accentColor: input.accentColor });
+/** Put the hook on a background and store it. Returns the public URL and where the hook went. */
+export async function finishSceneQuoteImage(input: Omit<SceneQuoteImageInput, "scenePrompt"> & { background: SceneBackground }): Promise<SceneQuoteImage> {
+  const scene = await generateSceneQuote({ text: input.hook, backgroundImage: input.background.image, board: input.background.board, accentColor: input.accentColor });
   const storagePath = `images/${input.companyId}/quick/scene-quote-${Date.now()}.png`;
   const { error } = await input.supabase.storage.from("content-assets").upload(storagePath, scene.buffer, { contentType: "image/png", upsert: true });
   if (error) throw new Error(`Could not store the image: ${error.message}`);
-  return input.supabase.storage.from("content-assets").getPublicUrl(storagePath).data.publicUrl;
+  console.info(`[scene-quote] hook placed: ${scene.textPlacement}`);
+  return { url: input.supabase.storage.from("content-assets").getPublicUrl(storagePath).data.publicUrl, textPlacement: scene.textPlacement };
 }
 
-export async function generateSceneQuoteImage(input: SceneQuoteImageInput): Promise<string> {
+export async function generateSceneQuoteImage(input: SceneQuoteImageInput): Promise<SceneQuoteImage> {
   const background = await generateSceneBackground(input.companyId, input.scenePrompt);
   return finishSceneQuoteImage({ ...input, background });
 }

@@ -350,6 +350,8 @@ async function handle(body: Record<string, any>, emit: (stage: QuickStage) => vo
     let imagePrompt: string | null = null;
     let carouselImageUrls: string[] | null = null;
     let imageError: string | null = null;
+    // Scene Provocation only: whether the hook was written on the board or went in the caption.
+    let imageTextPlacement: "board" | "caption" | null = null;
 
     // Resolve the effective image style for this post type.
     // Per-post-type mapping takes priority, then we check if the default
@@ -851,13 +853,15 @@ async function handle(body: Record<string, any>, emit: (stage: QuickStage) => vo
       const settled = await sceneBackground;
       try {
         if (!settled?.ok) throw settled?.error ?? new Error("No scene background");
-        imageUrl = await finishSceneQuoteImage({
+        const scene = await finishSceneQuoteImage({
           supabase,
           companyId,
           hook: sceneHook(contentResult.markdownBody?.trim().split("\n")[0] || topic),
           background: settled.value,
           accentColor: effectiveColor || company?.brand_color || "#7C3AED",
         });
+        imageUrl = scene.url;
+        imageTextPlacement = scene.textPlacement;
       } catch (sceneErr) {
         console.warn("[quick] Scene quote generation failed:", sceneErr);
         imageError = "The image could not be made this time. Use Add image to try again.";
@@ -878,7 +882,7 @@ async function handle(body: Record<string, any>, emit: (stage: QuickStage) => vo
       }
     }
 
-    timer.lap("image", `${styleSlug}:${imageUrl ? "made" : "none"}`);
+    timer.lap("image", `${styleSlug}:${imageUrl ? "made" : "none"}${imageTextPlacement ? `:${imageTextPlacement}` : ""}`);
     const timings = timer.summary();
     console.info(`[quick] timings ${JSON.stringify({ postTypeSlug, ...timings })}`);
 
@@ -889,6 +893,7 @@ async function handle(body: Record<string, any>, emit: (stage: QuickStage) => vo
       imageUrl,
       imagePending: isSkip && !imageUrl,
       imageError,
+      imageTextPlacement,
       imagePrompt: imagePrompt || contentResult.imagePrompt || null,
       carouselImageUrls,
       qualityGates,

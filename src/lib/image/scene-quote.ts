@@ -9,8 +9,11 @@
  * - Projected on a screen in a conference room
  *
  * Two-step process:
- * 1. Gemini generates the background scene with a blank surface
- * 2. Satori+Sharp composites the hook text on top
+ * 1. The company image provider generates the scene with a blank surface
+ * 2. The hook is written ON the board as marker handwriting (board-text.ts)
+ *    when the board can be found; otherwise it goes in a clean framed
+ *    caption under the scene. There is no grey box over the photo
+ *    (Michael, 4 Dec 2026).
  *
  * The scene context adapts to the company's industry:
  * - Healthcare: hospital whiteboard, clinic waiting room screen
@@ -24,7 +27,7 @@ import satori from "satori";
 import React from "react";
 import { readFileSync } from "fs";
 import { join } from "path";
-import { ensureVibrantColor } from "./quote-card";
+import { writeOnBoard, type BoardQuad } from "./board-text";
 
 // ============================================================
 // Types
@@ -37,6 +40,8 @@ export interface SceneQuoteConfig {
   backgroundImage: Buffer;
   /** Accent colour for any decorative elements */
   accentColor?: string;
+  /** The blank board's corners in the background, when one was found. */
+  board?: BoardQuad | null;
   /** Output dimensions */
   width?: number;
   height?: number;
@@ -47,6 +52,8 @@ export interface SceneQuoteResult {
   mimeType: string;
   width: number;
   height: number;
+  /** Where the hook went: written on the board, or the caption fallback. */
+  textPlacement: "board" | "caption";
 }
 
 // ============================================================
@@ -57,10 +64,12 @@ export function getScenePrompt(industry?: string, topic?: string): string {
   const topicHint = topic ? ` The scene should subtly relate to: ${topic.slice(0, 80)}.` : "";
 
   if (industry?.toLowerCase().includes("healthcare") || industry?.toLowerCase().includes("medical") || industry?.toLowerCase().includes("pharma")) {
+    // Each asks for one blank, evenly lit whiteboard with all four corners in
+    // view, so the hook can be written on it (see board-text.ts).
     const scenes = [
-      `A large whiteboard in a modern hospital corridor, partially erased with faint marker traces. The whiteboard is mostly blank in the centre, ready for text. Blurred hospital background with warm fluorescent lighting. Realistic photography.${topicHint}`,
-      `A frosted glass partition in a modern medical office with a clean area in the centre. Soft natural light from windows. Stethoscope and medical charts visible but out of focus in the background. Editorial photography.${topicHint}`,
-      `A clean conference room screen in a hospital boardroom. The screen displays a plain dark background, ready for text. Modern medical facility, warm lighting, blurred chairs and table.${topicHint}`,
+      `A large, completely blank white dry-erase whiteboard on the wall of a busy modern hospital corridor, seen from slightly to one side. The whiteboard is the main subject, in the centre of the frame, covering about half of the image, with a thin aluminium frame and all four corners in view. Its white surface is empty and evenly lit. To one side the corridor recedes, softly out of focus, with a hospital bed, a nurse in scrubs walking away and warm fluorescent ceiling lights. Realistic editorial photography, shallow depth of field.${topicHint}`,
+      `A large, completely blank white dry-erase whiteboard on the wall behind a hospital nurses' station, seen from the front. The whiteboard is the main subject, in the centre of the frame, covering about half of the image, with a thin aluminium frame and all four corners in view. Its white surface is empty and evenly lit. Computer screens, folders and staff in scrubs are softly out of focus in the foreground and to the sides. Realistic editorial photography, shallow depth of field.${topicHint}`,
+      `A large, completely blank white dry-erase whiteboard on the wall of a modern hospital meeting room, seen from slightly to one side. The whiteboard is the main subject, in the centre of the frame, covering about half of the image, with a thin aluminium frame and all four corners in view. Its white surface is empty and evenly lit. A table with coffee cups and medical folders is softly out of focus in the foreground. Warm natural light. Realistic editorial photography, shallow depth of field.${topicHint}`,
     ];
     return scenes[Math.floor(Math.random() * scenes.length)];
   }
@@ -111,94 +120,62 @@ function getFont(): ArrayBuffer {
 export async function generateSceneQuote(config: SceneQuoteConfig): Promise<SceneQuoteResult> {
   const width = config.width || 1080;
   const height = config.height || 1080;
-  const fontData = getFont();
 
-  // Resize background to target dimensions
   const background = await sharp(config.backgroundImage)
     .resize(width, height, { fit: "cover" })
     .png()
     .toBuffer();
 
-  // Calculate text size based on word count
-  const words = config.text.split(/\s+/);
-  let fontSize: number;
-  if (words.length <= 4) {
-    fontSize = Math.round(width * 0.07);
-  } else if (words.length <= 8) {
-    fontSize = Math.round(width * 0.055);
-  } else {
-    fontSize = Math.round(width * 0.045);
+  if (config.board) {
+    try {
+      const buffer = await writeOnBoard(background, config.board, config.text);
+      return { buffer, mimeType: "image/png", width, height, textPlacement: "board" };
+    } catch (err) {
+      console.warn("[scene-quote] Writing on the board failed, using the caption:", err);
+    }
   }
+  const buffer = await captionScene(background, config.text, config.accentColor || "#7C3AED", width, height);
+  return { buffer, mimeType: "image/png", width, height, textPlacement: "caption" };
+}
 
-  // Create text overlay with semi-transparent dark background
-  const textOverlay = React.createElement(
+/**
+ * The fallback when no board was found: the scene keeps its top three
+ * quarters and the hook sits in a clean white caption panel under it, with a
+ * thin brand-colour rule. Nothing is laid over the photo itself.
+ */
+async function captionScene(background: Buffer, text: string, accent: string, width: number, height: number): Promise<Buffer> {
+  const panelH = Math.round(height * 0.27);
+  const words = text.split(/\s+/).length;
+  const fontSize = Math.round(width * (words <= 6 ? 0.06 : words <= 9 ? 0.052 : 0.046));
+  const panel = React.createElement(
     "div",
     {
       style: {
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        width,
-        height,
-        position: "relative",
+        display: "flex", flexDirection: "column", width, height: panelH,
+        backgroundColor: "#FFFFFF", borderTop: `${Math.max(4, Math.round(height * 0.006))}px solid ${accent}`,
+        alignItems: "center", justifyContent: "center", padding: `0 ${Math.round(width * 0.07)}px`,
       },
     },
-    // Semi-transparent dark overlay for text readability
-    React.createElement("div", {
-      style: {
-        position: "absolute",
-        top: Math.round(height * 0.25),
-        left: Math.round(width * 0.1),
-        right: Math.round(width * 0.1),
-        bottom: Math.round(height * 0.25),
-        backgroundColor: "rgba(0,0,0,0.55)",
-        borderRadius: 16,
-      },
-    }),
-    // Text
     React.createElement(
       "div",
       {
         style: {
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          textAlign: "center",
-          color: "white",
-          fontSize,
-          fontFamily: "Poppins",
-          fontWeight: 800,
-          lineHeight: 1.25,
-          padding: Math.round(width * 0.12),
-          zIndex: 1,
+          display: "flex", textAlign: "center", justifyContent: "center", color: "#111827",
+          fontFamily: "Poppins", fontWeight: 800, fontSize, lineHeight: 1.2,
         },
       },
-      config.text
-    )
+      text,
+    ),
   );
-
-  const textSvg = await satori(textOverlay, {
+  const svg = await satori(panel, {
     width,
-    height,
-    fonts: [
-      { name: "Poppins", data: fontData, weight: 800, style: "normal" as const },
-    ],
+    height: panelH,
+    fonts: [{ name: "Poppins", data: getFont(), weight: 800, style: "normal" as const }],
   });
-
-  const textBuffer = await sharp(Buffer.from(textSvg)).png().toBuffer();
-
-  // Composite text over background
-  const result = await sharp(background)
-    .composite([{ input: textBuffer, blend: "over" }])
+  const panelPng = await sharp(Buffer.from(svg)).png().toBuffer();
+  const scene = await sharp(background).resize(width, height - panelH, { fit: "cover", position: "centre" }).png().toBuffer();
+  return sharp({ create: { width, height, channels: 3, background: "#FFFFFF" } })
+    .composite([{ input: scene, left: 0, top: 0 }, { input: panelPng, left: 0, top: height - panelH }])
     .png()
     .toBuffer();
-
-  return {
-    buffer: result,
-    mimeType: "image/png",
-    width,
-    height,
-  };
 }
