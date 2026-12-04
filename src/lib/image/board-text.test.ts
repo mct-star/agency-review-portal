@@ -147,3 +147,19 @@ describe("someone standing in front of the board", () => {
     expect(figureChanged).toBe(0);
   });
 });
+
+describe("fillHoles", () => {
+  it("fills glare inside the board but keeps out what reaches the frame edge", async () => {
+    const { fillHoles } = await import("./board-text");
+    const w = 20, h = 20, r = new Uint8Array(w * h);
+    for (let y = 4; y < 16; y++) for (let x = 4; x < 16; x++) r[y * w + x] = 1;
+    r[8 * w + 8] = 0; r[8 * w + 9] = 0; // glare spot inside the board
+    for (let y = 10; y < 16; y++) r[y * w + 14] = 0; // a figure entering from below
+    for (let y = 16; y < 20; y++) r[y * w + 14] = 0;
+    const f = fillHoles(r, w, h);
+    expect(f[8 * w + 8]).toBe(1);
+    expect(f[8 * w + 9]).toBe(1);
+    expect(f[12 * w + 14]).toBe(0);
+    expect(f[2 * w + 2]).toBe(0);
+  });
+});

@@ -77,7 +77,7 @@ export function findBoardInPixels(rgb: Uint8Array | Buffer, width: number, heigh
       for (let i = 0; i < n; i++) if (region[i]) { area++; visited[i] = 1; }
       if (area <= bestArea) continue;
       const quad = quadOf(region, width, height, area / n);
-      if (quad) { best = { ...quad, visible: { width, height, data: region } }; bestArea = area; }
+      if (quad) { best = { ...quad, visible: { width, height, data: fillHoles(region, width, height) } }; bestArea = area; }
     }
   }
   return best;
@@ -108,6 +108,31 @@ function quadOf(region: Uint8Array, width: number, height: number, fraction: num
     bl: { x: bl.x / width, y: (bl.y + 1) / height },
   };
   return isCleanQuad(quad, fraction) ? quad : null;
+}
+
+/**
+ * The region with its enclosed holes filled. Glare, a smudge or a lighting
+ * step inside the board leaves holes the ink must still cover; anything that
+ * really stands in front of the board (a person, a monitor) reaches the edge
+ * of the frame, so it is connected to the outside and stays out.
+ */
+export function fillHoles(region: Uint8Array, width: number, height: number): Uint8Array {
+  const outside = new Uint8Array(width * height);
+  const stack: number[] = [];
+  const push = (i: number) => { if (!region[i] && !outside[i]) { outside[i] = 1; stack.push(i); } };
+  for (let x = 0; x < width; x++) { push(x); push((height - 1) * width + x); }
+  for (let y = 0; y < height; y++) { push(y * width); push(y * width + width - 1); }
+  while (stack.length) {
+    const i = stack.pop()!;
+    const x = i % width, y = (i / width) | 0;
+    if (x > 0) push(i - 1);
+    if (x < width - 1) push(i + 1);
+    if (y > 0) push(i - width);
+    if (y < height - 1) push(i + width);
+  }
+  const filled = new Uint8Array(width * height);
+  for (let i = 0; i < filled.length; i++) filled[i] = outside[i] ? 0 : 1;
+  return filled;
 }
 
 /** Region growing that stops at edges (the board's frame) and at colour drift. */
