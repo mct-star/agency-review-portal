@@ -116,7 +116,10 @@ export async function POST(request: Request) {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
-      const send = (line: unknown) => controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`));
+      // A closed tab cancels the stream; generation still finishes, it just has no one to tell.
+      const send = (line: unknown) => {
+        try { controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`)); } catch { /* client gone */ }
+      };
       try {
         const res = await handle(body, (stage) => send({ type: "stage", stage }));
         send({ type: "done", status: res.status, body: await res.json() });
@@ -124,7 +127,7 @@ export async function POST(request: Request) {
         console.error("[quick] Streamed generation failed:", err);
         send({ type: "done", status: 500, body: { error: "Generation failed" } });
       }
-      controller.close();
+      try { controller.close(); } catch { /* already cancelled */ }
     },
   });
   return new Response(stream, {
