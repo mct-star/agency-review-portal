@@ -40,18 +40,12 @@ export interface ParagraphRange {
  */
 const PLACEHOLDER = /(?<!\[)\[([A-Z][A-Z'\u2019 .-]{0,29}):\s*([^[\]\n]+?)\s*\](?![\](\[])/g;
 /**
- * Writers' media and layout notes ("[INFOGRAPHIC: ...]", "[IMAGE PROMPT: ...]"):
- * the blog reader shows them as notes, they are not questions. Matched on
- * the first word of the name.
+ * The writer's image notes ("[IMAGE: ...]", "[INFOGRAPHIC: ...]",
+ * "[DIAGRAM: ...]"): the blog reader shows them as notes and the website
+ * publisher leaves them out (blog-reading.ts, website-blog.ts), so they are
+ * not questions. Every other bracketed note would print as it stands.
  */
-const MEDIA_NOTE = /^(IMAGE|IMAGES|INFOGRAPHIC|DIAGRAM|PHOTO|PHOTOGRAPH|PICTURE|CHART|GRAPH|GRAPHIC|FIGURE|ILLUSTRATION|ICON|LOGO|SCREENSHOT|VIDEO|GIF|TABLE|CAROUSEL|SLIDE|CARD|CAPTION|ALT|HERO|COVER|CTA|LINK|SOURCE|SOURCES|REF|REFERENCE|CITATION|FOOTNOTE)\b/;
-/**
- * A citation, not a note to a person: the text opens with a year or carries
- * a web address, and neither asks anything nor asks for anything.
- */
-const CITATION_SHAPE = /^(19|20)\d\d\b|https?:\/\/|www\./i;
-const ASKS = /\?|^(please|add|insert|confirm|check|tell|give|share|describe|explain|name|say|write|record|supply|provide|fill|update|verify|replace|find|what|which|who|when|where|why|how)\b/i;
-const isCitation = (text: string) => CITATION_SHAPE.test(text) && !ASKS.test(text);
+const MEDIA_NOTE = /^(IMAGE|INFOGRAPHIC|DIAGRAM)\b/;
 const MARKER_OPEN = "[[Your words, to be blended: ";
 const MARKER_CLOSE = "]]";
 const MARKER = /\[\[Your words, to be blended: ([\s\S]*?)\]\]/g;
@@ -69,7 +63,7 @@ export function findOpenQuestions(body: string | null | undefined): OpenQuestion
     const question = m[2].trim();
     // Fail safe: anything else addressed to a name is open, however it is worded,
     // because a missed note would be approved and published as it stands.
-    if (MEDIA_NOTE.test(asker) || isCitation(question)) continue;
+    if (MEDIA_NOTE.test(asker)) continue;
     const base = `${asker}:${question}`;
     const n = seen.get(base) ?? 0;
     seen.set(base, n + 1);

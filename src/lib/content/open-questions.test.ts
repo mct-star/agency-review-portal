@@ -50,14 +50,13 @@ describe("findOpenQuestions", () => {
       "[IMAGE: heroImage]",
       "[[IMAGE: 1]]",
       "[[image: 1]]",
-      "[PHOTO: clinic waiting room]",
-      "[CHART: referrals by month?]",
+      "IMAGE PLACEMENT: hero",
     ].join("\n\n");
     expect(findOpenQuestions(body)).toEqual([]);
   });
 
-  it("ignores citations and reference-style links, which are not questions", () => {
-    const body = "As [NHS: 2024 data] shows, and [NICE: guide][1] says.\n\n[1]: https://nice.org.uk";
+  it("ignores reference-style links", () => {
+    const body = "As [NICE: guide][1] says.\n\n[1]: https://nice.org.uk";
     expect(findOpenQuestions(body)).toEqual([]);
   });
 
@@ -82,13 +81,24 @@ describe("findOpenQuestions", () => {
       "[MICHAEL: check https://nice.org.uk/x is still live]",
       "[MICHAEL: confirm the www.nhs.uk link]",
       "[MICHAEL: why?]:",
+      "[MICHAEL: Can you send the 2019 deck at https://x]",
+      "[MICHAEL: Is https://x right]",
+      "[MICHAEL: the https://x link is broken, swap it]",
+      "[MICHAEL: Your story https://x]",
+      "[MICHAEL: 2019, please confirm]",
+      "[MICHAEL: 2019 figure needs updating]",
+      "[NHS: 2024 data]",
     ];
     for (const n of notes) expect(findOpenQuestions(`Text ${n} more.`), n).toHaveLength(1);
   });
 
-  it("leaves image prompts and citations with a link alone", () => {
-    const body = "[IMAGE PROMPT: what the hero shows?] [SOURCE: https://nice.org.uk/ng1] [ONS: 2023 census]";
-    expect(findOpenQuestions(body)).toEqual([]);
+  it("leaves image prompts alone", () => {
+    expect(findOpenQuestions("[IMAGE PROMPT: what the hero shows?]")).toEqual([]);
+  });
+
+  it("counts any other bracketed note, because the publisher would print it", () => {
+    const body = "[PHOTO: clinic waiting room] [CHART: referrals by month] [SOURCE: https://nice.org.uk/ng1]";
+    expect(findOpenQuestions(body)).toHaveLength(3);
   });
 
   it("gives repeated identical placeholders distinct keys", () => {
