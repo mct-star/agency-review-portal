@@ -77,8 +77,13 @@ export function findBoardInPixels(rgb: Uint8Array | Buffer, width: number, heigh
       for (let i = 0; i < n; i++) if (region[i]) { area++; visited[i] = 1; }
       if (area <= bestArea) continue;
       const found = quadOf(region, width, height, area / n);
-      const quad = found && trimAtFrameLines(lum, width, height, found);
-      if (quad) { best = { ...quad, visible: { width, height, data: visibleBoard(region, lum, sat, width, height) } }; bestArea = area; }
+      const quad = found && trimAtFrameLines(lum, width, height, found, region, { x: (seed % width + 0.5) / width, y: (Math.floor(seed / width) + 0.5) / height });
+      if (!quad) continue;
+      // Compare boards by what is left after trimming, not by the raw region.
+      const kept = regionInside(region, width, height, quad);
+      if (kept <= bestArea) continue;
+      best = { ...quad, visible: { width, height, data: visibleBoard(region, lum, sat, width, height) } };
+      bestArea = kept;
     }
   }
   return best;
@@ -148,7 +153,21 @@ export function visibleBoard(region: Uint8Array, lum: Float32Array, sat: Float32
   let sum = 0, count = 0;
   for (let i = 0; i < region.length; i++) if (region[i]) { sum += lum[i]; count++; }
   const floor = (count ? sum / count : 255) - 70;
-  for (let i = 0; i < visible.length; i++) if (!visible[i] && lum[i] >= floor && sat[i] <= 45) visible[i] = 1;
+  // Grow out from the board through smooth, board-like pixels only: an
+  // outline (a white coat's edge, a monitor's frame) stops it, so a pale
+  // person in front is not reached.
+  const stack: number[] = [];
+  for (let i = 0; i < visible.length; i++) if (visible[i]) stack.push(i);
+  while (stack.length) {
+    const i = stack.pop()!;
+    const x = i % width, y = (i / width) | 0;
+    for (const j of [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, y > 0 ? i - width : -1, y < height - 1 ? i + width : -1]) {
+      if (j < 0 || visible[j]) continue;
+      if (lum[j] < floor || sat[j] > 45 || Math.abs(lum[j] - lum[i]) > 6) continue;
+      visible[j] = 1;
+      stack.push(j);
+    }
+  }
   return visible;
 }
 
@@ -156,10 +175,13 @@ export function visibleBoard(region: Uint8Array, lum: Float32Array, sat: Float32
  * A blank board has no straight line across it. When the region leaked over
  * a pale frame into the wall or a tray beyond (live run, 4 Dec 2026: the last
  * line of the hook was written below the board), the frame shows as a line
- * running across the quad. The quad is cut back to the largest band between
- * such lines; null when what is left is not a clean board.
+ * running across the quad as a dark line or a step. The quad is cut back to the band
+ * between such lines that holds the seed (the board is asked for in the
+ * middle of the frame); null when what is left is not a clean board. A frame
+ * fainter than about 6 levels, or a leak thinner than about 6% of the quad
+ * at its edge, is not caught; the 5% inset in writeOnBoard covers the latter.
  */
-export function trimAtFrameLines(lum: Float32Array, width: number, height: number, quad: BoardQuad): BoardQuad | null {
+export function trimAtFrameLines(lum: Float32Array, width: number, height: number, quad: BoardQuad, region: Uint8Array, seed: Point): BoardQuad | null {
   const R = 96;
   const toPx = (p: Point) => ({ x: p.x * width, y: p.y * height });
   const h = homography(UNIT, [quad.tl, quad.tr, quad.br, quad.bl].map(toPx));
@@ -174,22 +196,42 @@ export function trimAtFrameLines(lum: Float32Array, width: number, height: numbe
     const p = applyHomography(h, { x: (u + 0.5) / R, y: (v + 0.5) / R });
     flat[v * R + u] = at(p.x, p.y);
   }
-  // A row (or column) is a line when a sharp ridge or valley crosses most of it.
-  const lineAt = (along: (k: number, t: number) => number) => {
-    const line = new Uint8Array(R);
-    for (let k = 6; k < R - 6; k++) {
-      let hits = 0;
+  // Where the seed sits on the flat board: the band that holds it is the board.
+  const s = applyHomography(homography([quad.tl, quad.tr, quad.br, quad.bl].map(toPx), UNIT), toPx(seed));
+  // A row (or column) is a frame line when a dark valley runs across most of
+  // it, on average as well as pixel by pixel. Glare is a bright ridge, and
+  // noise averages out, so neither cuts the board.
+  const lineAt = (along: (k: number, t: number) => number, at: number) => {
+    // A frame is a dark line (darker than both sides; the shoulders of a
+    // bright streak do not count) or a lasting step in brightness, measured
+    // over six rows each side so a thin streak of glare is averaged away; only
+    // where both sides lie inside the quad, so its own border never counts.
+    const valley = (c: number, t: number) => Math.min(along(c - 2, t), along(c + 2, t)) - along(c, t);
+    const step = (c: number, t: number) => {
+      let d = 0;
+      for (let o = 3; o <= 8; o++) d += along(c + o, t) - along(c - o, t);
+      return d / 6;
+    };
+    const isLine = new Uint8Array(R);
+    for (let c = 4; c < R - 4; c++) {
+      let hits = 0, sum = 0, up = 0, down = 0;
       for (let t = 0; t < R; t++) {
-        let peak = 0;
-        for (let d = -1; d <= 1; d++) {
-          const c = k + d;
-          peak = Math.max(peak, Math.abs(along(c - 2, t) + along(c + 2, t) - 2 * along(c, t)));
-        }
-        if (peak > 8) hits++;
+        const v = valley(c, t); sum += v; if (v > 4) hits++;
+        if (c < 9 || c > R - 10) continue;
+        const d = step(c, t); if (d > 12) up++; else if (d < -12) down++;
       }
-      if (hits >= 0.6 * R) line[k] = 1;
+      if ((hits >= 0.6 * R && sum / R > 3) || up >= 0.6 * R || down >= 0.6 * R) isLine[c] = 1;
     }
-    // The largest run of rows free of lines.
+    const line = new Uint8Array(R);
+    for (let k = 6; k < R - 6; k++) line[k] = isLine[k - 1] | isLine[k] | isLine[k + 1];
+    // The run of line-free rows holding the seed (the largest, if the seed is on a line).
+    const k0 = Math.min(R - 1, Math.max(0, Math.floor(at * R)));
+    if (!line[k0]) {
+      let a = k0, b = k0;
+      while (a > 0 && !line[a - 1]) a--;
+      while (b < R && !line[b]) b++;
+      return [a / R, b / R];
+    }
     let bestA = 0, bestB = R, bestLen = -1;
     for (let a = 0; a < R;) {
       if (line[a]) { a++; continue; }
@@ -200,12 +242,29 @@ export function trimAtFrameLines(lum: Float32Array, width: number, height: numbe
     }
     return [bestA / R, bestB / R];
   };
-  const [v0, v1] = lineAt((k, t) => flat[Math.min(R - 1, Math.max(0, k)) * R + t]);
-  const [u0, u1] = lineAt((k, t) => flat[t * R + Math.min(R - 1, Math.max(0, k))]);
+  const [v0, v1] = lineAt((k, t) => flat[Math.min(R - 1, Math.max(0, k)) * R + t], s.y);
+  const [u0, u1] = lineAt((k, t) => flat[t * R + Math.min(R - 1, Math.max(0, k))], s.x);
   if (v0 === 0 && v1 === 1 && u0 === 0 && u1 === 1) return quad;
   const back = (x: number, y: number) => { const p = applyHomography(h, { x, y }); return { x: p.x / width, y: p.y / height }; };
   const trimmed: BoardQuad = { tl: back(u0, v0), tr: back(u1, v0), br: back(u1, v1), bl: back(u0, v1) };
-  return isCleanQuad(trimmed, polygonArea(trimmed)) ? trimmed : null;
+  return isCleanQuad(trimmed, regionInside(region, width, height, trimmed) / (width * height)) ? trimmed : null;
+}
+
+/** How many region pixels fall inside a (convex) quad. */
+function regionInside(region: Uint8Array, width: number, height: number, q: BoardQuad): number {
+  const p = [q.tl, q.tr, q.br, q.bl].map((c) => ({ x: c.x * width, y: c.y * height }));
+  let count = 0;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (!region[y * width + x]) continue;
+    const px = x + 0.5, py = y + 0.5;
+    let inside = true;
+    for (let i = 0; i < 4 && inside; i++) {
+      const a = p[i], b = p[(i + 1) % 4];
+      if ((b.x - a.x) * (py - a.y) - (b.y - a.y) * (px - a.x) < 0) inside = false;
+    }
+    if (inside) count++;
+  }
+  return count;
 }
 
 const UNIT: Point[] = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
