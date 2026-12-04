@@ -20,7 +20,15 @@ import { join } from "path";
 
 export interface Point { x: number; y: number }
 /** Board corners as fractions (0 to 1) of the image width and height. */
-export interface BoardQuad { tl: Point; tr: Point; br: Point; bl: Point }
+export interface BoardQuad {
+  tl: Point; tr: Point; br: Point; bl: Point;
+  /**
+   * The board's own pixels as found (a grid, 1 = board), so ink is
+   * only drawn where the board is visible: a person or object standing in
+   * front of it hides the writing, as it would in life.
+   */
+  visible?: { width: number; height: number; data: Uint8Array };
+}
 
 // ============================================================
 // Finding the board
@@ -69,7 +77,7 @@ export function findBoardInPixels(rgb: Uint8Array | Buffer, width: number, heigh
       for (let i = 0; i < n; i++) if (region[i]) { area++; visited[i] = 1; }
       if (area <= bestArea) continue;
       const quad = quadOf(region, width, height, area / n);
-      if (quad) { best = quad; bestArea = area; }
+      if (quad) { best = { ...quad, visible: { width, height, data: region } }; bestArea = area; }
     }
   }
   return best;
@@ -211,6 +219,9 @@ function getMarkerFont(): ArrayBuffer {
   return markerFont;
 }
 
+/** Intermediate images are never stored, so they skip compression (most of the time was spent compressing them). */
+const FAST_PNG = { compressionLevel: 0 } as const;
+
 /** Dark blue marker ink. */
 const INK = { r: 22, g: 40, b: 110 };
 
@@ -221,11 +232,13 @@ async function renderHandwriting(text: string, width: number, height: number): P
   const boxH = Math.round(height * 0.74);
   // First guess from the area the text has to fill, then shrink until it fits.
   let fontSize = Math.min(Math.sqrt((boxW * boxH * 0.6) / Math.max(text.length, 1)) / 0.55, boxH / 2);
+  // Taller than the box, so text that overflows shows as too tall and is shrunk.
+  const canvasH = Math.round(height * 1.3);
   for (let attempt = 0; attempt < 8; attempt++) {
     const svg = await satori(
       React.createElement(
         "div",
-        { style: { display: "flex", width, height: height * 2, alignItems: "flex-start", justifyContent: "center" } },
+        { style: { display: "flex", width, height: canvasH, alignItems: "flex-start", justifyContent: "center" } },
         React.createElement(
           "div",
           {
@@ -237,9 +250,9 @@ async function renderHandwriting(text: string, width: number, height: number): P
           text,
         ),
       ),
-      { width, height: height * 2, fonts: [{ name: "Marker", data: font, weight: 400, style: "normal" as const }] },
+      { width, height: canvasH, fonts: [{ name: "Marker", data: font, weight: 400, style: "normal" as const }] },
     );
-    const png = await sharp(Buffer.from(svg)).png().toBuffer();
+    const png = await sharp(Buffer.from(svg)).png(FAST_PNG).toBuffer();
     const trimmed = await sharp(png).trim({ threshold: 1 }).toBuffer({ resolveWithObject: true }).catch(() => null);
     // Nothing drawn (an empty hook, or no glyphs in the font): let the caller use the caption.
     if (!trimmed) throw new Error("The hook rendered as nothing in the marker font.");
@@ -251,13 +264,13 @@ async function renderHandwriting(text: string, width: number, height: number): P
       const top = Math.max(0, Math.round((height - th) / 2 - height * 0.03));
       const placed = await sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
         .composite([{ input: trimmed.data, left, top }])
-        .png()
+        .png(FAST_PNG)
         .toBuffer();
       // A slight slope, as a hand writes; sharp applies composite last, so this is a second pass.
       return sharp(placed)
         .rotate(-1.2, { background: { r: 0, g: 0, b: 0, alpha: 0 } })
         .resize(width, height, { fit: "cover" })
-        .png()
+        .png(FAST_PNG)
         .toBuffer();
     }
     // Text height falls faster than the font size (fewer lines), so the plain ratio converges in one or two steps.
@@ -316,6 +329,19 @@ export async function writeOnBoard(background: Buffer, quad: BoardQuad, text: st
       ink[o + 3] = Math.round(a * (0.8 + 0.12 * noise()));
     }
   }
-  const inkLayer = await sharp(ink, { raw: { width: W, height: H, channels: 4 } }).blur(0.6).png().toBuffer();
+  const blurred = await sharp(ink, { raw: { width: W, height: H, channels: 4 } }).blur(0.6).raw().toBuffer();
+  if (quad.visible) {
+    // Hide the ink wherever the board is covered. The grid is scaled up and
+    // softened so the edge of whoever stands in front stays natural.
+    const { width: gw, height: gh, data } = quad.visible;
+    const visible = await sharp(Buffer.from(data.map((v) => (v ? 255 : 0))), { raw: { width: gw, height: gh, channels: 1 } })
+      .resize(W, H, { fit: "fill", kernel: "cubic" })
+      .blur(1.5)
+      .extractChannel(0)
+      .raw()
+      .toBuffer();
+    for (let i = 0; i < W * H; i++) blurred[i * 4 + 3] = Math.round((blurred[i * 4 + 3] * visible[i]) / 255);
+  }
+  const inkLayer = await sharp(blurred, { raw: { width: W, height: H, channels: 4 } }).png(FAST_PNG).toBuffer();
   return sharp(background).composite([{ input: inkLayer, blend: "multiply" }]).png().toBuffer();
 }

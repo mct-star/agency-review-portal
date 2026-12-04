@@ -117,3 +117,33 @@ describe("empty hooks", () => {
     await expect(generateSceneQuote({ text: "  ", backgroundImage: bg, board: null })).rejects.toThrow();
   });
 });
+
+describe("someone standing in front of the board", () => {
+  it("keeps the ink off them and on the visible board", async () => {
+    // A white board over the middle, with a dark figure covering its right third.
+    const size = 256, px = new Uint8Array(size * size * 3).fill(110);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const o = (y * size + x) * 3;
+      if (x >= 40 && x < 216 && y >= 50 && y < 200) px.fill(x >= 160 && y >= 90 ? 30 : 235, o, o + 3);
+    }
+    const image = await sharp(Buffer.from(px), { raw: { width: size, height: size, channels: 3 } }).resize(540, 540).png().toBuffer();
+    const { data } = await sharp(image).resize(size, size, { fit: "fill" }).blur(1).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const board = findBoardInPixels(data, size, size);
+    expect(board?.visible).toBeDefined();
+    // Write across the whole board, as if the corners had been found, so the figure sits under the text.
+    const quad: BoardQuad = { tl: { x: 40 / size, y: 50 / size }, tr: { x: 216 / size, y: 50 / size }, br: { x: 216 / size, y: 200 / size }, bl: { x: 40 / size, y: 200 / size }, visible: board!.visible };
+    const out = await writeOnBoard(image, quad, "Ten hospital accounts can hide a medtech launch problem.");
+    const before = await sharp(image).removeAlpha().raw().toBuffer();
+    const after = await sharp(out).removeAlpha().raw().toBuffer();
+    // Inside the figure nothing changes; on the open board, ink appears.
+    let figureChanged = 0, boardInked = 0;
+    for (let y = 0; y < 540; y++) for (let x = 0; x < 540; x++) {
+      const gx = (x / 540) * size, gy = (y / 540) * size, o = (y * 540 + x) * 3;
+      const diff = Math.abs(after[o] - before[o]);
+      if (gx > 168 && gx < 210 && gy > 100 && gy < 195 && diff > 12) figureChanged++;
+      if (gx > 50 && gx < 150 && gy > 60 && gy < 190 && after[o] < 120) boardInked++;
+    }
+    expect(boardInked).toBeGreaterThan(500);
+    expect(figureChanged).toBe(0);
+  });
+});
