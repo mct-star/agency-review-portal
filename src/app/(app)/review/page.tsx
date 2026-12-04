@@ -218,7 +218,7 @@ export default async function WeeksPage({ searchParams }: { searchParams: Promis
       )}
 
       {visibleWeeks.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-gray-300 p-12 text-center">
+        <div className="workspace-panel workspace-panel-dashed p-6 text-center sm:p-10">
           <p className="text-base font-medium text-gray-900">{filter || search ? "No weeks match your filters." : "Your next week starts here."}</p>
           <p className="mt-2 text-sm text-gray-500">{filter || search ? "Clear the filters or try another search." : "Create a week of content and bring it here for review."}</p>
           {!filter && !search && <Link href="/generate" className="workspace-button workspace-button-secondary mt-5">Plan a week</Link>}
@@ -237,7 +237,7 @@ export default async function WeeksPage({ searchParams }: { searchParams: Promis
             </div>
 
             {upcomingWeeks.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-gray-300 p-8 text-center">
+              <div className="workspace-panel workspace-panel-dashed p-6 text-center sm:p-10">
                 <p className="text-sm text-gray-500">No upcoming weeks planned.</p>
                 <Link
                   href="/generate"

@@ -262,7 +262,7 @@ export default async function AnalyticsPage() {
       {/* Performance Table */}
       <div className="workspace-panel overflow-hidden">
         <div className="border-b border-gray-200 px-6 py-4">
-          <h2 className="workspace-section-title">
+          <h2 id="recent-performance" className="workspace-section-title">
             Recent Post Performance
           </h2>
         </div>
@@ -273,18 +273,18 @@ export default async function AnalyticsPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto focus-visible:outline-offset-[-3px]!" role="region" aria-labelledby="recent-performance" tabIndex={0}>
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-gray-200 bg-gray-50">
-                  <th className="px-6 py-3 font-medium text-gray-500">Post</th>
-                  <th className="px-4 py-3 font-medium text-gray-500 text-right">Likes</th>
-                  <th className="px-4 py-3 font-medium text-gray-500 text-right">Comments</th>
-                  <th className="px-4 py-3 font-medium text-gray-500 text-right">Shares</th>
-                  <th className="px-4 py-3 font-medium text-gray-500 text-right">Engagement</th>
-                  <th className="px-4 py-3 font-medium text-gray-500">Day</th>
-                  <th className="px-4 py-3 font-medium text-gray-500">Published</th>
-                  <th className="py-3 pl-4 pr-6 font-medium text-gray-500 text-right">Polls</th>
+                  <th scope="col" className="px-6 py-3 font-medium text-gray-500">Post</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Likes</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Comments</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Shares</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Engagement</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-gray-500">Day</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-gray-500">Published</th>
+                  <th scope="col" className="py-3 pl-4 pr-6 font-medium text-gray-500 text-right">Polls</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -312,7 +312,7 @@ export default async function AnalyticsPage() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                          className={`inline-flex min-w-8 justify-center rounded-full px-2.5 py-1 text-sm font-medium tabular-nums ${
                             totalInteractions >= 20
                               ? "bg-emerald-100 text-emerald-700"
                               : totalInteractions >= 5
@@ -361,11 +361,11 @@ function SummaryCard({
   muted?: boolean;
 }) {
   return (
-    <div className="workspace-panel min-w-0 p-4 sm:p-5">
-      <p className="workspace-eyebrow">
+    <div className="workspace-panel flex min-w-0 flex-col p-4 sm:p-5">
+      <p className="workspace-eyebrow min-h-[3em] xl:min-h-0">
         {label}
       </p>
-      <p className={muted ? "mt-2 text-2xl font-medium text-gray-500 [overflow-wrap:anywhere] sm:text-3xl" : "mt-2 text-2xl font-medium tabular-nums [overflow-wrap:anywhere] sm:text-3xl"}>{value}</p>
+      <p className={muted ? "mt-2 text-2xl font-normal text-gray-700 [overflow-wrap:anywhere] sm:text-3xl" : "mt-2 text-2xl font-medium tabular-nums [overflow-wrap:anywhere] sm:text-3xl"}>{value}</p>
       {sublabel && (
         <p className="mt-1 text-xs text-gray-600">{sublabel}</p>
       )}

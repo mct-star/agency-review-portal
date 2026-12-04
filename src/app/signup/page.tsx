@@ -81,7 +81,7 @@ export default function SignupPage() {
               Didn&apos;t receive it? Check your spam folder or{" "}
               <button
                 onClick={() => { setSent(false); setError(null); }}
-                className="inline-flex min-h-11 items-center text-[#6f47bd] underline hover:text-[#593598]"
+                className="inline-flex min-h-11 items-center text-[#6f47bd] underline hover:text-[#593598] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]"
               >
                 try again
               </button>
@@ -98,7 +98,7 @@ export default function SignupPage() {
                   options: { redirectTo: `${window.location.origin}/auth/callback` },
                 });
               }}
-              className="flex w-full items-center justify-center gap-3 min-h-11 rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-4 py-3 text-base font-semibold text-[#424846] shadow-sm hover:bg-[#f5f4ef] transition-colors"
+              className="flex w-full items-center justify-center gap-3 min-h-11 rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-4 py-3 text-base font-semibold text-[#424846] shadow-sm hover:bg-[#f5f4ef] transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]"
             >
               <svg className="h-5 w-5" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
@@ -126,7 +126,7 @@ export default function SignupPage() {
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Jane Smith"
                   required
-                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-[#6f47bd] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]"
                 />
               </div>
 
@@ -141,7 +141,7 @@ export default function SignupPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="jane@company.com"
                   required
-                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-[#6f47bd] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]"
                 />
               </div>
 
@@ -157,7 +157,7 @@ export default function SignupPage() {
                   placeholder="At least 6 characters"
                   required
                   minLength={6}
-                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-[#6f47bd] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]"
                 />
               </div>
 
@@ -172,7 +172,7 @@ export default function SignupPage() {
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="Acme Healthcare"
                   required
-                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-[#6f47bd] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]"
                 />
               </div>
 
@@ -184,7 +184,7 @@ export default function SignupPage() {
                   id="industry"
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
-                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2.5 text-base shadow-sm focus:border-[#6f47bd] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]"
                 >
                   <option value="">Select your industry</option>
                   <option value="Healthcare">Healthcare</option>
@@ -216,7 +216,7 @@ export default function SignupPage() {
 
             <p className="text-center text-sm text-[#626363]">
               Already have an account?{" "}
-              <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-[#6f47bd] hover:text-[#593598]">
+              <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-[#6f47bd] hover:text-[#593598] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]">
                 Sign in
               </Link>
             </p>

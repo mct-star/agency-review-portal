@@ -121,7 +121,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           initialDate={params.date}
         />
       ) : (
-        <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center">
+        <div className="workspace-panel workspace-panel-dashed p-6 text-center sm:p-10">
           <p className="text-sm text-gray-500">No companies configured yet.</p>
         </div>
       )}

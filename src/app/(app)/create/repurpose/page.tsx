@@ -36,7 +36,7 @@ export default async function RepurposePage() {
     return (
       <div className="space-y-4">
         <h1 className="workspace-title">Repurpose Content</h1>
-        <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center">
+        <div className="workspace-panel workspace-panel-dashed p-6 text-center sm:p-10">
           <p className="text-sm text-gray-500">
             No company set up yet. Complete your company setup first.
           </p>

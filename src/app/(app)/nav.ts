@@ -96,7 +96,7 @@ export function adminSections(user: User, opts: NavOptions = {}): NavSection[] {
       phase: 1,
       items: [
         { href: "/strategy", label: "Strategy Interview", icon: "compass" },
-        { href: "/strategy/competitor", label: "Competitor Analysis", icon: "compass" },
+        { href: "/strategy/competitor", label: "Competitor Analysis", icon: "users" },
       ],
     },
     // Phase 2: Plan
@@ -105,11 +105,11 @@ export function adminSections(user: User, opts: NavOptions = {}): NavSection[] {
       phase: 2,
       items: [
         { href: "/calendar", label: "Content Calendar", icon: "calendarView" },
-        { href: "/plan/weekly", label: "Weekly Planner", icon: "sparkle" },
+        { href: "/plan/weekly", label: "Weekly Planner", icon: "layout" },
         ...(weekBoard
           ? ([
               { href: "/admin/calendar", label: "Source Calendar", icon: "calendarView", adminOnly: true },
-              { href: "/admin/plan/weekly", label: "Slot Planner", icon: "sparkle", adminOnly: true },
+              { href: "/admin/plan/weekly", label: "Slot Planner", icon: "layout", adminOnly: true },
             ] as NavItem[])
           : []),
       ],
@@ -142,7 +142,7 @@ export function adminSections(user: User, opts: NavOptions = {}): NavSection[] {
         { href: "/review", label: "Content Review", icon: "checkCircle" },
         { href: "/compliance", label: "Compliance", icon: "shieldCheck" },
         { href: "/publish", label: "Publish", icon: "send" },
-        { href: "/analytics", label: "Analytics", icon: "sparkle" },
+        { href: "/analytics", label: "Analytics", icon: "chart" },
       ],
     },
     // Settings (non-phase)
@@ -180,7 +180,7 @@ export function clientSections(user: User): NavSection[] {
       phase: 1,
       items: [
         { href: "/strategy", label: "Strategy Interview", icon: "compass" },
-        { href: "/strategy/competitor", label: "Competitor Analysis", icon: "compass" },
+        { href: "/strategy/competitor", label: "Competitor Analysis", icon: "users" },
       ],
     },
     // Phase 2: Plan
@@ -189,7 +189,7 @@ export function clientSections(user: User): NavSection[] {
       phase: 2,
       items: [
         { href: "/calendar", label: "Content Calendar", icon: "calendarView", minPlan: FEATURE_PLANS.calendar, minComplexity: "intermediate" },
-        { href: "/plan/weekly", label: "Weekly Planner", icon: "sparkle", minPlan: FEATURE_PLANS.weeklyPlanner, minComplexity: "intermediate" },
+        { href: "/plan/weekly", label: "Weekly Planner", icon: "layout", minPlan: FEATURE_PLANS.weeklyPlanner, minComplexity: "intermediate" },
       ],
     },
     // Phase 3: Create
@@ -213,7 +213,7 @@ export function clientSections(user: User): NavSection[] {
         { href: "/compliance", label: "Compliance", icon: "shieldCheck", minPlan: FEATURE_PLANS.compliance, minComplexity: "intermediate" },
         // Shown only to someone with the publish right whose plan includes it.
         { href: "/publish", label: "Publish", icon: "send", publisherOnly: true, minPlan: FEATURE_PLANS.publish, minComplexity: "intermediate" },
-        { href: "/analytics", label: "Analytics", icon: "sparkle", minPlan: FEATURE_PLANS.analytics, minComplexity: "intermediate" },
+        { href: "/analytics", label: "Analytics", icon: "chart", minPlan: FEATURE_PLANS.analytics, minComplexity: "intermediate" },
       ],
     },
     // Settings (non-phase)
