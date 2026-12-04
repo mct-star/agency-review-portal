@@ -70,7 +70,7 @@ export async function POST(request: Request, { params }: Params) {
       answer,
       status: blend.blended ? "blended" : "answered",
       answered_by: profile.id,
-      answered_at: savedAt,
+      answered_at: new Date().toISOString(),
       body_before: before,
       body_after: blend.body,
       paragraph_before: paragraphBefore,
@@ -84,8 +84,12 @@ export async function POST(request: Request, { params }: Params) {
 
   if (error || !row) {
     // Put the text back: an answer is never in the piece without its record.
-    await saveBody(supabase, { ...piece, updated_at: savedAt }, before);
-    return NextResponse.json({ error: "Could not save the answer, so the piece is unchanged." }, { status: 500 });
+    const restored = await saveBody(supabase, { ...piece, updated_at: savedAt }, before);
+    return NextResponse.json({
+      error: restored
+        ? "Could not save the answer, so the piece is unchanged."
+        : "Could not save the answer, and the text could not be put back because the piece changed meanwhile. Check the text before approving.",
+    }, { status: 500 });
   }
   return NextResponse.json({ question: row, blended: blend.blended, blendError: blend.error }, { status: 201 });
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import VoiceDictation from "@/components/ui/VoiceDictation";
 import type { OpenQuestion } from "@/lib/content/open-questions";
@@ -23,8 +23,8 @@ interface QuestionsPanelProps {
   approved: boolean;
 }
 
-const HIGHLIGHT = ["bg-amber-100", "ring-4", "ring-amber-300", "rounded"];
-const MARKED = ["bg-amber-50", "outline", "outline-2", "outline-amber-300", "rounded"];
+const HIGHLIGHT = ["bg-amber-100", "ring-4", "ring-amber-300"];
+const MARKED = ["bg-amber-50", "outline", "outline-2", "outline-amber-300", "rounded-sm"];
 
 /** "MICHAEL" reads as "Michael" in the card. */
 function displayName(asker: string): string {
@@ -88,6 +88,12 @@ export default function QuestionsPanel({ pieceId, companyId, open, approved }: Q
     return () => marked.forEach((el) => el.classList.remove(...MARKED));
   }, [open]);
 
+  // Clear a pending highlight if the panel goes away first.
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
+  }, []);
+
   if (open.length === 0 && live.length === 0 && !loadError) return null;
 
   function showMe(q: OpenQuestion) {
@@ -99,7 +105,8 @@ export default function QuestionsPanel({ pieceId, companyId, open, approved }: Q
     setNotFound(null);
     el.scrollIntoView({ behavior: "smooth", block: "center" });
     el.classList.add(...HIGHLIGHT);
-    setTimeout(() => el.classList.remove(...HIGHLIGHT), 4000);
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => el.classList.remove(...HIGHLIGHT), 4000);
   }
 
   function setDraft(key: string, text: string) {

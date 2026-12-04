@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   approvalLockReason,
+  heldForQuestionsMessage,
   checkBlend,
   cleanBlend,
   findOpenQuestions,
@@ -40,6 +41,29 @@ describe("findOpenQuestions", () => {
   it("ignores markdown links, ordinary brackets and lower-case labels", () => {
     const body = "See [NICE: guidance](https://nice.org.uk) and [Source: BMJ 2020] and [note: tidy].";
     expect(findOpenQuestions(body)).toEqual([]);
+  });
+
+  it("leaves the writer's media and layout notes alone", () => {
+    const body = [
+      "[INFOGRAPHIC: three cards on readiness]",
+      "[DIAGRAM: the elastic band]",
+      "[IMAGE: heroImage]",
+      "[[IMAGE: 1]]",
+      "[[image: 1]]",
+      "[PHOTO: clinic waiting room]",
+      "[CHART: referrals by month?]",
+    ].join("\n\n");
+    expect(findOpenQuestions(body)).toEqual([]);
+  });
+
+  it("ignores citations and reference-style links, which are not questions", () => {
+    const body = "As [NHS: 2024 data] shows, and [NICE: guide][1] says.\n\n[1]: https://nice.org.uk";
+    expect(findOpenQuestions(body)).toEqual([]);
+  });
+
+  it("finds a request to a person without a question mark", () => {
+    const body = "[MARGOT: confirm the clinic name] and [MICHAEL: add the year we launched]";
+    expect(findOpenQuestions(body).map((q) => q.asker)).toEqual(["MARGOT", "MICHAEL"]);
   });
 
   it("gives repeated identical placeholders distinct keys", () => {
@@ -135,5 +159,15 @@ describe("approval lock", () => {
     expect(approvalLockReason("[MICHAEL: a?] [MICHAEL: b?]")).toBe("Answer the 2 open questions before approving.");
     expect(approvalLockReason("[[Your words, to be blended: b]]")).toBe("1 answer is still to be blended into the text. Blend it or undo it before approving.");
     expect(approvalLockReason("All clear.")).toBeNull();
+  });
+});
+
+describe("heldForQuestionsMessage", () => {
+  it("names the pieces a bulk approval held back", () => {
+    expect(heldForQuestionsMessage([{ id: "p1", title: "Not Yet Is an Answer" }]))
+      .toBe("Not approved, because a question in it is still open: \"Not Yet Is an Answer\". Open it to answer.");
+    expect(heldForQuestionsMessage([{ id: "p1", title: "A" }, { id: "p2", title: null }]))
+      .toBe("Not approved, because questions in them are still open: \"A\", \"Untitled\". Open them to answer.");
+    expect(heldForQuestionsMessage([])).toBeNull();
   });
 });

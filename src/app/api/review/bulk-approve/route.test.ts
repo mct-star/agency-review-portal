@@ -98,7 +98,7 @@ describe("POST /api/review/bulk-approve", () => {
       const out = await (await POST(req({ weekId: "w1" }))).json();
       expect(inserted.map((r) => r.piece_id)).toEqual(["p1"]);
       expect(updatedIds).toEqual(["p1"]);
-      expect(out.heldForQuestions).toEqual(["p2"]);
+      expect(out.heldForQuestions).toEqual([{ id: "p2", title: "B" }]);
     } finally {
       pending[1].markdown_body = before;
     }

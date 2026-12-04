@@ -34,8 +34,16 @@ export interface ParagraphRange {
   text: string;
 }
 
-/** An upper-case name, a colon, the question; never a markdown link. */
-const PLACEHOLDER = /\[([A-Z][A-Z'\u2019 .-]{0,29}):\s*([^[\]\n]+?)\s*\](?!\()/g;
+/**
+ * An upper-case name, a colon, the text; never a markdown link, a reference
+ * link, a link definition or a [[double bracket]] token.
+ */
+const PLACEHOLDER = /(?<!\[)\[([A-Z][A-Z'\u2019 .-]{0,29}):\s*([^[\]\n]+?)\s*\](?![\](\[:])/g;
+/** Writers' media and layout notes ("[INFOGRAPHIC: ...]"): the blog reader shows them as notes, they are not questions. */
+const MEDIA_NOTE = /^(IMAGE|IMAGE PLACEMENT|IMAGES|INFOGRAPHIC|DIAGRAM|PHOTO|PHOTOGRAPH|PICTURE|CHART|GRAPH|GRAPHIC|FIGURE|ILLUSTRATION|ICON|LOGO|SCREENSHOT|VIDEO|GIF|TABLE|CAROUSEL|SLIDE|CARD|CAPTION|ALT|HERO|COVER|CTA|LINK|SOURCE|REF|REFERENCE|CITATION|FOOTNOTE)$/;
+/** A question to a person asks something, or asks for something. A citation ("[NHS: 2024 data]") does neither. */
+const ASKS = /\?|^(add|insert|confirm|check|tell|give|share|describe|explain|name|say|write|record|supply|provide|fill|what|which|who|when|where|why|how|was|were|did|do|does|is|are|can|could|should|would)\b/i;
+
 const MARKER_OPEN = "[[Your words, to be blended: ";
 const MARKER_CLOSE = "]]";
 const MARKER = /\[\[Your words, to be blended: ([\s\S]*?)\]\]/g;
@@ -51,6 +59,7 @@ export function findOpenQuestions(body: string | null | undefined): OpenQuestion
   for (const m of body.matchAll(PLACEHOLDER)) {
     const asker = m[1].trim();
     const question = m[2].trim();
+    if (MEDIA_NOTE.test(asker) || !ASKS.test(question)) continue;
     const base = `${asker}:${question}`;
     const n = seen.get(base) ?? 0;
     seen.set(base, n + 1);
@@ -142,4 +151,13 @@ export function approvalLockReason(body: string | null | undefined): string | nu
       : `${unblended} answers are still to be blended into the text. Blend them or undo them before approving.`;
   }
   return null;
+}
+
+/** What a bulk approval says about the pieces it held back for open questions, or null. */
+export function heldForQuestionsMessage(held: { id: string; title: string | null }[]): string | null {
+  if (held.length === 0) return null;
+  const names = held.map((p) => `"${p.title || "Untitled"}"`).join(", ");
+  return held.length === 1
+    ? `Not approved, because a question in it is still open: ${names}. Open it to answer.`
+    : `Not approved, because questions in them are still open: ${names}. Open them to answer.`;
 }

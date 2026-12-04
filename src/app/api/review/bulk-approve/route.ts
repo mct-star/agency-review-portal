@@ -56,8 +56,8 @@ export async function POST(request: Request) {
   }
   // A piece with an open writer's question, or an answer not yet blended, is
   // held back and named; the rest are approved.
-  const heldForQuestions = (pending || []).filter((p) => approvalLockReason(p.markdown_body)).map((p) => p.id);
-  const covered = (pending || []).filter((p) => !heldForQuestions.includes(p.id));
+  const heldForQuestions = (pending || []).filter((p) => approvalLockReason(p.markdown_body)).map((p) => ({ id: p.id, title: p.title }));
+  const covered = (pending || []).filter((p) => !heldForQuestions.some((h) => h.id === p.id));
 
   // Record first: an approved status never exists without its record.
   const recordError = await recordDecisions(supabase, covered, "approved", String(admin.id), "bulk_review");

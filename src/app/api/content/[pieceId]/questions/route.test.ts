@@ -111,6 +111,21 @@ describe("questions route", () => {
     expect(insert?.args[0]).toMatchObject({ status: "answered" });
   });
 
+  it("puts the text back, using the stored timestamp, when the answer cannot be recorded", async () => {
+    const stored = "2026-12-04T10:00:07.123456+00:00";
+    state.supabase = fakeSupabase({
+      content_pieces: (calls) => calls.some((c) => c.method === "update") ? { data: { id: "p1", updated_at: stored } } : piece(),
+      content_questions: { data: null, error: { message: "insert failed" } },
+    });
+    const res = await POST(post({ key: KEY, answer: "Not waiting." }), params);
+    expect(res.status).toBe(500);
+    const updates = state.supabase.calls.filter((c) => c.table === "content_pieces" && c.method === "update");
+    expect(updates).toHaveLength(2);
+    expect((updates[1].args[0] as { markdown_body: string }).markdown_body).toBe(BODY);
+    const eqs = state.supabase.calls.filter((c) => c.table === "content_pieces" && c.method === "eq").map((c) => c.args);
+    expect(eqs).toContainEqual(["updated_at", stored]);
+  });
+
   it("does not record the answer when the piece changed underneath", async () => {
     state.supabase = fakeSupabase({
       content_pieces: (calls) => calls.some((c) => c.method === "update") ? { data: null } : piece(),

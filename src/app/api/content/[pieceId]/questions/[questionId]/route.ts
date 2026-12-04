@@ -49,7 +49,7 @@ export async function PATCH(request: Request, { params }: Params) {
     const savedAt = await saveBody(supabase, piece, q.body_before);
     if (!savedAt) return NextResponse.json({ error: "The piece changed just now. Reload and try again." }, { status: 409 });
     const { data: row } = await supabase.from("content_questions")
-      .update({ status: "undone", undone_at: savedAt, undone_by: profile.id })
+      .update({ status: "undone", undone_at: new Date().toISOString(), undone_by: profile.id })
       .eq("id", q.id).eq("company_id", piece.company_id)
       .select(QUESTION_COLUMNS).maybeSingle();
     return NextResponse.json({ question: row });

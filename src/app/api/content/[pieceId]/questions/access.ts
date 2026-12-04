@@ -43,7 +43,8 @@ export const APPROVED_REFUSAL =
 
 /**
  * Save a new body only if nobody has changed the piece since it was read.
- * Returns the new updated_at, or null when the piece moved underneath.
+ * Returns the updated_at as stored (a trigger stamps it, so it is read back,
+ * never assumed), or null when the piece moved underneath.
  */
 export async function saveBody(
   supabase: Awaited<ReturnType<typeof createAdminSupabaseClient>>,
@@ -56,7 +57,7 @@ export async function saveBody(
     .eq("id", piece.id)
     .eq("company_id", piece.company_id);
   query = piece.updated_at === null ? query.is("updated_at", null) : query.eq("updated_at", piece.updated_at);
-  const { data, error } = await query.select("id").maybeSingle();
+  const { data, error } = await query.select("id, updated_at").maybeSingle<{ id: string; updated_at: string | null }>();
   if (error || !data) return null;
-  return now;
+  return data.updated_at ?? now;
 }
