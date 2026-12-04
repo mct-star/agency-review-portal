@@ -251,6 +251,8 @@ export default function QuickGenerate({
   type TopicMode = "topic_bank" | "type_own" | "off_the_cuff";
   const [topicMode, setTopicMode] = useState<TopicMode>("type_own");
   const [topicModeHydrated, setTopicModeHydrated] = useState(false);
+  // Why a post that should have an image has none (shown with Add image).
+  const [imageNote, setImageNote] = useState<{ error: string | null; skipped: boolean } | null>(null);
 
   // Hydrate topicMode from localStorage once on mount
   useEffect(() => {
@@ -383,23 +385,25 @@ export default function QuickGenerate({
           });
         }
       } else {
-        // For AI-generated images, call the image-only endpoint
-        if (!imagePrompt) return;
+        // For AI-generated and scene images, call the image-only endpoint
         const aspectRatio = archetype.includes("pixar") ? "4:3" : "1:1";
         const res = await fetch("/api/generate/quick-image", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             companyId: selectedCompany.id,
-            imagePrompt,
+            imagePrompt: imagePrompt || topic.trim() || (editing ? editedText : result?.postText || "").trim().split("\n")[0] || "A professional scene",
             archetype,
             aspectRatio,
+            postTypeSlug: selectedPostType.slug,
+            hookText: (editing ? editedText : result?.postText || "").trim().split("\n")[0] || topic.trim(),
           }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Image regeneration failed");
         if (data.imageUrl) {
           setCurrentImageUrl(data.imageUrl);
+          setImageNote(null);
         }
       }
     } catch (err) {
@@ -526,6 +530,7 @@ export default function QuickGenerate({
       setEditedFirstComment(data.firstComment || "");
       setCurrentImageUrl(generated.imageUrl);
       setImagePrompt(data.imagePrompt || null);
+      setImageNote(generated.imageUrl ? null : { error: data.imageError || null, skipped: data.imagePending === true });
       setEditing(false);
       setMacPieceId(null);
       setReviewPieceId(null);
@@ -1457,6 +1462,26 @@ export default function QuickGenerate({
                   brandColor={selectedCompany.brandColor}
                 />
               </div>
+
+              {/* No image yet: say so and offer to make one, instead of silently showing none */}
+              {/* Only for AI-made images: text-only, meme, real-photo and programmatic cards are left alone */}
+              {!currentImageUrl && !imageNote?.skipped && selectedPostType?.medium === "image"
+                && !["text_only", "meme_card", "carousel"].includes(selectedPostType.archetype)
+                && !selectedPostType.archetype.startsWith("quote_card") && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+                  <p className="text-sm text-amber-900">
+                    {imageNote?.error || `This ${selectedPostType.label} post has no image yet.`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleRegenerateImage}
+                    disabled={regeneratingImage}
+                    className="workspace-button workspace-button-secondary"
+                  >
+                    {regeneratingImage ? "Making the image..." : "Add image"}
+                  </button>
+                </div>
+              )}
 
               {/* LinkedIn connection signpost */}
               {!linkedInConnected && currentImageUrl && (
