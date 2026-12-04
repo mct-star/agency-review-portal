@@ -159,11 +159,11 @@ export default function WeekBoard({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Week Board</h1>
-        <div className="flex items-start gap-4">
+        <div className="flex items-center gap-3">
           <SinglePostButton label="Today's post" />
           <button
             onClick={refresh}
-            className="text-xs font-medium text-gray-500 hover:text-gray-700"
+            className="workspace-button workspace-button-quiet"
           >
             Refresh now
           </button>
@@ -196,7 +196,7 @@ export default function WeekBoard({
       )}
 
       {hiddenCount > 0 && (
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-gray-500">
           {hiddenCount} row{hiddenCount === 1 ? "" : "s"} hidden (parser
           artefacts, for example stray &quot;VERSION HISTORY&quot; entries).
         </p>
@@ -222,7 +222,7 @@ function WeekCard({ week, pending, errorMessage, onAction, onRefresh }: WeekCard
     <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+          <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
             {week.company?.name || "Unknown company"} &middot; {weekLabel(week)}
           </p>
           <h2 className="mt-0.5 text-sm font-semibold text-gray-900">
@@ -256,7 +256,7 @@ function WeekCard({ week, pending, errorMessage, onAction, onRefresh }: WeekCard
         </p>
       )}
 
-      <div className="flex items-center justify-between text-[11px] text-gray-400">
+      <div className="flex items-center justify-between text-xs text-gray-500">
         <span>{formatTimestamp(week.last_run_at)}</span>
         {job && (
           <span>
@@ -298,14 +298,14 @@ function WeekCard({ week, pending, errorMessage, onAction, onRefresh }: WeekCard
             <button
               onClick={() => onAction(week.id, "resume")}
               disabled={pending}
-              className="rounded-md bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+              className="min-h-10 rounded-md bg-violet-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
             >
               {pending ? "Queuing…" : "Resume"}
             </button>
             <button
               onClick={() => onAction(week.id, "fresh")}
               disabled={pending}
-              className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+              className="min-h-10 rounded-md border border-gray-300 px-4 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
             >
               Fresh
             </button>
@@ -314,7 +314,7 @@ function WeekCard({ week, pending, errorMessage, onAction, onRefresh }: WeekCard
           <button
             onClick={() => onAction(week.id, "fresh")}
             disabled={pending}
-            className="rounded-md bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+            className="min-h-10 rounded-md bg-violet-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
           >
             {pending ? "Queuing…" : "Run"}
           </button>
@@ -323,7 +323,7 @@ function WeekCard({ week, pending, errorMessage, onAction, onRefresh }: WeekCard
         <div className="ml-auto">
           <MetricoolExportButton
             weekId={week.id}
-            className="flex items-center gap-1 text-xs font-medium text-sky-700 hover:text-sky-900 hover:underline"
+            className="flex items-center gap-1 text-xs font-medium text-violet-800 hover:text-violet-950 hover:underline"
           />
         </div>
       </div>
@@ -465,10 +465,10 @@ function WeekCardPhotoDropzone({
           setIsDraggingOver(false);
           handleFiles(e.dataTransfer.files);
         }}
-        className={`cursor-pointer rounded-md border border-dashed px-2 py-1.5 text-center text-[11px] transition-colors ${
+        className={`flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-dashed px-2 py-2.5 text-center text-[11px] transition-colors ${
           isDraggingOver
             ? "border-violet-400 bg-violet-50 text-violet-700"
-            : "border-gray-200 text-gray-400 hover:border-gray-300 hover:bg-gray-50"
+            : "border-gray-200 text-gray-500 hover:border-gray-300 hover:bg-gray-50"
         }`}
       >
         <input
