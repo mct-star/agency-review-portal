@@ -28,6 +28,12 @@ adds `review_notes` (dictated notes on a piece, each anchored to the
 paragraph in view). Apply it before merging the code that reads it: until it
 exists, the dictate bar on /content/[pieceId] shows an error and saves nothing.
 
+Applied 4 December 2026: `20261204090000_content_questions.sql` adds
+`content_questions` (answers to a writer's `[NAME: question]` placeholders,
+with the body before and after so an answer can be undone). Live migration
+version: `20261204104921`. Read back: RLS on, no grants to anon or
+authenticated, 0 rows.
+
 Applied 15 November 2026: `20261115090000_drop_client_update_policies.sql`
 drops the client UPDATE policies "Client updates approval" (content_pieces) and
 "Client updates variant approval" (platform_variants). Applied by hand with

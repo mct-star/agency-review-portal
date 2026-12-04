@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Week, ContentGenerationJob } from "@/types/database";
+import { openQuestionCountsByWeek } from "./open-question-counts";
 
 export interface WeekBoardCompany {
   id: string;
@@ -17,6 +18,8 @@ export interface WeekBoardRow extends Week {
    * belonging to the same company carries the same number.
    */
   unused_photo_count: number;
+  /** Writer's questions in this week's pieces still waiting for an answer (or a blend). */
+  open_question_count: number;
 }
 
 export interface WeekBoardData {
@@ -131,12 +134,16 @@ export async function getWeekBoardData(
   }
 
   const companyIds = Array.from(new Set(visible.map((w) => w.company_id)));
-  const unusedPhotoCounts = await getUnusedPhotoCounts(supabase, companyIds);
+  const [unusedPhotoCounts, questionCounts] = await Promise.all([
+    getUnusedPhotoCounts(supabase, companyIds),
+    openQuestionCountsByWeek(supabase, visible.map((w) => w.id)),
+  ]);
 
   const weeks: WeekBoardRow[] = visible.map((w) => ({
     ...w,
     current_job: w.current_job_id ? jobsById.get(w.current_job_id) || null : null,
     unused_photo_count: unusedPhotoCounts.get(w.company_id) ?? 0,
+    open_question_count: questionCounts.get(w.id) ?? 0,
   }));
 
   return { weeks, hiddenCount };

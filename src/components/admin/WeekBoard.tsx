@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import OpenQuestionsBadge from "@/components/content/OpenQuestionsBadge";
 import {
   RUN_STATE_META,
   ACTIVE_RUN_STATES,
@@ -231,6 +232,7 @@ function WeekCard({ week, pending, errorMessage, onAction, onRefresh }: WeekCard
           <p className="mt-0.5 text-xs text-gray-500">
             {formatDateRange(week.date_start, week.date_end)}
           </p>
+          <OpenQuestionsBadge count={week.open_question_count ?? 0} className="mt-1" />
         </div>
         <span
           className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}

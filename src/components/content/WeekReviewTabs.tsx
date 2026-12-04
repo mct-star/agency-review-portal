@@ -6,6 +6,8 @@ import { resolvePieceMedia } from "@/lib/content/piece-media";
 import { basePostType, feedLabel, hasBothFeeds, pieceFeed } from "@/lib/content/feed";
 import MarkdownRenderer from "./MarkdownRenderer";
 import BlogArticleView from "./BlogArticleView";
+import OpenQuestionsBadge from "./OpenQuestionsBadge";
+import { openItemCount } from "@/lib/content/open-questions";
 import type { ContentPiece, ContentImage, ContentAsset } from "@/types/database";
 
 type ReviewTab = "social" | "blog" | "article" | "assets";
@@ -307,6 +309,7 @@ export default function WeekReviewTabs({
                       >
                         {STATUS_LABELS[piece.approval_status] || piece.approval_status}
                       </span>
+                        <OpenQuestionsBadge count={openItemCount(piece.markdown_body)} />
                       <a href={`/content/${piece.id}`} className="workspace-button">Open to approve</a>
                       <button
                         onClick={() => toggleExpand(piece.id)}
@@ -410,6 +413,7 @@ export default function WeekReviewTabs({
                       >
                         {STATUS_LABELS[piece.approval_status] || piece.approval_status}
                       </span>
+                        <OpenQuestionsBadge count={openItemCount(piece.markdown_body)} />
                     </div>
                   </div>
                 </div>
@@ -530,6 +534,7 @@ export default function WeekReviewTabs({
                     >
                       {STATUS_LABELS[piece.approval_status] || piece.approval_status}
                     </span>
+                      <OpenQuestionsBadge count={openItemCount(piece.markdown_body)} />
                   </div>
                 </div>
 

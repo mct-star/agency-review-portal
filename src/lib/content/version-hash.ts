@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadDocumentHashes } from "@/lib/content/media-approval";
+import { approvalLockReason } from "@/lib/content/open-questions";
 
 /**
  * The version of a piece that a recorded approval refers to.
@@ -50,6 +51,12 @@ export async function recordDecisions(
 ): Promise<string | null> {
   if (!pieces.length) return null;
   if (!decidedBy) return "A decision needs the person who made it.";
+  // Backstop for every approval path: never record approval of a piece that
+  // still carries a writer's open question or an unblended answer.
+  if (decision === "approved") {
+    const locked = pieces.find((p) => approvalLockReason(p.markdown_body));
+    if (locked) return `"${locked.title || locked.id}": ${approvalLockReason(locked.markdown_body)}`;
+  }
   // A document post's approval also records which PDF was approved. Other pieces carry none.
   // If the media cannot be read, the approval is still recorded without a PDF hash: the publish gate then refuses that document post until it is approved again, so this never lets a swapped PDF through.
   const documentHashes = decision === "approved"

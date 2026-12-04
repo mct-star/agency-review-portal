@@ -91,6 +91,19 @@ describe("POST /api/review/bulk-approve", () => {
     expect(calls).toEqual([]);
   });
 
+  it("holds back a piece with an open question and approves the rest", async () => {
+    const before = pending[1].markdown_body;
+    pending[1].markdown_body = "b [MICHAEL: which year?]";
+    try {
+      const out = await (await POST(req({ weekId: "w1" }))).json();
+      expect(inserted.map((r) => r.piece_id)).toEqual(["p1"]);
+      expect(updatedIds).toEqual(["p1"]);
+      expect(out.heldForQuestions).toEqual(["p2"]);
+    } finally {
+      pending[1].markdown_body = before;
+    }
+  });
+
   it("refuses a signed-out caller", async () => {
     caller = null;
     expect((await POST(req({ weekId: "w1" }))).status).toBe(401);
