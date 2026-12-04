@@ -582,7 +582,8 @@ export function createClaudeContentProvider(
         if (!parsed.imagePrompt) {
           parsed.imagePrompt = null;
         }
-        if (typeof parsed.markdownBody === "string") parsed.markdownBody = ensureParagraphBreaks(parsed.markdownBody);
+        // Social posts only: carousels, scripts and cards use line-per-item layouts.
+        if (input.contentType === "social_post" && typeof parsed.markdownBody === "string") parsed.markdownBody = ensureParagraphBreaks(parsed.markdownBody);
         return { ...parsed, writer };
       } catch {
         throw new Error(
@@ -689,7 +690,7 @@ RULES:
         const parsed = JSON.parse(cleaned) as ContentGenerationOutput;
         if (!parsed.imagePrompt) parsed.imagePrompt = content.imagePrompt;
         if (!parsed.assets || parsed.assets.length === 0) parsed.assets = content.assets;
-        if (typeof parsed.markdownBody === "string") parsed.markdownBody = ensureParagraphBreaks(parsed.markdownBody);
+        if ((content.rules?.scope.contentType ?? "social_post") === "social_post" && typeof parsed.markdownBody === "string") parsed.markdownBody = ensureParagraphBreaks(parsed.markdownBody);
         return { ...parsed, writer };
       } catch {
         // If parsing fails, return original content unchanged
