@@ -174,15 +174,19 @@ export default async function AnalyticsPage() {
         <SummaryCard
           label="Best Post Type"
           value={formatLabel(bestPostType)}
+          muted={bestPostType === "N/A" || bestPostType === "unknown"}
           sublabel={bestPostTypeAvg > 0 ? `${bestPostTypeAvg.toFixed(1)} avg interactions` : ""}
         />
         <SummaryCard
           label="Best Day"
           value={bestDay}
+          muted={bestDay === "N/A"}
           sublabel={bestDayAvg > 0 ? `${bestDayAvg.toFixed(1)} avg interactions` : ""}
         />
       </div>
 
+      {(postTypeBreakdown.length > 0 || dayBreakdown.length > 0) && (
+      <div className="grid gap-6 lg:grid-cols-2">
       {/* Post Type Breakdown */}
       {postTypeBreakdown.length > 0 && (
         <div className="workspace-panel p-6">
@@ -192,7 +196,7 @@ export default async function AnalyticsPage() {
           <div className="space-y-3">
             {postTypeBreakdown.map((pt) => (
               <div key={pt.name} className="flex items-center gap-3">
-                <span className="w-24 sm:w-36 shrink-0 text-sm text-gray-600 truncate">
+                <span className="w-24 shrink-0 text-sm text-gray-600 truncate">
                   {pt.name}
                 </span>
                 <div className="flex-1">
@@ -206,7 +210,7 @@ export default async function AnalyticsPage() {
                     />
                   </div>
                 </div>
-                <span className="w-20 shrink-0 text-right text-sm font-medium text-gray-900">
+                <span className="w-16 shrink-0 text-right text-sm font-medium text-gray-900">
                   {pt.avgEngagement.toFixed(1)} avg
                 </span>
                 <span className="w-16 shrink-0 text-right text-xs text-gray-500">
@@ -227,7 +231,7 @@ export default async function AnalyticsPage() {
           <div className="space-y-3">
             {dayBreakdown.map((d) => (
               <div key={d.name} className="flex items-center gap-3">
-                <span className="w-24 sm:w-36 shrink-0 text-sm text-gray-600">
+                <span className="w-24 shrink-0 text-sm text-gray-600">
                   {d.name}
                 </span>
                 <div className="flex-1">
@@ -241,7 +245,7 @@ export default async function AnalyticsPage() {
                     />
                   </div>
                 </div>
-                <span className="w-20 shrink-0 text-right text-sm font-medium text-gray-900">
+                <span className="w-16 shrink-0 text-right text-sm font-medium text-gray-900">
                   {d.avgEngagement.toFixed(1)} avg
                 </span>
                 <span className="w-16 shrink-0 text-right text-xs text-gray-500">
@@ -251,6 +255,8 @@ export default async function AnalyticsPage() {
             ))}
           </div>
         </div>
+      )}
+      </div>
       )}
 
       {/* Performance Table */}
@@ -278,7 +284,7 @@ export default async function AnalyticsPage() {
                   <th className="px-4 py-3 font-medium text-gray-500 text-right">Engagement</th>
                   <th className="px-4 py-3 font-medium text-gray-500">Day</th>
                   <th className="px-4 py-3 font-medium text-gray-500">Published</th>
-                  <th className="px-4 py-3 font-medium text-gray-500 text-right">Polls</th>
+                  <th className="py-3 pl-4 pr-6 font-medium text-gray-500 text-right">Polls</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -328,7 +334,7 @@ export default async function AnalyticsPage() {
                             })
                           : "-"}
                       </td>
-                      <td className="px-4 py-3 text-right text-gray-500 tabular-nums">
+                      <td className="py-3 pl-4 pr-6 text-right text-gray-500 tabular-nums">
                         {row.poll_count}
                       </td>
                     </tr>
@@ -347,17 +353,19 @@ function SummaryCard({
   label,
   value,
   sublabel,
+  muted,
 }: {
   label: string;
   value: string;
   sublabel: string;
+  muted?: boolean;
 }) {
   return (
     <div className="workspace-panel p-5">
       <p className="workspace-eyebrow">
         {label}
       </p>
-      <p className="mt-2 text-3xl font-medium tabular-nums">{value}</p>
+      <p className={muted ? "mt-2 text-xl font-medium text-gray-500" : "mt-2 text-3xl font-medium tabular-nums"}>{value}</p>
       {sublabel && (
         <p className="mt-1 text-xs text-gray-600">{sublabel}</p>
       )}

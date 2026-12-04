@@ -20,9 +20,12 @@ export default async function ComingUpPage({ searchParams }: { searchParams: Pro
   if (!company) return <p className="text-sm text-gray-600">Company not found.</p>;
   if (company.post_pack !== "hospitality") {
     return (
-      <p className="text-sm text-gray-600">
-        This is for venues. <Link href={`/setup/${companyId}/hospitality`} className="text-violet-700 underline">Change the pack</Link> to use it.
-      </p>
+      <div className="space-y-6">
+        <h1 className="text-2xl font-bold text-gray-900">Coming up</h1>
+        <div className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-sm text-gray-700">
+          This is for venues. <Link href={`/setup/${companyId}/hospitality`} className="font-medium text-violet-700 underline underline-offset-2">Change the pack</Link> to use it.
+        </div>
+      </div>
     );
   }
   return (

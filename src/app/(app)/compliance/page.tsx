@@ -125,7 +125,7 @@ const DOC_CATEGORY_LABELS: Record<string, string> = {
 // Setup checklist item — mirrors dashboard SetupItem pattern
 function SetupItem({ done, label, href }: { done: boolean; label: string; href: string }) {
   return (
-    <Link href={href} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-white">
+    <Link href={href} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-gray-50">
       <div className={`flex h-5 w-5 items-center justify-center rounded-full ${done ? "bg-emerald-100" : "border-2 border-amber-300"}`}>
         {done && (
           <svg className="h-3 w-3 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
@@ -277,13 +277,13 @@ export default async function ComplianceDashboardPage() {
     <div className="mx-auto max-w-6xl space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-slate-800 p-2">
-            <ShieldCheckIcon className="h-6 w-6 text-white" />
+        <div className="flex items-start gap-3 sm:items-center">
+          <div className="mt-1 shrink-0 rounded-lg bg-violet-100 p-2 sm:mt-0">
+            <ShieldCheckIcon className="h-6 w-6 text-violet-800" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold text-gray-900">Regulatory Compliance</h1>
-            <p className="text-sm text-gray-500">
+            <p className="mt-1 text-sm text-gray-500">
               Content compliance review and audit trail for regulated industries
             </p>
           </div>
@@ -337,16 +337,16 @@ export default async function ComplianceDashboardPage() {
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-blue-200 bg-blue-50 shadow-sm">
-          <div className="flex items-center gap-3 border-b border-blue-200/60 px-6 py-4">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100">
-              <svg className="h-5 w-5 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <div className="workspace-panel">
+          <div className="flex items-center gap-3 border-b border-gray-200 px-6 py-4">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-violet-100">
+              <svg className="h-5 w-5 text-violet-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
             <div>
-              <p className="text-sm font-semibold text-blue-900">Get started with compliance</p>
-              <p className="mt-0.5 text-xs text-blue-800">
+              <p className="text-sm font-semibold text-gray-900">Get started with compliance</p>
+              <p className="mt-0.5 text-sm text-gray-600">
                 Complete these steps to unlock accurate regulatory reviews
               </p>
             </div>
@@ -417,10 +417,10 @@ export default async function ComplianceDashboardPage() {
 
       {/* Summary Cards */}
       {reviewed.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 p-6 text-center">
-          <p className="text-sm font-medium text-emerald-800">No posts reviewed yet</p>
-          <p className="mt-1 text-xs text-emerald-600">Generate some content first, then come back here to run compliance checks before publishing.</p>
-          <Link href="/generate/quick" className="mt-3 inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
+        <div className="workspace-panel workspace-panel-dashed p-6 text-center">
+          <p className="text-sm font-medium text-gray-900">No posts reviewed yet</p>
+          <p className="mt-1 text-sm text-gray-600">Generate some content first, then come back here to run compliance checks before publishing.</p>
+          <Link href="/generate/quick" className="workspace-button mt-3">
             Create your first post
             <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
           </Link>

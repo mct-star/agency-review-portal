@@ -82,7 +82,7 @@ export default function BatchReviewButton({ companyId, pieceIds, label }: Props)
       <button
         onClick={handleBatchReview}
         disabled={running}
-        className="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-slate-700 disabled:opacity-60 transition-colors"
+        className="workspace-button min-h-[44px]"
       >
         {running ? (
           <>

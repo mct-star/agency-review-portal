@@ -21,6 +21,7 @@ const FEATURE_DESCRIPTIONS: Record<string, string> = {
 function UpgradeContent() {
   const searchParams = useSearchParams();
   const feature = searchParams.get("feature") || "this feature";
+  const heading = searchParams.get("feature") || "Upgrade your plan";
   const plan = searchParams.get("plan") || "pro";
   const planMeta = PLAN_INFO[plan] || PLAN_INFO.pro;
   const description = FEATURE_DESCRIPTIONS[feature] || `Unlock ${feature} and other powerful tools to streamline your content workflow.`;
@@ -37,7 +38,7 @@ function UpgradeContent() {
           </div>
 
           {/* Feature name */}
-          <h1 className="text-center text-xl font-bold text-gray-900">{feature}</h1>
+          <h1 className="text-center font-bold text-gray-900">{heading}</h1>
 
           {/* Plan badge */}
           <div className="mt-3 flex justify-center">
@@ -65,7 +66,7 @@ function UpgradeContent() {
             </a>
             <button
               onClick={() => window.history.back()}
-              className="block w-full rounded-lg px-4 py-2 text-center text-sm font-medium text-gray-500 hover:text-gray-700 transition-colors"
+              className="block min-h-[44px] w-full rounded-lg px-4 py-2 text-center text-sm font-medium text-gray-600 hover:text-gray-700 transition-colors"
             >
               Go back
             </button>

@@ -174,25 +174,17 @@ export default function WeekReviewTabs({
   return (
     <div>
       {/* Tab bar */}
-      <div className="mb-6 flex gap-1 rounded-lg bg-gray-100 p-1">
+      {/* !p-1.5 leaves room for the focus outline inside the scrolling bar. */}
+      <div className="workspace-tabs mb-6 overflow-x-auto !p-1.5">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${
-              activeTab === tab.id
-                ? "bg-white text-gray-900 shadow-sm"
-                : "text-gray-500 hover:text-gray-700"
-            }`}
+            aria-pressed={activeTab === tab.id}
+            className="flex items-center gap-2 whitespace-nowrap"
           >
             {tab.label}
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs ${
-                activeTab === tab.id
-                  ? "bg-gray-100 text-gray-600"
-                  : "bg-gray-200 text-gray-500"
-              }`}
-            >
+            <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs text-gray-700">
               {tab.count}
             </span>
           </button>
@@ -203,8 +195,8 @@ export default function WeekReviewTabs({
       {activeTab === "social" && (
         <div className="space-y-6">
           {sortedSocialPieces.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-gray-300 p-12 text-center">
-              <p className="text-gray-500">No social posts in this week.</p>
+            <div className="workspace-panel workspace-panel-dashed p-10 text-center">
+              <p className="text-sm text-gray-600">No social posts in this week.</p>
             </div>
           ) : (
             sortedSocialPieces.map((piece) => {
@@ -484,8 +476,8 @@ export default function WeekReviewTabs({
             );
           })}
           {blogPieces.length === 0 && (
-            <div className="rounded-lg border border-dashed border-gray-300 p-12 text-center">
-              <p className="text-gray-500">No blog articles in this week.</p>
+            <div className="workspace-panel workspace-panel-dashed p-10 text-center">
+              <p className="text-sm text-gray-600">No blog articles in this week.</p>
             </div>
           )}
         </div>
@@ -673,8 +665,8 @@ export default function WeekReviewTabs({
           })}
 
           {allPieces.every((p) => p.assets.length === 0 && p.images.length === 0) && (
-            <div className="rounded-lg border border-dashed border-gray-300 p-12 text-center">
-              <p className="text-gray-500">No assets generated yet.</p>
+            <div className="workspace-panel workspace-panel-dashed p-10 text-center">
+              <p className="text-sm text-gray-600">No assets generated yet.</p>
             </div>
           )}
         </div>

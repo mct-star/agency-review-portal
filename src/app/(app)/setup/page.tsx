@@ -44,7 +44,7 @@ export default async function CompaniesPage() {
               className="group block flex-1 transition-all hover:bg-gray-50"
             >
               {/* Brand bar */}
-              <div className="h-1.5" style={{ backgroundColor: company.brand_color || "#e5e7eb" }} />
+              <div className="h-1.5" style={{ backgroundColor: company.brand_color || "var(--line)" }} />
 
               <div className="p-5">
                 <div className="flex items-start gap-4">
@@ -58,8 +58,8 @@ export default async function CompaniesPage() {
                       />
                     ) : (
                       <div
-                        className="flex h-12 w-12 items-center justify-center rounded-lg text-sm font-bold text-white"
-                        style={{ backgroundColor: company.brand_color || "#94a3b8" }}
+                        className={`flex h-12 w-12 items-center justify-center rounded-lg text-sm font-bold ${company.brand_color ? "text-white" : "text-[#38234d]"}`}
+                        style={{ backgroundColor: company.brand_color || "#e9dcff" }}
                       >
                         {initials}
                       </div>
@@ -80,8 +80,8 @@ export default async function CompaniesPage() {
                           />
                         ) : (
                           <div
-                            className="flex h-5 w-5 items-center justify-center rounded-full text-[8px] font-bold text-white"
-                            style={{ backgroundColor: company.brand_color || "#94a3b8" }}
+                            className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${company.brand_color ? "text-white" : "text-[#38234d]"}`}
+                            style={{ backgroundColor: company.brand_color || "#e9dcff" }}
                           >
                             {company.spokesperson_name.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}
                           </div>
