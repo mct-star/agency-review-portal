@@ -156,7 +156,7 @@ function LoginForm() {
               {loading ? (loginMode === "password" ? "Signing in..." : "Sending...") : (loginMode === "password" ? "Sign in" : "Send login link")}
             </button>
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between -mt-1">
               <button
                 type="button"
                 onClick={() => setLoginMode(loginMode === "password" ? "magic" : "password")}
@@ -193,7 +193,7 @@ function LoginForm() {
             )}
           </form>
 
-          <div className="text-center">
+          <div className="border-t border-[#deded5] pt-4 text-center">
             <a href="/signup" className="inline-flex min-h-11 items-center text-sm font-medium text-[#6f47bd] hover:text-[#593598] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]">
               Don&apos;t have an account? Start free trial
             </a>

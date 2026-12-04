@@ -96,12 +96,12 @@ function RiskBadge({ level }: { level: string }) {
 
 function TrafficLight({ status }: { status: string }) {
   if (status === "clean" || status === "approved") {
-    return <span className="inline-block h-3 w-3 rounded-full bg-green-500" title="Clean" />;
+    return <span role="img" aria-label="Clean" className="inline-block h-3 w-3 rounded-full bg-green-500" title="Clean" />;
   }
   if (status === "flagged") {
-    return <span className="inline-block h-3 w-3 rounded-full bg-red-500" title="Issues Found" />;
+    return <span role="img" aria-label="Issues Found" className="inline-block h-3 w-3 rounded-full bg-red-500" title="Issues Found" />;
   }
-  return <span className="inline-block h-3 w-3 rounded-full bg-gray-300" title="Pending" />;
+  return <span role="img" aria-label="Pending" className="inline-block h-3 w-3 rounded-full bg-gray-300" title="Pending" />;
 }
 
 const contentTypeLabels: Record<string, string> = {
@@ -665,7 +665,7 @@ export default async function ComplianceDashboardPage() {
                 className="flex items-center justify-between px-6 py-3 hover:bg-green-50 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <span className="inline-block h-3 w-3 rounded-full bg-green-500" />
+                  <span aria-hidden="true" className="inline-block h-3 w-3 rounded-full bg-green-500" />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-gray-900">{piece.title}</p>
                     <p className="text-xs text-gray-500">{contentTypeLabels[piece.content_type] || piece.content_type}</p>

@@ -1012,8 +1012,9 @@ export default function GeneratePage() {
               {/* Company dropdown — admin only */}
               {isAdmin && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Company</label>
+                  <label htmlFor="generate-company" className="block text-sm font-medium text-gray-700 mb-1.5">Company</label>
                   <select
+                    id="generate-company"
                     value={selectedCompanyId}
                     onChange={(e) => handleSelectCompany(e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
@@ -1028,9 +1029,10 @@ export default function GeneratePage() {
 
               {/* Posting as dropdown — shown for both admin and client */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Posting as</label>
+                <label htmlFor="generate-posting-as" className="block text-sm font-medium text-gray-700 mb-1.5">Posting as</label>
                 {selectedCompanyId ? (
                   <select
+                    id="generate-posting-as"
                     value={selectedPersonId}
                     onChange={(e) => setSelectedPersonId(e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
@@ -1107,7 +1109,7 @@ export default function GeneratePage() {
       {/* Step 2: What to Generate */}
       {step === "scope" && (
         <div className="space-y-4">
-          <button onClick={() => setStep("company")} className="text-sm text-gray-500 hover:text-gray-600">
+          <button onClick={() => setStep("company")} className="inline-flex min-h-11 items-center text-sm text-gray-500 hover:text-gray-600">
             ← Back
           </button>
 
@@ -1213,7 +1215,7 @@ export default function GeneratePage() {
       {/* Step 3: Configure */}
       {step === "configure" && (
         <div className="space-y-4">
-          <button onClick={() => { setStep("scope"); setSelectedScope(""); }} className="text-sm text-gray-500 hover:text-gray-600">
+          <button onClick={() => { setStep("scope"); setSelectedScope(""); }} className="inline-flex min-h-11 items-center text-sm text-gray-500 hover:text-gray-600">
             ← Back to options
           </button>
 
@@ -1231,7 +1233,7 @@ export default function GeneratePage() {
             <div className="space-y-3">
               <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
                 <div>
-                  <label className="text-sm font-medium text-gray-900">Topic or subject</label>
+                  <label htmlFor="generate-topic" className="text-sm font-medium text-gray-900">Topic or subject</label>
 
                   {/* Mode toggle — only show if the company has topics loaded */}
                   {topics.length > 0 && (
@@ -1239,14 +1241,14 @@ export default function GeneratePage() {
                       <button
                         type="button"
                         onClick={() => { setTopicMode("bank"); setSingleTopic(""); setSelectedTopicId(""); }}
-                        className={`rounded px-3 py-1 text-xs font-medium transition-colors ${topicMode === "bank" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
+                        className={`min-h-11 rounded px-3 text-xs font-medium transition-colors ${topicMode === "bank" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
                       >
                         From topic bank
                       </button>
                       <button
                         type="button"
                         onClick={() => { setTopicMode("custom"); setSelectedTopicId(""); }}
-                        className={`rounded px-3 py-1 text-xs font-medium transition-colors ${topicMode === "custom" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
+                        className={`min-h-11 rounded px-3 text-xs font-medium transition-colors ${topicMode === "custom" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
                       >
                         Custom topic
                       </button>
@@ -1263,7 +1265,7 @@ export default function GeneratePage() {
                             key={q}
                             type="button"
                             onClick={() => { setSelectedQuarter(q); setSelectedTopicId(""); }}
-                            className={`rounded px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                            className={`min-h-11 rounded px-3 text-xs font-medium transition-colors ${
                               selectedQuarter === q ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"
                             }`}
                           >
@@ -1330,6 +1332,7 @@ export default function GeneratePage() {
                   ) : (
                     /* Custom topic text input */
                     <input
+                      id="generate-topic"
                       type="text"
                       value={singleTopic}
                       onChange={(e) => setSingleTopic(e.target.value)}
@@ -1343,8 +1346,9 @@ export default function GeneratePage() {
                 </div>
                 {selectedScope === "single_post" && postTypes.length > 0 && (
                   <div>
-                    <label className="text-sm font-medium text-gray-900">Post type (optional)</label>
+                    <label htmlFor="generate-post-type" className="text-sm font-medium text-gray-900">Post type (optional)</label>
                     <select
+                      id="generate-post-type"
                       value={singlePostType}
                       onChange={(e) => setSinglePostType(e.target.value)}
                       className="mt-1.5 block w-full rounded-md border border-gray-200 px-3 py-2 text-sm"
@@ -1368,8 +1372,9 @@ export default function GeneratePage() {
                 </div>
                 <div className="flex gap-3">
                   <div className="flex-1">
-                    <label className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">Date</label>
+                    <label htmlFor="generate-date" className="text-xs font-medium text-gray-500 uppercase tracking-wide">Date</label>
                     <input
+                      id="generate-date"
                       type="date"
                       value={singleDate}
                       onChange={(e) => setSingleDate(e.target.value)}
@@ -1377,8 +1382,9 @@ export default function GeneratePage() {
                     />
                   </div>
                   <div className="w-36">
-                    <label className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">Time</label>
+                    <label htmlFor="generate-time" className="text-xs font-medium text-gray-500 uppercase tracking-wide">Time</label>
                     <input
+                      id="generate-time"
                       type="time"
                       value={singleTime}
                       onChange={(e) => setSingleTime(e.target.value)}
@@ -1582,7 +1588,7 @@ export default function GeneratePage() {
                               : [...prev, lang.code]
                           );
                         }}
-                        className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        className={`inline-flex min-h-11 items-center rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
                           selectedLanguages.includes(lang.code)
                             ? "border-violet-400 bg-violet-50 text-violet-800"
                             : "border-gray-200 text-gray-500 hover:border-gray-300"
@@ -1638,7 +1644,7 @@ export default function GeneratePage() {
                                   : [...prev, country.code]
                               );
                             }}
-                            className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                            className={`inline-flex min-h-11 items-center rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
                               selectedCountries.includes(country.code)
                                 ? "border-amber-400 bg-amber-50 text-amber-700"
                                 : "border-gray-200 text-gray-500 hover:border-gray-300"
