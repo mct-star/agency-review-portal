@@ -362,7 +362,7 @@ function SummaryCard({
 }) {
   return (
     <div className="workspace-panel flex min-w-0 flex-col p-4 sm:p-5">
-      <p className="min-h-[2.5em] text-xs text-gray-500 sm:min-h-0 sm:text-sm">
+      <p className="min-h-[2.5em] text-xs uppercase tracking-wider text-gray-500 sm:min-h-0">
         {label}
       </p>
       <p className={muted ? "mt-2 text-xl font-medium text-gray-500 [overflow-wrap:anywhere] sm:text-2xl" : "mt-2 text-2xl font-medium tabular-nums [overflow-wrap:anywhere] sm:text-3xl"}>{value}</p>
