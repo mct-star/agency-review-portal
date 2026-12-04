@@ -16,7 +16,8 @@ import {
 } from "@/lib/generation/content-intelligence";
 import { generateQuoteCard, QUOTE_CARD_COLORS } from "@/lib/image/quote-card";
 import { generateCarousel, type CarouselSlide } from "@/lib/image/carousel";
-import { generateSceneQuote, getScenePrompt } from "@/lib/image/scene-quote";
+import { getScenePrompt } from "@/lib/image/scene-quote";
+import { generateSceneQuoteImage, sceneHook } from "@/lib/image/scene-quote-image";
 import { getEffectivePlan } from "@/lib/utils/get-effective-plan";
 import { checkPostLimit, isVisualStyleAllowed, isFaceMatchAllowed } from "@/lib/utils/plan-limits";
 import type { PlanTier } from "@/types/database";
@@ -370,6 +371,7 @@ export async function POST(request: Request) {
     let imageUrl: string | null = null;
     let imagePrompt: string | null = null;
     let carouselImageUrls: string[] | null = null;
+    let imageError: string | null = null;
 
     // Resolve the effective image style for this post type.
     // Per-post-type mapping takes priority, then we check if the default
@@ -638,55 +640,21 @@ export async function POST(request: Request) {
         console.warn("[quick] Carousel generation failed:", carouselErr);
       }
     } else if (isSceneQuote) {
-      // Scene Quote: Gemini generates background scene, then we composite text
+      // Scene Quote: the company image provider draws the scene, then the hook is composited on it.
+      const companyIndustry = (company as Record<string, unknown>)?.industry as string || (company as Record<string, unknown>)?.description as string || undefined;
+      const scenePrompt = getScenePrompt(companyIndustry, topic);
+      imagePrompt = scenePrompt;
       try {
-        const hookText = contentResult.markdownBody?.trim().split("\n")[0] || topic;
-        let cleanHook = hookText.replace(/\*\*/g, "").replace(/\*/g, "").replace(/^#+\s*/, "").replace(/^[""]|[""]$/g, "").trim();
-        const hookWords = cleanHook.split(/\s+/);
-        if (hookWords.length > 12) cleanHook = hookWords.slice(0, 12).join(" ");
-
-        const companyIndustry = (company as Record<string, unknown>)?.industry as string || (company as Record<string, unknown>)?.description as string || undefined;
-        const scenePrompt = getScenePrompt(companyIndustry, topic);
-        imagePrompt = scenePrompt;
-
-        // Generate background with Gemini (or fal.ai fallback)
-        const { createGeminiImageProvider } = await import("@/lib/providers/image-generation/gemini");
-        const geminiKey = process.env.GOOGLE_GEMINI_API_KEY || "";
-        let bgBuffer: Buffer | null = null;
-
-        if (geminiKey) {
-          const gemini = createGeminiImageProvider({ api_key: geminiKey }, {});
-          const bgResult = await gemini.generate({ prompt: scenePrompt, count: 1 });
-          if (bgResult.images.length > 0) {
-            const imgUrl = bgResult.images[0].url;
-            if (imgUrl.startsWith("data:")) {
-              bgBuffer = Buffer.from(imgUrl.split(",")[1], "base64");
-            } else {
-              const res = await fetch(imgUrl);
-              if (res.ok) bgBuffer = Buffer.from(await res.arrayBuffer());
-            }
-          }
-        }
-
-        if (bgBuffer) {
-          const sceneResult = await generateSceneQuote({
-            text: cleanHook,
-            backgroundImage: bgBuffer,
-            accentColor: effectiveColor || company?.brand_color || "#7C3AED",
-          });
-
-          const filename = `scene-quote-${Date.now()}.png`;
-          const storagePath = `images/${companyId}/quick/${filename}`;
-          await supabase.storage.from("content-assets").upload(storagePath, sceneResult.buffer, {
-            contentType: "image/png",
-            upsert: true,
-          });
-          const { data: urlData } = supabase.storage.from("content-assets").getPublicUrl(storagePath);
-          imageUrl = urlData.publicUrl;
-          imagePrompt = `[Scene quote] "${cleanHook}" on ${scenePrompt.slice(0, 100)}`;
-        }
+        imageUrl = await generateSceneQuoteImage({
+          supabase,
+          companyId,
+          hook: sceneHook(contentResult.markdownBody?.trim().split("\n")[0] || topic),
+          scenePrompt,
+          accentColor: effectiveColor || company?.brand_color || "#7C3AED",
+        });
       } catch (sceneErr) {
         console.warn("[quick] Scene quote generation failed:", sceneErr);
+        imageError = "The image could not be made this time. Use Add image to try again.";
       }
     } else if (isSkip) {
       // real_photo style , user provides their own photos, no generation
@@ -820,6 +788,7 @@ export async function POST(request: Request) {
       } catch (imgErr) {
         // Image generation is optional , content is still usable without it
         console.warn("[quick] Image generation failed:", imgErr);
+        imageError = "The image could not be made this time. Use Add image to try again.";
       }
     }
 
@@ -829,6 +798,7 @@ export async function POST(request: Request) {
       firstComment: contentResult.firstComment || null,
       imageUrl,
       imagePending: isSkip && !imageUrl,
+      imageError,
       imagePrompt: imagePrompt || contentResult.imagePrompt || null,
       carouselImageUrls,
       qualityGates,

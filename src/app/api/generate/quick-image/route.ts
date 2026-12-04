@@ -4,6 +4,7 @@ import { requireCompanyUser, createAdminSupabaseClient } from "@/lib/supabase/ad
 import { getImageProvider, resolveProvider } from "@/lib/providers";
 import { enhanceImagePrompt } from "@/lib/providers/image-generation/prompt-enhancer";
 import { generateQuoteCard, QUOTE_CARD_COLORS } from "@/lib/image/quote-card";
+import { generateSceneQuoteImage, sceneHook } from "@/lib/image/scene-quote-image";
 
 /**
  * POST /api/generate/quick-image
@@ -135,6 +136,24 @@ export async function POST(request: Request) {
         { error: err instanceof Error ? err.message : "Quote card generation failed" },
         { status: 500 }
       );
+    }
+  }
+
+  // ── Scene Provocation: scene from the company image provider, hook composited ──
+  if (archetype === "scene_quote") {
+    try {
+      const { data: company } = await supabase.from("companies").select("brand_color").eq("id", companyId).single();
+      const imageUrl = await generateSceneQuoteImage({
+        supabase,
+        companyId,
+        hook: sceneHook(hookText || ""),
+        scenePrompt: imagePrompt,
+        accentColor: company?.brand_color || "#7C3AED",
+      });
+      return NextResponse.json({ imageUrl });
+    } catch (err) {
+      console.error("[quick-image] Scene quote failed:", err);
+      return NextResponse.json({ error: "The image could not be made this time. Please try again." }, { status: 502 });
     }
   }
 
