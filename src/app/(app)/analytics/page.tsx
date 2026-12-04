@@ -191,15 +191,15 @@ export default async function AnalyticsPage() {
       {postTypeBreakdown.length > 0 && (
         <div className="workspace-panel p-6">
           <h2 className="workspace-section-title mb-4">
-            Performance by Post Type
+            Performance by post type
           </h2>
           <div className="space-y-3">
             {postTypeBreakdown.map((pt) => (
               <div key={pt.name} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-1 sm:flex">
-                <span className="col-span-3 truncate text-sm text-gray-600 sm:w-24 sm:shrink-0">
+                <span title={pt.name} className="col-span-3 truncate text-sm text-gray-600 sm:w-32 sm:shrink-0">
                   {pt.name}
                 </span>
-                <div className="flex-1">
+                <div className="flex-1" aria-hidden="true">
                   <div className="h-3 rounded-full bg-gray-200 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all"
@@ -226,15 +226,15 @@ export default async function AnalyticsPage() {
       {dayBreakdown.length > 0 && (
         <div className="workspace-panel p-6">
           <h2 className="workspace-section-title mb-4">
-            Performance by Day of Week
+            Performance by day of week
           </h2>
           <div className="space-y-3">
             {dayBreakdown.map((d) => (
               <div key={d.name} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-1 sm:flex">
-                <span className="col-span-3 text-sm text-gray-600 sm:w-24 sm:shrink-0">
+                <span className="col-span-3 text-sm text-gray-600 sm:w-28 sm:shrink-0">
                   {d.name}
                 </span>
-                <div className="flex-1">
+                <div className="flex-1" aria-hidden="true">
                   <div className="h-3 rounded-full bg-gray-200 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all"
@@ -263,7 +263,7 @@ export default async function AnalyticsPage() {
       <div className="workspace-panel overflow-hidden">
         <div className="border-b border-gray-200 px-6 py-4">
           <h2 id="recent-performance" className="workspace-section-title">
-            Recent Post Performance
+            Recent post performance
           </h2>
         </div>
         {rows.length === 0 ? (
@@ -277,14 +277,14 @@ export default async function AnalyticsPage() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-gray-200 bg-[var(--surface)]">
-                  <th scope="col" className="px-6 py-3 font-medium text-gray-500">Post</th>
-                  <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Likes</th>
-                  <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Comments</th>
-                  <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Shares</th>
-                  <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Engagement</th>
-                  <th scope="col" className="px-4 py-3 font-medium text-gray-500">Day</th>
-                  <th scope="col" className="px-4 py-3 font-medium text-gray-500">Published</th>
-                  <th scope="col" className="py-3 pl-4 pr-6 font-medium text-gray-500 text-right">Polls</th>
+                  <th scope="col" className="px-6 py-3 text-xs font-medium text-gray-600 sm:text-sm">Post</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-medium text-gray-600 sm:text-sm text-right">Likes</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-medium text-gray-600 sm:text-sm text-right">Comments</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-medium text-gray-600 sm:text-sm text-right">Shares</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-medium text-gray-600 sm:text-sm text-right">Engagement</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-medium text-gray-600 sm:text-sm">Day</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-medium text-gray-600 sm:text-sm">Published</th>
+                  <th scope="col" className="py-3 pl-4 pr-6 text-xs font-medium text-gray-600 sm:text-sm text-right">Polls</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -297,8 +297,8 @@ export default async function AnalyticsPage() {
                   const totalInteractions = row.likes + row.comments + row.shares;
 
                   return (
-                    <tr key={row.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-3 max-w-xs truncate font-medium text-gray-900">
+                    <tr key={row.id} className="hover:bg-gray-50 focus-within:bg-gray-50">
+                      <td title={title} className="px-6 py-3 max-w-xs truncate font-medium text-gray-900">
                         {title}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums text-gray-700">
@@ -323,10 +323,10 @@ export default async function AnalyticsPage() {
                           {totalInteractions}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-gray-500">
+                      <td className="px-4 py-3 text-gray-600">
                         {row.day_of_week ? row.day_of_week.slice(0, 3) : "-"}
                       </td>
-                      <td className="px-4 py-3 text-gray-500">
+                      <td className="px-4 py-3 text-gray-600">
                         {row.posted_at
                           ? new Date(row.posted_at).toLocaleDateString("en-GB", {
                               day: "numeric",
@@ -334,7 +334,7 @@ export default async function AnalyticsPage() {
                             })
                           : "-"}
                       </td>
-                      <td className="py-3 pl-4 pr-6 text-right text-gray-500 tabular-nums">
+                      <td className="py-3 pl-4 pr-6 text-right text-gray-600 tabular-nums">
                         {row.poll_count}
                       </td>
                     </tr>
