@@ -66,11 +66,11 @@ function LoginForm() {
   return (
     <div className="w-full max-w-sm space-y-8 rounded-xl bg-[#fffefa] p-8 shadow-sm border border-[#deded5]">
       <div className="text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+        <h1 className="text-2xl font-bold tracking-tight text-[#1d2021]">
           AGENCY
         </h1>
-        <p className="mt-1 text-sm text-gray-500">Content Platform</p>
-        <p className="mt-3 text-xs text-gray-500">
+        <p className="mt-1 text-sm text-[#626363]">Content Platform</p>
+        <p className="mt-3 text-xs text-[#626363]">
           One voice. Your voice. Every week. Without the work.
         </p>
       </div>
@@ -95,7 +95,7 @@ function LoginForm() {
                 options: { redirectTo: `${window.location.origin}/auth/callback` },
               });
             }}
-            className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 bg-white px-4 py-3 text-base font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
+            className="flex w-full items-center justify-center gap-3 rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-4 py-3 text-base font-semibold text-[#424846] shadow-sm hover:bg-[#f5f4ef] transition-colors"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
@@ -107,13 +107,13 @@ function LoginForm() {
           </button>
 
           <div className="relative my-2">
-            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200" /></div>
-            <div className="relative flex justify-center"><span className="bg-[#fffefa] px-3 text-xs text-gray-500">or sign in with email</span></div>
+            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-[#deded5]" /></div>
+            <div className="relative flex justify-center"><span className="bg-[#fffefa] px-3 text-xs text-[#626363]">or sign in with email</span></div>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="email" className="block text-sm font-medium text-[#424846]">
                 Email address
               </label>
               <input
@@ -123,13 +123,13 @@ function LoginForm() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.com"
                 required
-                className="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
               />
             </div>
 
             {loginMode === "password" && (
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="password" className="block text-sm font-medium text-[#424846]">
                   Password
                 </label>
                 <input
@@ -139,7 +139,7 @@ function LoginForm() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Your password"
                   required
-                  className="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                 />
               </div>
             )}
@@ -160,7 +160,7 @@ function LoginForm() {
               <button
                 type="button"
                 onClick={() => setLoginMode(loginMode === "password" ? "magic" : "password")}
-                className="min-h-11 text-sm text-gray-500 hover:text-gray-600 transition-colors"
+                className="min-h-11 text-sm text-[#626363] hover:text-[#424846] transition-colors"
               >
                 {loginMode === "password" ? "Use magic link instead" : "Use password instead"}
               </button>
@@ -210,10 +210,10 @@ export default function LoginPage() {
       <Suspense fallback={
         <div className="w-full max-w-sm space-y-8 rounded-xl bg-[#fffefa] p-8 shadow-sm border border-[#deded5]">
           <div className="text-center">
-            <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+            <h1 className="text-2xl font-bold tracking-tight text-[#1d2021]">
               AGENCY Bristol
             </h1>
-            <p className="mt-1 text-sm text-gray-500">Content Platform</p>
+            <p className="mt-1 text-sm text-[#626363]">Content Platform</p>
           </div>
         </div>
       }>

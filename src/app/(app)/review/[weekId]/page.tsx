@@ -125,9 +125,9 @@ export default async function WeekReviewPage({ params }: PageProps) {
 
       {/* Header */}
       <div className="rounded-lg border border-gray-200 bg-white p-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <h1 className="text-2xl font-bold text-gray-900">
                 {formatWeekLabel(week.date_start, week.week_number, " Review")}
               </h1>
@@ -154,12 +154,12 @@ export default async function WeekReviewPage({ params }: PageProps) {
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
             <a
               href={`/api/generate/report/preview?weekId=${weekId}&companyId=${company.id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-md border border-violet-200 bg-violet-50 px-3 py-1.5 text-sm font-medium text-violet-700 transition-colors hover:bg-violet-100"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-violet-200 bg-violet-50 px-3 py-1.5 text-sm font-medium text-violet-700 transition-colors hover:bg-violet-100"
             >
               Preview Report
             </a>
@@ -167,7 +167,7 @@ export default async function WeekReviewPage({ params }: PageProps) {
               href={`/api/generate/report?weekId=${weekId}&companyId=${company.id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-md border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-medium text-sky-700 transition-colors hover:bg-sky-100"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-medium text-sky-700 transition-colors hover:bg-sky-100"
             >
               Strategy Report
             </a>

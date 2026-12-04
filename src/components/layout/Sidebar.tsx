@@ -203,7 +203,7 @@ export default function Sidebar({ user, platformLogoUrl, companyPlan = "free", c
                         active
                           ? activeClass
                           : item.highlight
-                          ? "text-violet-600 hover:bg-violet-50 hover:text-violet-700"
+                          ? "text-gray-700 hover:bg-violet-50 hover:text-gray-900 [&>svg]:text-violet-700"
                           : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                       }`}
                     >

@@ -750,7 +750,7 @@ export default function QuickGenerate({
                     }
                   }}
                   aria-label="Select company"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                 >
                   {companies.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
@@ -766,7 +766,7 @@ export default function QuickGenerate({
                     value={selectedPerson?.id || ""}
                     onChange={(e) => setSelectedPersonId(e.target.value || null)}
                     aria-label="Select spokesperson"
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                    className="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                   >
                     {companyPeople.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -797,7 +797,7 @@ export default function QuickGenerate({
                   }
                 }}
                 aria-label="Posting as"
-                className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                className="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
               >
                 <optgroup label="Brand Page">
                   <option value="__company__">{selectedCompany.name} (Company Page)</option>
@@ -863,7 +863,7 @@ export default function QuickGenerate({
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setTopicMode(mode.id)}
-                    className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-medium transition-colors sm:text-sm ${
+                    className={`inline-flex min-h-[52px] min-w-0 items-center justify-center gap-1.5 rounded-md px-2 py-2 text-center text-xs font-medium transition-colors sm:min-h-11 sm:text-sm ${
                       isActive
                         ? "bg-white text-violet-700 shadow-sm ring-1 ring-violet-500"
                         : "text-gray-500 hover:text-gray-700"
@@ -872,7 +872,7 @@ export default function QuickGenerate({
                     <svg className="hidden h-3.5 w-3.5 shrink-0 sm:block" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d={mode.icon} />
                     </svg>
-                    <span className="leading-4">{mode.label}</span>
+                    <span className="leading-tight">{mode.label}</span>
                   </button>
                 );
               })}

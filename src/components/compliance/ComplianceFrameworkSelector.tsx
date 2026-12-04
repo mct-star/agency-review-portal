@@ -78,7 +78,7 @@ export default function ComplianceFrameworkSelector({ companyId, currentFramewor
       <button
         onClick={handleSave}
         disabled={saving}
-        className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-slate-700 disabled:opacity-50 transition-colors"
+        className="workspace-button min-h-[44px]"
       >
         {saving ? "Saving..." : saved ? "Saved" : "Save"}
       </button>

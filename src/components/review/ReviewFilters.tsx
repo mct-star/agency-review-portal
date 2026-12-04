@@ -54,15 +54,15 @@ export default function ReviewFilters() {
           name="q"
           type="search"
           aria-label="Search weeks and recent posts"
-          placeholder="Search weeks and recent posts"
+          placeholder="Search weeks and posts"
           defaultValue={currentSearch}
-          className="min-h-12 w-full rounded-lg border border-gray-200 bg-white py-2 pl-10 pr-24 text-ellipsis text-base text-gray-900 placeholder-gray-500"
+          className="min-h-12 w-full rounded-lg border border-gray-200 bg-white py-2 pl-10 pr-[4.5rem] text-ellipsis text-base text-gray-900 placeholder-gray-500"
         />
-        <button type="submit" className="absolute right-1 top-1/2 -translate-y-1/2 min-h-11 rounded-md px-3 text-sm font-medium text-gray-700 hover:bg-gray-100">Search</button>
+        <button type="submit" className="absolute right-1 top-1/2 -translate-y-1/2 min-h-11 rounded-md px-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100">Search</button>
       </form>
 
       {/* Filter buttons */}
-      <div className="-mx-1 flex w-full gap-1 overflow-x-auto px-1 py-1.5 sm:mx-0 sm:w-auto sm:flex-wrap sm:px-0" aria-label="Filter by status">
+      <div className="-mx-1 flex w-full gap-1 overflow-x-auto py-1.5 pl-1 pr-6 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:mx-0 sm:w-auto sm:flex-wrap sm:px-0 sm:pr-0 sm:[mask-image:none]" aria-label="Filter by status">
         {FILTER_OPTIONS.map((option) => (
           <button
             key={option.value}

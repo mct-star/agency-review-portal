@@ -64,7 +64,7 @@ export default async function NotificationsPage() {
       </div>
 
       {rows.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500">Nothing yet. We will tell you here when a post or a photo is waiting for you.</p>
+        <p className="workspace-panel workspace-panel-dashed p-8 text-center text-sm text-gray-600">Nothing yet. We will tell you here when a post or a photo is waiting for you.</p>
       ) : (
         <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white">
           {rows.map((n) => {

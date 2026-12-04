@@ -135,7 +135,7 @@ export default function ComplianceDocuments({ companyId }: Props) {
         </div>
         <button
           onClick={() => setShowUpload(!showUpload)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-slate-700 transition-colors"
+          className="workspace-button min-h-[44px]"
         >
           <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <line x1="12" y1="5" x2="12" y2="19" />
