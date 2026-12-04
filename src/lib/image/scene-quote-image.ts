@@ -34,7 +34,9 @@ export function sceneHook(firstLine: string): string {
 
 /** Background only, so it can start before the post text exists. */
 export async function generateSceneBackground(companyId: string, scenePrompt: string): Promise<Buffer> {
-  const { provider } = await getImageProvider(companyId);
+  const { provider, providerName } = await getImageProvider(companyId);
+  // The Gemini image provider still calls the retired Imagen 3 endpoint.
+  if (providerName === "gemini_imagen") throw new Error("This company's image provider (Gemini Imagen 3) is retired. Choose fal.ai in API Providers.");
   const result = await provider.generate({
     prompt: `${scenePrompt} No text, letters or numbers anywhere in the image.`,
     style: "editorial_photography",

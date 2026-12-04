@@ -88,8 +88,8 @@ export function getEffectiveProvider(
 ): "gemini_imagen" | "fal_flux" | "openai_gpt_image" {
   // The Gemini image route called Imagen 3 (imagen-3.0-generate-002), which
   // Google retired; its fallback asked a text-only Gemini model for an image
-  // and always came back empty. Every routed image goes to the company's
-  // fal.ai provider until a current Google image model is wired and tested.
+  // and always came back empty. Routed images go to the company's own image
+  // provider (fal.ai for AGENCY) until a current Google model is wired and tested.
   if (preferred === "gemini_imagen") return "fal_flux";
   return preferred;
 }

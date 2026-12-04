@@ -252,7 +252,7 @@ export default function QuickGenerate({
   const [topicMode, setTopicMode] = useState<TopicMode>("type_own");
   const [topicModeHydrated, setTopicModeHydrated] = useState(false);
   // Why a post that should have an image has none (shown with Add image).
-  const [imageError, setImageError] = useState<string | null>(null);
+  const [imageNote, setImageNote] = useState<{ error: string | null; skipped: boolean } | null>(null);
 
   // Hydrate topicMode from localStorage once on mount
   useEffect(() => {
@@ -392,7 +392,7 @@ export default function QuickGenerate({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             companyId: selectedCompany.id,
-            imagePrompt: imagePrompt || topic.trim(),
+            imagePrompt: imagePrompt || topic.trim() || (editing ? editedText : result?.postText || "").trim().split("\n")[0] || "A professional scene",
             archetype,
             aspectRatio,
             postTypeSlug: selectedPostType.slug,
@@ -403,7 +403,7 @@ export default function QuickGenerate({
         if (!res.ok) throw new Error(data.error || "Image regeneration failed");
         if (data.imageUrl) {
           setCurrentImageUrl(data.imageUrl);
-          setImageError(null);
+          setImageNote(null);
         }
       }
     } catch (err) {
@@ -530,7 +530,7 @@ export default function QuickGenerate({
       setEditedFirstComment(data.firstComment || "");
       setCurrentImageUrl(generated.imageUrl);
       setImagePrompt(data.imagePrompt || null);
-      setImageError(generated.imageUrl ? null : (data.imageError || null));
+      setImageNote(generated.imageUrl ? null : { error: data.imageError || null, skipped: data.imagePending === true });
       setEditing(false);
       setMacPieceId(null);
       setReviewPieceId(null);
@@ -1464,10 +1464,13 @@ export default function QuickGenerate({
               </div>
 
               {/* No image yet: say so and offer to make one, instead of silently showing none */}
-              {!currentImageUrl && selectedPostType?.medium === "image" && !["text_only", "meme_card"].includes(selectedPostType.archetype) && (
+              {/* Only for AI-made images: text-only, meme, real-photo and programmatic cards are left alone */}
+              {!currentImageUrl && !imageNote?.skipped && selectedPostType?.medium === "image"
+                && !["text_only", "meme_card", "carousel"].includes(selectedPostType.archetype)
+                && !selectedPostType.archetype.startsWith("quote_card") && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
                   <p className="text-sm text-amber-900">
-                    {imageError || `This ${selectedPostType.label} post has no image yet.`}
+                    {imageNote?.error || `This ${selectedPostType.label} post has no image yet.`}
                   </p>
                   <button
                     type="button"
