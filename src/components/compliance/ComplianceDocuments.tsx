@@ -119,8 +119,8 @@ export default function ComplianceDocuments({ companyId }: Props) {
   }
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+    <div className="workspace-panel">
+      <div className="flex flex-col gap-3 border-b border-gray-100 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <svg className="h-5 w-5 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -196,14 +196,14 @@ export default function ComplianceDocuments({ companyId }: Props) {
           <div className="flex justify-end gap-2">
             <button
               onClick={() => setShowUpload(false)}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"
+              className="workspace-button workspace-button-secondary"
             >
               Cancel
             </button>
             <button
               onClick={handleUpload}
               disabled={uploading || !uploadName || !fileRef.current?.files?.length}
-              className="rounded-lg bg-violet-600 px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-violet-700 disabled:opacity-50 transition-colors"
+              className="workspace-button"
             >
               {uploading ? "Uploading..." : "Upload"}
             </button>

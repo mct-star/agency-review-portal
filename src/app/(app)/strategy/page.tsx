@@ -65,8 +65,8 @@ export default async function StrategyPage() {
         {!hasSession ? (
           /* ───── No strategy yet ───── */
           <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-            <div className="h-1.5 bg-violet-600" />
-            <div className="px-8 py-16 text-center">
+            <div className="h-1.5 bg-[var(--purple-ink)]" />
+            <div className="px-5 py-10 text-center sm:px-8 sm:py-16">
               <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-violet-50 mb-6">
                 <svg className="h-10 w-10 text-violet-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -75,24 +75,24 @@ export default async function StrategyPage() {
               <h1 className="text-3xl font-bold tracking-tight text-gray-900">
                 Build Your Content Strategy
               </h1>
-              <p className="mt-4 text-lg text-gray-500 max-w-xl mx-auto">
+              <p className="mt-4 text-base text-gray-600 max-w-xl mx-auto sm:text-lg">
                 A guided 8-step interview that produces a professional content strategy document.
                 We will ask about your audience, positioning, voice, and content rhythm, then
                 generate a strategy you can share with your team.
               </p>
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-sm text-gray-500">
+              <ol className="mx-auto mt-6 grid max-w-xs grid-cols-1 gap-2 text-left text-sm text-gray-600 sm:max-w-none sm:flex sm:flex-wrap sm:justify-center sm:gap-3">
                 {STEP_LABELS.map((label, i) => (
-                  <span key={i} className="flex items-center gap-1.5">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500">
+                  <li key={i} className="flex items-center gap-1.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-500">
                       {i + 1}
                     </span>
                     {label}
-                  </span>
+                  </li>
                 ))}
-              </div>
+              </ol>
               <Link
                 href="/strategy/interview"
-                className="mt-8 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-8 py-4 text-lg font-semibold text-white shadow-lg transition-all hover:bg-violet-700 hover:shadow-xl hover:scale-[1.02]"
+                className="workspace-button mt-8 px-6! text-base!"
               >
                 Start Strategy Interview
                 <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">

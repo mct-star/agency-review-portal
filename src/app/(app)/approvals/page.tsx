@@ -96,7 +96,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
 
   const nothing = pieces.length === 0 && !photosWaiting && approvedPieces.length === 0;
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="space-y-6">
       <div>
         <h1 className="workspace-title">Waiting for you</h1>
         <p className="workspace-description">{company.name}. Nothing here goes out until you approve it.</p>
@@ -124,7 +124,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           Nothing is waiting. <Link href="/generate/quick" className="text-violet-700 underline">Write a post</Link> or check back tomorrow morning.
         </div>
       ) : (
-        <ul className="space-y-4">
+        <ul className="max-w-5xl space-y-4">
           {pieces.map((p) => <ApprovalCard key={p.id} piece={p} companyId={companyId} />)}
         </ul>
       )}

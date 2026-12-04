@@ -41,7 +41,7 @@ export default function PanelRow({ row }: { row: ActionRow }) {
 
   const toneClass = (tone?: Verb["tone"]) =>
     tone === "danger"
-      ? "border-red-200 text-red-700 hover:bg-red-50"
+      ? "workspace-button workspace-button-danger"
       : tone === "primary"
         ? "workspace-button"
         : "workspace-button workspace-button-secondary";
@@ -70,7 +70,7 @@ export default function PanelRow({ row }: { row: ActionRow }) {
               type="button"
               disabled={busy !== null}
               onClick={() => run(verb)}
-              className={`min-h-11 rounded-lg border px-3 text-xs font-medium disabled:opacity-50 ${toneClass(verb.tone)}`}
+              className={`min-h-11 disabled:opacity-50 ${toneClass(verb.tone)}`}
             >
               {busy === verb.label ? "Working..." : verb.label}
             </button>

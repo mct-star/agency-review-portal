@@ -29,7 +29,7 @@ function UpgradeContent() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
       <div className="w-full max-w-md">
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
+        <div className="workspace-panel p-6 sm:p-8">
           {/* Lock icon */}
           <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-gray-100">
             <svg className="h-8 w-8 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -56,11 +56,7 @@ function UpgradeContent() {
           <div className="mt-8 space-y-3">
             <a
               href="mailto:mct@agencybristol.com?subject=Content%20platform%20plan"
-              className={`block w-full rounded-lg px-4 py-3 text-center text-sm font-semibold text-white transition-colors ${
-                plan === "agency"
-                  ? "bg-purple-600 hover:bg-purple-700"
-                  : "bg-violet-600 hover:bg-violet-700"
-              }`}
+              className="workspace-button w-full"
             >
               Talk to us about your plan
             </a>

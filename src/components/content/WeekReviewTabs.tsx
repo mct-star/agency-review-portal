@@ -215,8 +215,8 @@ export default function WeekReviewTabs({
               return (
                 <div key={piece.id} className="rounded-lg border border-gray-200 bg-white">
                   {/* Piece header — always visible */}
-                  <div className="flex items-center justify-between border-b border-gray-100 p-4">
-                    <div className="flex items-center gap-3">
+                  <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 items-center gap-3">
                       {/* Day badge */}
                       <div className="flex flex-col items-center rounded-lg bg-gray-50 px-3 py-1.5">
                         <span className="text-[10px] font-medium uppercase text-gray-500">
@@ -228,9 +228,9 @@ export default function WeekReviewTabs({
                           </span>
                         )}
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <h3 className="text-sm font-semibold text-gray-900">{piece.title}</h3>
-                        <div className="flex items-center gap-2 mt-0.5">
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5">
                           {showFeedChips && (
                             <span
                               data-feed={pieceFeed(piece.post_type)}
@@ -276,7 +276,7 @@ export default function WeekReviewTabs({
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
                       {/* Image thumbnail */}
                       {previewImage && (
                         <img src={previewImage} alt="" className="h-10 w-10 rounded-md object-cover border border-gray-200" />
@@ -286,7 +286,7 @@ export default function WeekReviewTabs({
                         <button
                           onClick={() => handleGenerateImage(piece.id, piece.company_id)}
                           disabled={isGenerating}
-                          className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[10px] font-medium text-amber-700 transition-colors hover:bg-amber-100 disabled:opacity-50"
+                          className="min-h-[44px] rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-100 disabled:opacity-50"
                         >
                           {isGenerating ? (
                             <span className="flex items-center gap-1">
@@ -307,10 +307,10 @@ export default function WeekReviewTabs({
                       >
                         {STATUS_LABELS[piece.approval_status] || piece.approval_status}
                       </span>
-                      <a href={`/content/${piece.id}`} className="text-xs font-medium text-violet-700 hover:underline">Open to approve</a>
+                      <a href={`/content/${piece.id}`} className="workspace-button">Open to approve</a>
                       <button
                         onClick={() => toggleExpand(piece.id)}
-                        className="rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50"
+                        className="workspace-button workspace-button-secondary"
                       >
                         {isExpanded ? "Collapse" : "Preview"}
                       </button>
@@ -376,10 +376,10 @@ export default function WeekReviewTabs({
                 )}
 
                 <div className="border-b border-gray-100 p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
                       <h2 className="text-lg font-bold text-gray-900">{piece.title}</h2>
-                      <div className="mt-1 flex items-center gap-2 text-sm text-gray-500">
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-500">
                         {piece.post_type && (
                           <span className="rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium text-purple-600">
                             {getPostTypeLabel(piece.post_type)}
@@ -398,11 +398,11 @@ export default function WeekReviewTabs({
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {websitePreview && (
                         <a href={websitePreview} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-violet-700 hover:underline">Website preview</a>
                       )}
-                      <a href={`/content/${piece.id}`} className="text-xs font-medium text-violet-700 hover:underline">Open to approve</a>
+                      <a href={`/content/${piece.id}`} className="workspace-button">Open to approve</a>
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-medium ${
                           STATUS_STYLES[piece.approval_status] || STATUS_STYLES.pending

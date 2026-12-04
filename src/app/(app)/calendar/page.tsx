@@ -37,7 +37,7 @@ async function VenueDays({ companyId, timezone }: { companyId: string; timezone:
       <div>
         <p className="workspace-eyebrow">See the bigger picture</p>
         <h1 className="workspace-title">The next two weeks</h1>
-        <p className="mt-1 text-sm text-gray-600">Every post with a day, one day under the next. Tap Move to put a post on another day.</p>
+        <p className="workspace-description">Every post with a day, one day under the next. Tap Move to put a post on another day.</p>
       </div>
       <DayList days={groupByDay(posts, dates, today)} firstDate={today} />
     </div>

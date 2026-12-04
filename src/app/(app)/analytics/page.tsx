@@ -160,7 +160,7 @@ export default async function AnalyticsPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <SummaryCard
           label="Posts Tracked"
           value={totalPosts.toString()}
@@ -239,7 +239,7 @@ export default async function AnalyticsPage() {
                     <div
                       className="h-full rounded-full transition-all"
                       style={{
-                        background: "var(--purple)",
+                        background: "var(--purple-ink)",
                         width: `${(d.avgEngagement / maxDayEngagement) * 100}%`,
                       }}
                     />
@@ -361,11 +361,11 @@ function SummaryCard({
   muted?: boolean;
 }) {
   return (
-    <div className="workspace-panel p-5">
+    <div className="workspace-panel min-w-0 p-4 sm:p-5">
       <p className="workspace-eyebrow">
         {label}
       </p>
-      <p className={muted ? "mt-2 text-xl font-medium text-gray-500" : "mt-2 text-3xl font-medium tabular-nums"}>{value}</p>
+      <p className={muted ? "mt-2 text-lg font-medium text-gray-500 [overflow-wrap:anywhere] sm:text-xl" : "mt-2 text-2xl font-medium tabular-nums [overflow-wrap:anywhere] sm:text-3xl"}>{value}</p>
       {sublabel && (
         <p className="mt-1 text-xs text-gray-600">{sublabel}</p>
       )}
