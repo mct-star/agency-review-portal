@@ -24,7 +24,7 @@ const SLUG_COLORS: Record<string, string> = {
   launch_story: "bg-[#41CDA9]",
   if_i_was: "bg-[#A27BF9]",
   contrarian: "bg-[#41C9FE]",
-  tactical: "bg-[#DB2777]",
+  tactical: "bg-[#C2410C]",
   founder_friday: "bg-[#F59E0B]",
   blog_teaser: "bg-[#059669]",
   personal_update: "bg-[#E11D48]",

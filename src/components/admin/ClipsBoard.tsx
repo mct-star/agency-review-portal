@@ -342,7 +342,7 @@ function ClipCardView({ clip, pending, errorMessage, onProcess }: ClipCardViewPr
               value={captionStyle}
               onChange={(e) => setCaptionStyle(e.target.value as CaptionStyle)}
               disabled={buttonDisabled}
-              className="min-h-11 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 disabled:bg-gray-50 disabled:text-gray-500"
+              className="min-h-11 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-500"
             >
               {CAPTION_STYLE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>

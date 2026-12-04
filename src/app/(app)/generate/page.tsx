@@ -962,27 +962,27 @@ export default function GeneratePage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold text-gray-900">Generate Content</h1>
-          <span className="rounded-full bg-gradient-to-r from-purple-500 to-sky-500 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+          <h1 className="workspace-title">Generate Content</h1>
+          <span className="rounded-full bg-violet-100 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-violet-800">
             Copy Magic
           </span>
         </div>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="workspace-description">
           Powered by your content strategy, voice profile, and production-tested atom templates.
         </p>
       </div>
 
       {/* Step indicators */}
-      <div className="flex items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3 text-sm">
         {(["company", "scope", "configure", "generating"] as Step[]).map((s, i) => {
           const allSteps: Step[] = ["company", "scope", "configure", "generating"];
           const currentIdx = allSteps.indexOf(step);
           return (
             <div key={s} className="flex items-center gap-2">
-              {i > 0 && <div className="h-px w-6 bg-gray-200" />}
+              {i > 0 && <div className="hidden h-px w-6 bg-gray-200 sm:block" />}
               <div
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
-                  step === s ? "bg-sky-600 text-white"
+                  step === s ? "bg-[var(--purple-ink)] text-white"
                     : currentIdx > i ? "bg-green-500 text-white"
                     : "bg-gray-200 text-gray-500"
                 }`}
@@ -993,7 +993,7 @@ export default function GeneratePage() {
                   </svg>
                 ) : i + 1}
               </div>
-              <span className={`text-xs ${step === s ? "font-semibold text-gray-900" : "text-gray-500"}`}>
+              <span className={`text-xs ${step === s ? "font-semibold text-gray-900" : "hidden text-gray-500 sm:inline"}`}>
                 {STEP_LABELS[s]}
               </span>
             </div>
@@ -1016,7 +1016,7 @@ export default function GeneratePage() {
                   <select
                     value={selectedCompanyId}
                     onChange={(e) => handleSelectCompany(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                   >
                     <option value="">Select a company...</option>
                     {companies.map((c) => (
@@ -1033,7 +1033,7 @@ export default function GeneratePage() {
                   <select
                     value={selectedPersonId}
                     onChange={(e) => setSelectedPersonId(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                   >
                     <option value={COMPANY_PAGE_ID}>
                       {selectedCompany?.name || "Company Page"}
@@ -1093,7 +1093,7 @@ export default function GeneratePage() {
           {selectedCompanyId && selectedPersonId && (
             <button
               onClick={() => setStep("scope")}
-              className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-sky-700"
+              className="workspace-button"
             >
               Continue
               <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1125,7 +1125,7 @@ export default function GeneratePage() {
                   {selectedPerson.profile_picture_url ? (
                     <img src={selectedPerson.profile_picture_url} alt={selectedPerson.name} className="h-full w-full object-cover" />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gray-100 text-[9px] font-bold text-gray-500">
+                    <div className="flex h-full w-full items-center justify-center bg-gray-100 text-xs font-bold text-gray-500">
                       {selectedPerson.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
                     </div>
                   )}
@@ -1138,7 +1138,7 @@ export default function GeneratePage() {
                 {!isCompanyPage && <p className="text-xs text-gray-500">{selectedCompany?.name}</p>}
                 {isCompanyPage && <p className="text-xs text-gray-500">Company page</p>}
               </div>
-              <button onClick={() => setStep("company")} className="ml-auto text-xs text-sky-600 hover:text-sky-700">Change</button>
+              <button onClick={() => setStep("company")} className="ml-auto inline-flex min-h-11 items-center text-xs text-violet-700 hover:text-violet-900">Change</button>
             </div>
           )}
 
@@ -1175,7 +1175,7 @@ export default function GeneratePage() {
                       <div>
                         <div className="flex items-center gap-2">
                           <h3 className="font-semibold text-gray-500">{opt.label}</h3>
-                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[9px] font-semibold uppercase text-gray-500">
+                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold uppercase text-gray-500">
                             {opt.minPlan}+
                           </span>
                         </div>
@@ -1190,10 +1190,10 @@ export default function GeneratePage() {
                 <button
                   key={opt.id}
                   onClick={() => handleSelectScope(opt.id)}
-                  className="group rounded-lg border border-gray-200 bg-white p-5 text-left transition-all hover:border-sky-300 hover:bg-sky-50/30 hover:shadow-sm"
+                  className="group rounded-lg border border-gray-200 bg-white p-5 text-left transition-all hover:border-violet-300 hover:bg-violet-50/30 hover:shadow-sm"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500 transition-colors group-hover:bg-sky-100 group-hover:text-sky-600">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500 transition-colors group-hover:bg-violet-100 group-hover:text-violet-700">
                       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                         <path strokeLinecap="round" strokeLinejoin="round" d={opt.icon} />
                       </svg>
@@ -1256,7 +1256,7 @@ export default function GeneratePage() {
                   {/* Quarter filter for topic bank */}
                   {topicMode === "bank" && topics.length > 12 && (
                     <div className="mt-2 flex items-center gap-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Quarter:</span>
+                      <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">Quarter:</span>
                       <div className="flex rounded-md border border-gray-200 p-0.5 bg-gray-50">
                         {[1, 2, 3, 4].map((q) => (
                           <button
@@ -1271,7 +1271,7 @@ export default function GeneratePage() {
                           </button>
                         ))}
                       </div>
-                      <span className="text-[10px] text-gray-500">
+                      <span className="text-xs text-gray-500">
                         {(() => {
                           const topicsPerQ = Math.ceil(topics.length / 4);
                           const start = (selectedQuarter - 1) * topicsPerQ;
@@ -1301,15 +1301,15 @@ export default function GeneratePage() {
                           onClick={() => handleSelectTopic(topic.id)}
                           className={`w-full rounded-lg border px-3 py-2.5 text-left transition-colors ${
                             selectedTopicId === topic.id
-                              ? "border-sky-400 bg-sky-50 ring-1 ring-sky-200"
+                              ? "border-violet-400 bg-violet-50 ring-1 ring-violet-200"
                               : topic.is_used
                               ? "border-gray-100 bg-gray-50 opacity-60 hover:opacity-80 hover:border-gray-200"
-                              : "border-gray-200 hover:border-sky-300 hover:bg-sky-50/30"
+                              : "border-gray-200 hover:border-violet-300 hover:bg-violet-50/30"
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <span className="text-[10px] text-gray-500 font-mono">#{topic.topic_number}</span>
+                              <span className="text-xs text-gray-500 font-mono">#{topic.topic_number}</span>
                               <p className="text-sm font-medium text-gray-900 leading-snug mt-0.5">{topic.title}</p>
                               {topic.description && (
                                 <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">{topic.description}</p>
@@ -1317,10 +1317,10 @@ export default function GeneratePage() {
                             </div>
                             <div className="flex flex-col items-end gap-1 shrink-0">
                               {topic.pillar && (
-                                <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-600">{topic.pillar}</span>
+                                <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600">{topic.pillar}</span>
                               )}
                               {topic.is_used && (
-                                <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-600">Used</span>
+                                <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-600">Used</span>
                               )}
                             </div>
                           </div>
@@ -1337,7 +1337,7 @@ export default function GeneratePage() {
                         ? "e.g. Why clinical champions are the hidden buyers in MedTech"
                         : "e.g. The 12-minute supplier meeting problem"
                       }
-                      className="mt-1.5 block w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                      className="mt-1.5 block w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none"
                     />
                   )}
                 </div>
@@ -1373,7 +1373,7 @@ export default function GeneratePage() {
                       type="date"
                       value={singleDate}
                       onChange={(e) => setSingleDate(e.target.value)}
-                      className="mt-1 block w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                      className="mt-1 block w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none"
                     />
                   </div>
                   <div className="w-36">
@@ -1382,12 +1382,12 @@ export default function GeneratePage() {
                       type="time"
                       value={singleTime}
                       onChange={(e) => setSingleTime(e.target.value)}
-                      className="mt-1 block w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                      className="mt-1 block w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none"
                     />
                   </div>
                 </div>
                 {singleDate && (
-                  <p className="text-xs text-sky-600">
+                  <p className="text-xs text-violet-700">
                     Scheduled for{" "}
                     {new Date(singleDate + "T" + singleTime).toLocaleDateString("en-GB", {
                       weekday: "long",
@@ -1420,9 +1420,9 @@ export default function GeneratePage() {
                         onClick={() => handleSelectWeekDate(sundayStr)}
                         className={`rounded-lg border p-3 text-left transition-colors ${
                           isSelected
-                            ? "border-sky-400 bg-sky-50 ring-1 ring-sky-200"
+                            ? "border-violet-400 bg-violet-50 ring-1 ring-violet-200"
                             : calWeek
-                            ? "border-gray-200 bg-white hover:border-sky-300 hover:bg-sky-50/30"
+                            ? "border-gray-200 bg-white hover:border-violet-300 hover:bg-violet-50/30"
                             : "border-gray-100 bg-gray-50/50 hover:border-gray-200 hover:bg-white"
                         }`}
                       >
@@ -1439,10 +1439,10 @@ export default function GeneratePage() {
                           </div>
                           <div className="flex flex-col items-end gap-1 shrink-0">
                             {calWeek?.pillar && (
-                              <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-600">{calWeek.pillar}</span>
+                              <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600">{calWeek.pillar}</span>
                             )}
                             {calWeek?.theme && (
-                              <span className="rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium text-purple-600">{calWeek.theme}</span>
+                              <span className="rounded bg-purple-50 px-1.5 py-0.5 text-xs font-medium text-purple-600">{calWeek.theme}</span>
                             )}
                           </div>
                         </div>
@@ -1454,7 +1454,7 @@ export default function GeneratePage() {
 
               {/* Cohesive subject for selected week */}
               {selectedWeekStart && isCohesive && (
-                <div className="rounded-lg border border-sky-200 bg-sky-50 p-4">
+                <div className="rounded-lg border border-violet-200 bg-violet-50 p-4">
                   <h3 className="text-sm font-semibold text-gray-900">Week Subject</h3>
                   <p className="mt-1 text-xs text-gray-500">
                     Every post this week explores this subject from a different angle.
@@ -1464,7 +1464,7 @@ export default function GeneratePage() {
                     value={weekSubject}
                     onChange={(e) => setWeekSubject(e.target.value)}
                     placeholder="e.g. Patient referral pathways in MedTech procurement"
-                    className="mt-2 block w-full rounded-md border border-sky-200 bg-white px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                    className="mt-2 block w-full rounded-md border border-violet-200 bg-white px-3 py-2 text-sm focus:border-violet-500 focus:outline-none"
                   />
                 </div>
               )}
@@ -1489,8 +1489,8 @@ export default function GeneratePage() {
                         onClick={() => handleSelectWeekDate(sundayStr)}
                         className={`rounded-lg border p-3 text-left transition-colors ${
                           isSelected
-                            ? "border-sky-400 bg-sky-50 ring-1 ring-sky-200"
-                            : "border-gray-200 bg-white hover:border-sky-300"
+                            ? "border-violet-400 bg-violet-50 ring-1 ring-violet-200"
+                            : "border-gray-200 bg-white hover:border-violet-300"
                         }`}
                       >
                         <p className="text-sm font-semibold text-gray-900">
@@ -1504,7 +1504,7 @@ export default function GeneratePage() {
               </div>
 
               {selectedWeekStart && isCohesive && (
-                <div className="rounded-lg border border-sky-200 bg-sky-50 p-4">
+                <div className="rounded-lg border border-violet-200 bg-violet-50 p-4">
                   <h3 className="text-sm font-semibold text-gray-900">Monthly Theme</h3>
                   <p className="mt-1 text-xs text-gray-500">
                     Each week will explore different angles of this theme.
@@ -1514,7 +1514,7 @@ export default function GeneratePage() {
                     value={weekSubject}
                     onChange={(e) => setWeekSubject(e.target.value)}
                     placeholder="e.g. Patient marketing as a growth lever"
-                    className="mt-2 block w-full rounded-md border border-sky-200 bg-white px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                    className="mt-2 block w-full rounded-md border border-violet-200 bg-white px-3 py-2 text-sm focus:border-violet-500 focus:outline-none"
                   />
                 </div>
               )}
@@ -1530,7 +1530,7 @@ export default function GeneratePage() {
                     type="checkbox"
                     checked={generateImages}
                     onChange={(e) => setGenerateImages(e.target.checked)}
-                    className="h-4 w-4 rounded border-gray-300 text-sky-600 focus:ring-sky-500"
+                    className="h-4 w-4 rounded border-gray-300 text-violet-700 focus:ring-violet-500"
                   />
                   <div>
                     <span className="text-sm font-medium text-gray-900">Generate images automatically</span>
@@ -1543,7 +1543,7 @@ export default function GeneratePage() {
                       type="checkbox"
                       checked={autoOverlay}
                       onChange={(e) => setAutoOverlay(e.target.checked)}
-                      className="h-4 w-4 rounded border-gray-300 text-sky-600 focus:ring-sky-500"
+                      className="h-4 w-4 rounded border-gray-300 text-violet-700 focus:ring-violet-500"
                     />
                     <div>
                       <span className="text-sm font-medium text-gray-900">Apply brand overlay</span>
@@ -1584,7 +1584,7 @@ export default function GeneratePage() {
                         }}
                         className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
                           selectedLanguages.includes(lang.code)
-                            ? "border-sky-400 bg-sky-50 text-sky-700"
+                            ? "border-violet-400 bg-violet-50 text-violet-800"
                             : "border-gray-200 text-gray-500 hover:border-gray-300"
                         }`}
                       >
@@ -1593,7 +1593,7 @@ export default function GeneratePage() {
                     ))}
                   </div>
                   {selectedLanguages.length > 0 && (
-                    <p className="text-xs text-sky-600">
+                    <p className="text-xs text-violet-700">
                       Will translate {selectedLanguages.length} language{selectedLanguages.length > 1 ? "s" : ""} after generation
                     </p>
                   )}
@@ -1661,7 +1661,7 @@ export default function GeneratePage() {
                   (isWeekMode && !selectedWeekStart) ||
                   (isWeekMode && isCohesive && !weekSubject.trim())
                 }
-                className="w-full rounded-lg bg-sky-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-sky-700 disabled:opacity-50"
+                className="workspace-button w-full"
               >
                 {isSingleMode
                   ? "Generate"
@@ -1679,13 +1679,13 @@ export default function GeneratePage() {
         <div className="rounded-lg border border-gray-200 bg-white p-6 text-center space-y-4">
           {(status.phase === "preparing" || status.phase === "generating" || status.phase === "images" || status.phase === "translating" || status.phase === "reviewing") && (
             <>
-              <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-sky-200 border-t-sky-600" />
+              <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-violet-200 border-t-violet-700" />
               <p className="text-sm text-gray-600">{status.currentLabel}</p>
               {status.total > 1 && (
                 <>
                   <div className="h-2 overflow-hidden rounded-full bg-gray-100">
                     <div
-                      className="h-full rounded-full bg-sky-500 transition-all"
+                      className="h-full rounded-full bg-[var(--purple-ink)] transition-all"
                       style={{ width: `${status.total ? (status.current / status.total) * 100 : 0}%` }}
                     />
                   </div>
@@ -1706,11 +1706,11 @@ export default function GeneratePage() {
 
               {/* Translation results summary */}
               {translationResults && translationResults.translatedCount > 0 && (
-                <div className="mx-auto max-w-md rounded-lg border border-sky-200 bg-sky-50 p-3 text-left">
-                  <p className="text-xs font-semibold text-sky-800">
+                <div className="mx-auto max-w-md rounded-lg border border-violet-200 bg-violet-50 p-3 text-left">
+                  <p className="text-xs font-semibold text-violet-900">
                     Translated {translationResults.translatedCount} piece{translationResults.translatedCount > 1 ? "s" : ""} into {translationResults.targetLanguages.length} language{translationResults.targetLanguages.length > 1 ? "s" : ""}
                   </p>
-                  <p className="text-xs text-sky-600 mt-1">
+                  <p className="text-xs text-violet-700 mt-1">
                     Languages: {translationResults.targetLanguages.join(", ").toUpperCase()}
                   </p>
                 </div>
@@ -1728,17 +1728,17 @@ export default function GeneratePage() {
                       <p className="text-xs font-semibold text-gray-800">Regulatory Review</p>
                       <div className="flex gap-2">
                         {regReviewResults.criticalCount > 0 && (
-                          <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                          <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
                             {regReviewResults.criticalCount} critical
                           </span>
                         )}
                         {regReviewResults.warningCount > 0 && (
-                          <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                          <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-bold text-white">
                             {regReviewResults.warningCount} warning{regReviewResults.warningCount > 1 ? "s" : ""}
                           </span>
                         )}
                         {regReviewResults.totalIssues === 0 && (
-                          <span className="rounded-full bg-green-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                          <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs font-bold text-white">
                             All clear
                           </span>
                         )}
@@ -1750,7 +1750,7 @@ export default function GeneratePage() {
                     <div key={result.pieceId} className="rounded-lg border border-gray-200 bg-white p-3 space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-xs font-semibold text-gray-900">{result.title}</p>
-                        <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                        <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-bold ${
                           result.overallRisk === "critical" ? "bg-red-100 text-red-700" :
                           result.overallRisk === "high" ? "bg-orange-100 text-orange-700" :
                           result.overallRisk === "medium" ? "bg-amber-100 text-amber-700" :
@@ -1767,7 +1767,7 @@ export default function GeneratePage() {
                           "border-blue-500 bg-blue-50"
                         }`}>
                           <div className="flex items-center gap-2">
-                            <span className={`rounded px-1 py-0.5 text-[9px] font-bold uppercase ${
+                            <span className={`rounded px-1 py-0.5 text-xs font-bold uppercase ${
                               issue.flag === "critical" ? "bg-red-600 text-white" :
                               issue.flag === "warning" ? "bg-amber-500 text-white" :
                               "bg-blue-500 text-white"
@@ -1795,7 +1795,7 @@ export default function GeneratePage() {
                     href={`/api/generate/report?weekId=${selectedWeekId}&companyId=${selectedCompanyId}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-md border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-medium text-sky-700 hover:bg-sky-100"
+                    className="rounded-md border border-violet-200 bg-violet-50 px-4 py-2 text-sm font-medium text-violet-800 hover:bg-violet-100"
                   >
                     Download Report
                   </a>

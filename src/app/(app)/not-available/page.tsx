@@ -11,18 +11,18 @@ export const metadata: Metadata = { title: "Not part of your tools | AGENCY" };
 export default function NotAvailablePage() {
   return (
     <div className="mx-auto max-w-xl space-y-5 pt-6 md:pt-12">
-      <h1 className="text-2xl font-bold tracking-tight text-gray-900">{NOT_FOR_VENUE.title}</h1>
-      <p className="text-sm text-gray-700">{NOT_FOR_VENUE.body}</p>
+      <h1 className="workspace-title">{NOT_FOR_VENUE.title}</h1>
+      <p className="workspace-description">{NOT_FOR_VENUE.body}</p>
       <div className="flex flex-col gap-3 sm:flex-row">
         <Link
           href="/home"
-          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-violet-700"
+          className="workspace-button"
         >
           Back to Home
         </Link>
         <Link
           href="/generate/quick"
-          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50"
+          className="workspace-button workspace-button-secondary"
         >
           Write a post
         </Link>

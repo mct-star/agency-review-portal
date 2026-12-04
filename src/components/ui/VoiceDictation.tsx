@@ -250,19 +250,19 @@ export default function VoiceDictation({
           disabled={disabled || state === "transcribing" || state === "done"}
           className={`
             inline-flex items-center gap-2 font-medium
-            transition-all focus:outline-none focus:ring-2 focus:ring-offset-2
+            transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
             disabled:cursor-not-allowed disabled:opacity-60
-            ${isCompact ? "rounded-lg p-2 text-xs" : "rounded-full px-4 py-2 text-sm"}
+            ${isCompact ? "h-11 min-w-11 justify-center rounded-lg px-2.5 text-xs" : "min-h-11 rounded-full px-4 py-2 text-sm"}
             ${
               state === "recording"
-                ? "bg-red-500 text-white hover:bg-red-600 focus:ring-red-400 animate-pulse"
+                ? "bg-red-500 text-white hover:bg-red-600 focus-visible:ring-red-400 animate-pulse"
                 : state === "transcribing"
                 ? "bg-gray-100 text-gray-500"
                 : state === "done"
                 ? "bg-green-50 text-green-700"
                 : isCompact
-                ? "text-gray-500 hover:text-violet-600 hover:bg-violet-50 focus:ring-violet-300"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200 focus:ring-gray-300"
+                ? "text-gray-500 hover:text-violet-600 hover:bg-violet-50 focus-visible:ring-violet-300"
+                : "bg-gray-100 text-gray-700 hover:bg-gray-200 focus-visible:ring-gray-300"
             }
           `}
           title={state === "idle" ? "Click to dictate" : undefined}
@@ -319,7 +319,7 @@ export default function VoiceDictation({
       </div>
 
       {error && (
-        <p className="text-xs text-red-600 max-w-xs">{error}</p>
+        <p role="alert" className="text-xs text-red-600 max-w-xs">{error}</p>
       )}
     </div>
   );

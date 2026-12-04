@@ -11,6 +11,7 @@ import {
   PLAN_RANK,
   sectionsFor,
   type ComplexityLevel,
+  type NavItem,
   type PlanTier,
 } from "@/app/(app)/nav";
 
@@ -51,13 +52,13 @@ const icons: Record<string, string> = {
   sparkle:
     "M12 2L14.09 8.26L20 9.27L15.55 13.97L16.91 20L12 16.9L7.09 20L8.45 13.97L4 9.27L9.91 8.26L12 2Z",
   calendarView:
-    "M3 5a2 2 0 0 1 2-2h2V2a1 1 0 1 1 2 0v1h6V2a1 1 0 1 1 2 0v1h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5Zm16 4H5v10h14V9ZM7 11h2v2H7v-2Zm4 0h2v2h-2v-2Zm4 0h2v2h-2v-2ZM7 15h2v2H7v-2Zm4 0h2v2h-2v-2Z",
+    "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01",
   send: "M2.01 21L23 12 2.01 3 2 10l15 2-15 2z",
   zap: "M13 2L3 14h9l-1 8 10-12h-9l1-8z",
   link: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
   key: "M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78ZM15.5 7.5l2 2L21 6l-3-3-3.5 3.5 2 2Z",
   settings:
-    "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.43-2.56a7.7 7.7 0 0 0 .07-1 7.7 7.7 0 0 0-.07-1l2.11-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.4 7.4 0 0 0-1.73-1l-.38-2.65A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.49.42l-.38 2.65a7.4 7.4 0 0 0-1.73 1l-2.49-1a.49.49 0 0 0-.61.22l-2 3.46a.49.49 0 0 0 .12.64L4.57 11a7.7 7.7 0 0 0-.07 1 7.7 7.7 0 0 0 .07 1l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46a.5.5 0 0 0 .61.22l2.49-1a7.4 7.4 0 0 0 1.73 1l.38 2.65A.49.49 0 0 0 10 22h4a.49.49 0 0 0 .49-.42l.38-2.65a7.4 7.4 0 0 0 1.73-1l2.49 1a.49.49 0 0 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64Z",
+    "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z",
   shield:
     "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
   shieldCheck:
@@ -68,7 +69,11 @@ const icons: Record<string, string> = {
   quote: "M6 17h3l2-4V7H5v6h3l-2 4Zm8 0h3l2-4V7h-6v6h3l-2 4Z",
   mic: "M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8",
   video:
-    "M4 6h11a1 1 0 0 1 1 1v3.5l4-2.5v8l-4-2.5V17a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z",
+    "M22 8l-6 4 6 4V8ZM4 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z",
+  scissors:
+    "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12",
+  image:
+    "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM21 15l-5-5L5 21",
 };
 
 export default function Sidebar({ user, platformLogoUrl, companyPlan = "free", complexity = "advanced", postPack, waitingCount = 0, className }: SidebarProps) {
@@ -98,6 +103,28 @@ export default function Sidebar({ user, platformLogoUrl, companyPlan = "free", c
 
   const sections = sectionsFor(user, postPack);
 
+  function isVisible(item: NavItem): boolean {
+    return (
+      (!item.adminOnly || isAdmin) &&
+      // A publisher-only item needs the publish right and a plan that
+      // includes it: it is hidden, not shown locked, otherwise.
+      (!item.publisherOnly ||
+        (canPublish && (isAdmin || !item.minPlan || planRank >= (PLAN_RANK[item.minPlan] ?? 0)))) &&
+      (isAdmin || !item.minComplexity || complexityRank >= COMPLEXITY_RANK[item.minComplexity])
+    );
+  }
+
+  function isLocked(item: NavItem): boolean {
+    return !isAdmin && !!item.minPlan && planRank < (PLAN_RANK[item.minPlan] ?? 0);
+  }
+
+  // Only one menu item is highlighted: the longest visible href that matches.
+  const activeHref = sections
+    .flatMap((section) => section.items)
+    .filter((item) => isVisible(item) && !isLocked(item) && isActive(item.href))
+    .map((item) => item.href)
+    .sort((a, b) => b.length - a.length)[0];
+
   return (
     <aside className={className ?? "flex h-screen w-[248px] flex-col border-r border-gray-200 bg-white"}>
       {/* Brand */}
@@ -123,7 +150,7 @@ export default function Sidebar({ user, platformLogoUrl, companyPlan = "free", c
       </div>
 
       {/* Home */}
-      <div className="px-2 pt-3 pb-1 space-y-0.5">
+      <div className="px-3 pt-3 pb-1 space-y-0.5">
         <Link
           href={HOME_HREF}
           aria-current={pathname === HOME_HREF ? "page" : undefined}
@@ -143,15 +170,7 @@ export default function Sidebar({ user, platformLogoUrl, companyPlan = "free", c
       {/* Journey phases + settings */}
       <nav aria-label="Main navigation" className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
         {sections.map((section) => {
-          const visibleItems = section.items.filter(
-            (item) =>
-              (!item.adminOnly || isAdmin) &&
-              // A publisher-only item needs the publish right and a plan that
-              // includes it: it is hidden, not shown locked, otherwise.
-              (!item.publisherOnly ||
-                (canPublish && (isAdmin || !item.minPlan || planRank >= (PLAN_RANK[item.minPlan] ?? 0)))) &&
-              (isAdmin || !item.minComplexity || complexityRank >= COMPLEXITY_RANK[item.minComplexity])
-          );
+          const visibleItems = section.items.filter(isVisible);
           if (visibleItems.length === 0) return null;
 
           const phaseColor = section.phase ? PHASE_COLORS[section.phase] : null;
@@ -168,7 +187,7 @@ export default function Sidebar({ user, platformLogoUrl, companyPlan = "free", c
               </div>
               <div className="space-y-0.5">
                 {visibleItems.map((item) => {
-                  const active = isActive(item.href);
+                  const active = item.href === activeHref;
                   const locked = !isAdmin && item.minPlan && planRank < (PLAN_RANK[item.minPlan] ?? 0);
 
                   if (locked) {
@@ -179,11 +198,11 @@ export default function Sidebar({ user, platformLogoUrl, companyPlan = "free", c
                         aria-label={`${item.label}, upgrade required`}
                         className="workspace-nav-link flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-900"
                       >
-                        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                           <path d={icons[item.icon]} />
                         </svg>
                         <span className="flex-1">{item.label}</span>
-                        <svg className="h-3.5 w-3.5 text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg aria-hidden="true" className="h-3.5 w-3.5 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d={icons.lock} />
                         </svg>
                       </Link>
@@ -207,7 +226,7 @@ export default function Sidebar({ user, platformLogoUrl, companyPlan = "free", c
                           : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                       }`}
                     >
-                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                         <path d={icons[item.icon]} />
                       </svg>
                       <span className="flex-1">{item.label}</span>

@@ -132,8 +132,8 @@ export default function AdminPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Admin</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <h1 className="workspace-title">Admin</h1>
+        <p className="workspace-description">
           Manage company plans and platform permissions.
         </p>
       </div>
@@ -152,14 +152,15 @@ export default function AdminPage() {
           <button
             key={plan.value}
             onClick={() => setSelectedPlanView(selectedPlanView === plan.value ? null : plan.value)}
-            className={`cursor-pointer rounded-xl border p-5 text-left transition-all hover:shadow-sm ${
+            aria-expanded={selectedPlanView === plan.value}
+            className={`cursor-pointer rounded-xl border bg-[var(--surface)] p-5 text-left transition-all hover:shadow-sm ${
               selectedPlanView === plan.value
                 ? "border-violet-400 ring-1 ring-violet-200 shadow-sm"
                 : "border-gray-200 hover:border-gray-300"
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${plan.color}`}>
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${plan.color}`}>
                 {plan.label}
               </span>
               <span className="text-2xl font-bold text-gray-900">{planCounts[plan.value]}</span>
@@ -228,30 +229,35 @@ export default function AdminPage() {
                   )}
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-gray-900 truncate">{company.name}</p>
-                    <p className="text-[11px] text-gray-500">{company.slug}</p>
+                    <p className="text-xs text-gray-500">{company.slug}</p>
                   </div>
                 </div>
 
                 {/* Plan selector */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {PLAN_OPTIONS.map((plan) => (
-                    <button
-                      key={plan.value}
-                      onClick={() => handlePlanChange(company.id, plan.value)}
-                      disabled={saving === company.id}
-                      className={`min-h-11 rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wide transition-all ${
-                        (company.plan || "free") === plan.value
-                          ? plan.color + " border border-transparent ring-1 ring-offset-1 " + (
-                              plan.value === "agency" ? "ring-purple-300" :
-                              plan.value === "pro" ? "ring-sky-300" :
-                              plan.value === "starter" ? "ring-blue-300" : "ring-gray-300"
-                            )
-                          : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900"
-                      } ${saving === company.id ? "opacity-50" : ""}`}
-                    >
-                      {plan.label}
-                    </button>
-                  ))}
+                <div className="inline-flex flex-wrap gap-1 rounded-lg border border-gray-200 bg-gray-50 p-1">
+                  {PLAN_OPTIONS.map((plan) => {
+                    const selected = (company.plan || "free") === plan.value;
+                    return (
+                      <button
+                        key={plan.value}
+                        onClick={() => handlePlanChange(company.id, plan.value)}
+                        disabled={saving === company.id}
+                        aria-pressed={selected}
+                        className={`inline-flex min-h-11 items-center gap-1 rounded-md px-3 text-xs uppercase tracking-wide transition-all ${
+                          selected
+                            ? "bg-[var(--surface)] font-bold text-violet-800 shadow-sm ring-1 ring-violet-300"
+                            : "font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                        } ${saving === company.id ? "opacity-50" : ""}`}
+                      >
+                        {selected && (
+                          <svg aria-hidden="true" className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                          </svg>
+                        )}
+                        {plan.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             ))}

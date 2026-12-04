@@ -22,7 +22,7 @@ export default async function WeekInterviewPage({ searchParams }: { searchParams
     return (
       <div className="space-y-6">
         <h1 className="workspace-title">Talk through the week</h1>
-        <div className="workspace-panel workspace-panel-dashed mx-auto max-w-2xl p-10 text-center text-sm text-gray-600">
+        <div className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-center text-sm text-gray-600 sm:p-10">
           <p>This is part of the hospitality pack.</p>
           <p className="mt-5">
             <Link href={`/setup/${companyId}/hospitality`} className="workspace-button workspace-button-secondary">Change the pack to use it</Link>
@@ -34,8 +34,8 @@ export default async function WeekInterviewPage({ searchParams }: { searchParams
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Talk through the week</h1>
-        <p className="mt-1 text-sm text-gray-500">{company.name}. One chat becomes a week of posts, each with a photo, waiting for you to approve.</p>
+        <h1 className="workspace-title">Talk through the week</h1>
+        <p className="workspace-description">{company.name}. One chat becomes a week of posts, each with a photo, waiting for you to approve.</p>
       </div>
       <WeeklyInterview companyId={company.id as string} />
     </div>

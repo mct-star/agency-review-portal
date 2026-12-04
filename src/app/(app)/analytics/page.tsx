@@ -195,8 +195,8 @@ export default async function AnalyticsPage() {
           </h2>
           <div className="space-y-3">
             {postTypeBreakdown.map((pt) => (
-              <div key={pt.name} className="flex items-center gap-3">
-                <span className="w-24 shrink-0 text-sm text-gray-600 truncate">
+              <div key={pt.name} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-1 sm:flex">
+                <span className="col-span-3 truncate text-sm text-gray-600 sm:w-24 sm:shrink-0">
                   {pt.name}
                 </span>
                 <div className="flex-1">
@@ -230,8 +230,8 @@ export default async function AnalyticsPage() {
           </h2>
           <div className="space-y-3">
             {dayBreakdown.map((d) => (
-              <div key={d.name} className="flex items-center gap-3">
-                <span className="w-24 shrink-0 text-sm text-gray-600">
+              <div key={d.name} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-1 sm:flex">
+                <span className="col-span-3 text-sm text-gray-600 sm:w-24 sm:shrink-0">
                   {d.name}
                 </span>
                 <div className="flex-1">
@@ -365,7 +365,7 @@ function SummaryCard({
       <p className="workspace-eyebrow">
         {label}
       </p>
-      <p className={muted ? "mt-2 text-lg font-medium text-gray-500 [overflow-wrap:anywhere] sm:text-xl" : "mt-2 text-2xl font-medium tabular-nums [overflow-wrap:anywhere] sm:text-3xl"}>{value}</p>
+      <p className={muted ? "mt-2 text-2xl font-medium text-gray-500 [overflow-wrap:anywhere] sm:text-3xl" : "mt-2 text-2xl font-medium tabular-nums [overflow-wrap:anywhere] sm:text-3xl"}>{value}</p>
       {sublabel && (
         <p className="mt-1 text-xs text-gray-600">{sublabel}</p>
       )}

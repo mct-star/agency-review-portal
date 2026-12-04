@@ -276,18 +276,11 @@ export default async function ComplianceDashboardPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-start gap-3 sm:items-center">
-          <div className="mt-1 shrink-0 rounded-lg bg-violet-100 p-2 sm:mt-0">
-            <ShieldCheckIcon className="h-6 w-6 text-violet-800" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-gray-900">Regulatory Compliance</h1>
-            <p className="mt-1 text-sm text-gray-500">
-              Content compliance review and audit trail for regulated industries
-            </p>
-          </div>
-        </div>
+      <div>
+        <h1 className="workspace-title">Regulatory Compliance</h1>
+        <p className="workspace-description">
+          Content compliance review and audit trail for regulated industries
+        </p>
       </div>
 
       {/* Compliance framing */}

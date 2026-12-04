@@ -188,7 +188,7 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Users</h1>
+      <h1 className="workspace-title">Users</h1>
 
       {/* Status message */}
       {message && (
@@ -234,6 +234,7 @@ export default function UsersPage() {
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="Email address"
+              aria-label="Email address"
               required
               className="min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
             />
@@ -242,11 +243,13 @@ export default function UsersPage() {
               value={inviteName}
               onChange={(e) => setInviteName(e.target.value)}
               placeholder="Full name"
+              aria-label="Full name"
               className="min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
             />
             <select
               value={inviteCompanyId}
               onChange={(e) => setInviteCompanyId(e.target.value)}
+              aria-label="Company"
               className="min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-sm"
             >
               <option value="">No company (admin)</option>
@@ -259,13 +262,14 @@ export default function UsersPage() {
             <select
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as "client" | "admin")}
+              aria-label="Role"
               className="min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-sm"
             >
               <option value="client">Client</option>
               <option value="admin">Admin</option>
             </select>
           </div>
-          <label className="flex items-center gap-2 cursor-pointer">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2">
             <input
               type="checkbox"
               checked={inviteCanPublish}
@@ -277,8 +281,8 @@ export default function UsersPage() {
             </span>
           </label>
           {isAdmin && (
-            <label className="flex items-center gap-2 text-sm text-gray-600">
-              <input type="checkbox" checked={sendInviteEmail} onChange={(e) => setSendInviteEmail(e.target.checked)} />
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-gray-600">
+              <input type="checkbox" checked={sendInviteEmail} onChange={(e) => setSendInviteEmail(e.target.checked)} className="h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500" />
               Send invitation email (untick to create account without email)
             </label>
           )}
@@ -335,7 +339,7 @@ export default function UsersPage() {
                       onChange={(e) => saveUser(user.id, { role: e.target.value as "admin" | "client" })}
                       disabled={status?.kind === "saving"}
                       aria-label={`Role for ${user.email}`}
-                      className="min-h-11 rounded border border-gray-300 px-2 py-1 text-xs"
+                      className="min-h-11 rounded border border-gray-300 px-2 py-1 text-sm"
                     >
                       <option value="client">Client</option>
                       <option value="admin">Admin</option>
@@ -347,7 +351,7 @@ export default function UsersPage() {
                       onChange={(e) => saveUser(user.id, { company_id: e.target.value || null })}
                       disabled={status?.kind === "saving"}
                       aria-label={`Company for ${user.email}`}
-                      className="min-h-11 max-w-[180px] rounded border border-gray-300 px-2 py-1 text-xs"
+                      className="min-h-11 max-w-[180px] rounded border border-gray-300 px-2 py-1 text-sm"
                     >
                       <option value="">No company</option>
                       {companies.map((c) => (
@@ -388,7 +392,7 @@ export default function UsersPage() {
                       <button
                         onClick={() => handleSendMagicLink(user)}
                         disabled={isLoading}
-                        className="min-h-11 rounded border border-gray-200 px-3 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                        className="min-h-11 rounded border border-gray-200 px-3 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
                         title="Send sign-in link"
                       >
                         {isLoading ? "..." : "Send Login Link"}
@@ -396,7 +400,7 @@ export default function UsersPage() {
                       <button
                         onClick={() => handleSendWelcome(user)}
                         disabled={isLoading}
-                        className="min-h-11 rounded border border-violet-200 bg-violet-50 px-3 text-xs font-medium text-violet-800 hover:bg-violet-100 disabled:opacity-50"
+                        className="min-h-11 rounded border border-violet-200 bg-violet-50 px-3 text-sm font-medium text-violet-800 hover:bg-violet-100 disabled:opacity-50"
                         title="Resend welcome email"
                       >
                         {isLoading ? "..." : "Resend Welcome"}
