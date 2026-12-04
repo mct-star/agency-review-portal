@@ -77,6 +77,11 @@ describe("findOpenQuestions", () => {
       "[MICHAEL: 2 lines on the call]",
       "[JT: confirm]",
       "[EDITOR'S NOTE: Is this current?]",
+      "[MICHAEL: 2019 or 2020? Which year?]",
+      "[MICHAEL: 2019, what changed?]",
+      "[MICHAEL: check https://nice.org.uk/x is still live]",
+      "[MICHAEL: confirm the www.nhs.uk link]",
+      "[MICHAEL: why?]:",
     ];
     for (const n of notes) expect(findOpenQuestions(`Text ${n} more.`), n).toHaveLength(1);
   });
