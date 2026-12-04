@@ -66,6 +66,26 @@ describe("findOpenQuestions", () => {
     expect(findOpenQuestions(body).map((q) => q.asker)).toEqual(["MARGOT", "MICHAEL"]);
   });
 
+  it("treats any note to a person as open, however it is worded", () => {
+    const notes = [
+      "[MICHAEL: ...]",
+      "[MICHAEL: Please add the year]",
+      "[MICHAEL: two lines on the client's reaction]",
+      "[MICHAEL: personal anecdote]",
+      "[MICHAEL: a quote from Margot]",
+      "[MICHAEL: your story from Zimmer here]",
+      "[MICHAEL: 2 lines on the call]",
+      "[JT: confirm]",
+      "[EDITOR'S NOTE: Is this current?]",
+    ];
+    for (const n of notes) expect(findOpenQuestions(`Text ${n} more.`), n).toHaveLength(1);
+  });
+
+  it("leaves image prompts and citations with a link alone", () => {
+    const body = "[IMAGE PROMPT: what the hero shows?] [SOURCE: https://nice.org.uk/ng1] [ONS: 2023 census]";
+    expect(findOpenQuestions(body)).toEqual([]);
+  });
+
   it("gives repeated identical placeholders distinct keys", () => {
     const body = "[MICHAEL: why?]\n\n[MICHAEL: why?]";
     const keys = findOpenQuestions(body).map((q) => q.key);
