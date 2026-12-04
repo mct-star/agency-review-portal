@@ -163,3 +163,44 @@ describe("fillHoles", () => {
     expect(f[2 * w + 2]).toBe(0);
   });
 });
+
+describe("trimAtFrameLines", () => {
+  const plain = (fill: (x: number, y: number) => number) => {
+    const lum = new Float32Array(W * W);
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) lum[y * W + x] = fill(x, y);
+    return lum;
+  };
+  const quad: BoardQuad = { tl: { x: 40 / W, y: 40 / W }, tr: { x: 216 / W, y: 40 / W }, br: { x: 216 / W, y: 210 / W }, bl: { x: 40 / W, y: 210 / W } };
+
+  it("cuts a quad that leaked over the frame back to the board", async () => {
+    const { trimAtFrameLines } = await import("./board-text");
+    // Board above, a pale frame line, then wall of the same brightness below.
+    const lum = plain((_x, y) => (y >= 168 && y < 171 ? 185 : 232));
+    const q = trimAtFrameLines(lum, W, W, quad)!;
+    expect(q).not.toBeNull();
+    expect(q.bl.y).toBeLessThan(170 / W);
+    expect(q.tl.y).toBeCloseTo(40 / W, 2);
+  });
+
+  it("leaves a blank board with a lighting gradient alone", async () => {
+    const { trimAtFrameLines } = await import("./board-text");
+    const lum = plain((x) => 240 - x * 0.25);
+    expect(trimAtFrameLines(lum, W, W, quad)).toBe(quad);
+  });
+});
+
+describe("visibleBoard", () => {
+  it("keeps the ink on a dimmer part of the board but off a person", async () => {
+    const { visibleBoard } = await import("./board-text");
+    const n = W * W, region = new Uint8Array(n), lum = new Float32Array(n), sat = new Float32Array(n);
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      lum[i] = x < 128 ? 235 : 185; // the region stopped where the light fell off
+      if (x >= 180 && y >= 100) { lum[i] = 60; sat[i] = 20; } // someone in front
+      if (x < 128 && x > 20 && y > 20 && y < 230) region[i] = 1;
+    }
+    const v = visibleBoard(region, lum, sat, W, W);
+    expect(v[100 * W + 150]).toBe(1);
+    expect(v[150 * W + 200]).toBe(0);
+  });
+});

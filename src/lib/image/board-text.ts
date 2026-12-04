@@ -76,8 +76,9 @@ export function findBoardInPixels(rgb: Uint8Array | Buffer, width: number, heigh
       let area = 0;
       for (let i = 0; i < n; i++) if (region[i]) { area++; visited[i] = 1; }
       if (area <= bestArea) continue;
-      const quad = quadOf(region, width, height, area / n);
-      if (quad) { best = { ...quad, visible: { width, height, data: fillHoles(region, width, height) } }; bestArea = area; }
+      const found = quadOf(region, width, height, area / n);
+      const quad = found && trimAtFrameLines(lum, width, height, found);
+      if (quad) { best = { ...quad, visible: { width, height, data: visibleBoard(region, lum, sat, width, height) } }; bestArea = area; }
     }
   }
   return best;
@@ -134,6 +135,80 @@ export function fillHoles(region: Uint8Array, width: number, height: number): Ui
   for (let i = 0; i < filled.length; i++) filled[i] = outside[i] ? 0 : 1;
   return filled;
 }
+
+/**
+ * The pixels the ink may cover: the board region with its holes filled, plus
+ * any pixel that still looks like board (pale, unsaturated, within reach of
+ * the board's own brightness). A lighting gradient or a smudge can stop the
+ * region growing early, and the ink must not vanish there; a person, a
+ * monitor or scrubs are dark or coloured, so they stay out.
+ */
+export function visibleBoard(region: Uint8Array, lum: Float32Array, sat: Float32Array, width: number, height: number): Uint8Array {
+  const visible = fillHoles(region, width, height);
+  let sum = 0, count = 0;
+  for (let i = 0; i < region.length; i++) if (region[i]) { sum += lum[i]; count++; }
+  const floor = (count ? sum / count : 255) - 70;
+  for (let i = 0; i < visible.length; i++) if (!visible[i] && lum[i] >= floor && sat[i] <= 45) visible[i] = 1;
+  return visible;
+}
+
+/**
+ * A blank board has no straight line across it. When the region leaked over
+ * a pale frame into the wall or a tray beyond (live run, 4 Dec 2026: the last
+ * line of the hook was written below the board), the frame shows as a line
+ * running across the quad. The quad is cut back to the largest band between
+ * such lines; null when what is left is not a clean board.
+ */
+export function trimAtFrameLines(lum: Float32Array, width: number, height: number, quad: BoardQuad): BoardQuad | null {
+  const R = 96;
+  const toPx = (p: Point) => ({ x: p.x * width, y: p.y * height });
+  const h = homography(UNIT, [quad.tl, quad.tr, quad.br, quad.bl].map(toPx));
+  const at = (x: number, y: number) => {
+    const cx = Math.min(width - 1, Math.max(0, x)), cy = Math.min(height - 1, Math.max(0, y));
+    const x0 = Math.min(width - 2, Math.floor(cx)), y0 = Math.min(height - 2, Math.floor(cy));
+    const fx = cx - x0, fy = cy - y0, i = y0 * width + x0;
+    return (lum[i] * (1 - fx) + lum[i + 1] * fx) * (1 - fy) + (lum[i + width] * (1 - fx) + lum[i + width + 1] * fx) * fy;
+  };
+  const flat = new Float32Array(R * R);
+  for (let v = 0; v < R; v++) for (let u = 0; u < R; u++) {
+    const p = applyHomography(h, { x: (u + 0.5) / R, y: (v + 0.5) / R });
+    flat[v * R + u] = at(p.x, p.y);
+  }
+  // A row (or column) is a line when a sharp ridge or valley crosses most of it.
+  const lineAt = (along: (k: number, t: number) => number) => {
+    const line = new Uint8Array(R);
+    for (let k = 6; k < R - 6; k++) {
+      let hits = 0;
+      for (let t = 0; t < R; t++) {
+        let peak = 0;
+        for (let d = -1; d <= 1; d++) {
+          const c = k + d;
+          peak = Math.max(peak, Math.abs(along(c - 2, t) + along(c + 2, t) - 2 * along(c, t)));
+        }
+        if (peak > 8) hits++;
+      }
+      if (hits >= 0.6 * R) line[k] = 1;
+    }
+    // The largest run of rows free of lines.
+    let bestA = 0, bestB = R, bestLen = -1;
+    for (let a = 0; a < R;) {
+      if (line[a]) { a++; continue; }
+      let b = a;
+      while (b < R && !line[b]) b++;
+      if (b - a > bestLen) { bestLen = b - a; bestA = a; bestB = b; }
+      a = b;
+    }
+    return [bestA / R, bestB / R];
+  };
+  const [v0, v1] = lineAt((k, t) => flat[Math.min(R - 1, Math.max(0, k)) * R + t]);
+  const [u0, u1] = lineAt((k, t) => flat[t * R + Math.min(R - 1, Math.max(0, k))]);
+  if (v0 === 0 && v1 === 1 && u0 === 0 && u1 === 1) return quad;
+  const back = (x: number, y: number) => { const p = applyHomography(h, { x, y }); return { x: p.x / width, y: p.y / height }; };
+  const trimmed: BoardQuad = { tl: back(u0, v0), tr: back(u1, v0), br: back(u1, v1), bl: back(u0, v1) };
+  return isCleanQuad(trimmed, polygonArea(trimmed)) ? trimmed : null;
+}
+
+const UNIT: Point[] = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
 
 /** Region growing that stops at edges (the board's frame) and at colour drift. */
 function floodFill(lum: Float32Array, sat: Float32Array, width: number, height: number, seed: number): Uint8Array {
