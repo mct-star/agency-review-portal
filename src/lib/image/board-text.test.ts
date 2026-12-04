@@ -220,6 +220,13 @@ describe("trimAtFrameLines", () => {
       const fading = plain((_x, y) => Math.min(255, 215 + 40 * Math.exp(-(((y - y0) / 6) ** 2))));
       expect(trimAtFrameLines(fading, W, W, quad, filled, centre)).toBe(quad);
     }
+    // Wide sheen near an edge may cost a soft cut, but never more than a quarter.
+    for (const y0 of [90, 167]) {
+      const sheen = plain((_x, y) => Math.min(255, 215 + 30 * Math.exp(-(((y - y0) / 12) ** 2))));
+      const q = trimAtFrameLines(sheen, W, W, quad, filled, centre)!;
+      expect(q).not.toBeNull();
+      expect((q.bl.y - q.tl.y) / ((210 - 40) / W)).toBeGreaterThanOrEqual(0.74);
+    }
     const band = plain((_x, y) => 232 - 18 * Math.exp(-((y - 120) ** 2) / (2 * 8 * 8)));
     expect(trimAtFrameLines(band, W, W, quad, filled, centre)).toBe(quad);
   });

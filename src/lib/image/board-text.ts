@@ -187,14 +187,14 @@ export function trimAtFrameLines(lum: Float32Array, width: number, height: numbe
   // again until nothing changes, at most three times.
   let current: BoardQuad | null = quad;
   for (let pass = 0; pass < 3 && current; pass++) {
-    const next = trimOnce(lum, width, height, current, region, seed);
+    const next = trimOnce(lum, width, height, current, region, seed, quad);
     if (next === current) break;
     current = next;
   }
   return current;
 }
 
-function trimOnce(lum: Float32Array, width: number, height: number, quad: BoardQuad, region: Uint8Array, seed: Point): BoardQuad | null {
+function trimOnce(lum: Float32Array, width: number, height: number, quad: BoardQuad, region: Uint8Array, seed: Point, original: BoardQuad): BoardQuad | null {
   const R = 96;
   const toPx = (p: Point) => ({ x: p.x * width, y: p.y * height });
   const h = homography(UNIT, [quad.tl, quad.tr, quad.br, quad.bl].map(toPx));
@@ -214,7 +214,14 @@ function trimOnce(lum: Float32Array, width: number, height: number, quad: BoardQ
   // A row (or column) is a frame line when a dark valley runs across most of
   // it, on average as well as pixel by pixel. Glare is a bright ridge, and
   // noise averages out, so neither cuts the board.
-  const lineAt = (along: (k: number, t: number) => number, at: number) => {
+  // Where a row or column of this view falls on the ORIGINAL quad, so the
+  // soft-step allowance stays within the original's outer quarter however
+  // many passes run (repeated soft cuts must not eat into the middle).
+  const fromOriginal = homography([original.tl, original.tr, original.br, original.bl].map(toPx), UNIT);
+  const onOriginal = (x: number, y: number) => applyHomography(fromOriginal, applyHomography(h, { x, y }));
+  const outerRow = (c: number) => { const v = onOriginal(0.5, (c + 0.5) / R).y; return v < 0.25 || v > 0.75; };
+  const outerCol = (c: number) => { const u = onOriginal((c + 0.5) / R, 0.5).x; return u < 0.25 || u > 0.75; };
+  const lineAt = (along: (k: number, t: number) => number, at: number, isOuter: (c: number) => boolean) => {
     // A frame is a dark line (darker than both sides; the shoulders of a
     // bright streak do not count) or a lasting step in brightness: the change
     // over rows 3 to 5, 6 to 10 and 11 to 16 each side must each hold, which
@@ -233,7 +240,7 @@ function trimOnce(lum: Float32Array, width: number, height: number, quad: BoardQ
     const isLine = new Uint8Array(R);
     for (let c = 4; c < R - 4; c++) {
       let hits = 0, sum = 0, ups = 0, downs = 0;
-      const outer = c < 0.25 * R || c > 0.75 * R;
+      const outer = isOuter(c);
       for (let t = 0; t < R; t++) {
         const v = valley(c, t); sum += v; if (v > 4) hits++;
         if (c < 7 || c > R - 8) continue;
@@ -262,8 +269,8 @@ function trimOnce(lum: Float32Array, width: number, height: number, quad: BoardQ
     while (b < R && !line[b]) b++;
     return [a / R, b / R];
   };
-  const [v0, v1] = lineAt((k, t) => flat[Math.min(R - 1, Math.max(0, k)) * R + t], s.y);
-  const [u0, u1] = lineAt((k, t) => flat[t * R + Math.min(R - 1, Math.max(0, k))], s.x);
+  const [v0, v1] = lineAt((k, t) => flat[Math.min(R - 1, Math.max(0, k)) * R + t], s.y, outerRow);
+  const [u0, u1] = lineAt((k, t) => flat[t * R + Math.min(R - 1, Math.max(0, k))], s.x, outerCol);
   if (v0 === 0 && v1 === 1 && u0 === 0 && u1 === 1) return quad;
   const back = (x: number, y: number) => { const p = applyHomography(h, { x, y }); return { x: p.x / width, y: p.y / height }; };
   const trimmed: BoardQuad = { tl: back(u0, v0), tr: back(u1, v0), br: back(u1, v1), bl: back(u0, v1) };
