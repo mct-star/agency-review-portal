@@ -34,7 +34,7 @@ export default async function WeeklyPlannerPage() {
 
   if (!companyId && !isAdmin) {
     return (
-      <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center">
+      <div className="workspace-panel workspace-panel-dashed p-6 text-center sm:p-10">
         <p className="text-sm text-gray-500">No company configured yet.</p>
       </div>
     );
@@ -53,7 +53,7 @@ export default async function WeeklyPlannerPage() {
 
   if (!activeCompanyId) {
     return (
-      <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center">
+      <div className="workspace-panel workspace-panel-dashed p-6 text-center sm:p-10">
         <p className="text-sm text-gray-500">No companies configured yet.</p>
       </div>
     );

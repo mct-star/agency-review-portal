@@ -64,6 +64,8 @@ const icons: Record<string, string> = {
   shieldCheck:
     "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4",
   lock: "M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z",
+  chart: "M4 20V10M10 20V4M16 20v-7M2 20h20",
+  layout: "M3 4h18v6H3zM3 14h8v6H3zM15 14h6v6h-6z",
   compass: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm3.5-12.5l-5 2-2 5 5-2 2-5Z",
   checkCircle: "M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
   quote: "M6 17h3l2-4V7H5v6h3l-2 4Zm8 0h3l2-4V7h-6v6h3l-2 4Z",
@@ -249,8 +251,8 @@ export default function Sidebar({ user, platformLogoUrl, companyPlan = "free", c
             {user.full_name || user.email}
           </p>
           <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-            isAdmin ? "bg-gray-900 text-white" :
-            companyPlan === "agency" ? "bg-purple-100 text-purple-700" :
+            isAdmin ? "bg-violet-100 text-violet-800" :
+            companyPlan === "agency" ? "bg-violet-100 text-violet-800" :
             companyPlan === "pro" ? "bg-violet-100 text-violet-700" :
             companyPlan === "starter" ? "bg-blue-100 text-blue-700" :
             "bg-gray-100 text-gray-500"
@@ -261,7 +263,7 @@ export default function Sidebar({ user, platformLogoUrl, companyPlan = "free", c
         <p className="truncate text-xs text-gray-500">{user.email}</p>
         <button
           onClick={handleSignOut}
-          className="mt-1 min-h-11 text-xs text-gray-500 hover:text-gray-600"
+          className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-gray-600 underline-offset-2 hover:text-gray-900 hover:underline"
         >
           Sign out
         </button>

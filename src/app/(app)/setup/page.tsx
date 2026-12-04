@@ -38,13 +38,13 @@ export default async function CompaniesPage() {
             .slice(0, 2);
 
           return (
-            <div key={company.id} className="workspace-panel workspace-card flex h-full flex-col overflow-hidden">
+            <div key={company.id} className="workspace-panel workspace-card flex h-full flex-col overflow-hidden focus-within:border-[#a58bbf]!">
             <Link
               href={`/setup/${company.id}`}
-              className="group block flex-1 transition-all hover:bg-gray-50"
+              className="group block flex-1 transition-all hover:bg-gray-50 focus-visible:outline-offset-[-3px]! focus-visible:rounded-t-xl"
             >
               {/* Brand bar */}
-              <div className="h-1.5" style={{ backgroundColor: company.brand_color || "var(--line)" }} />
+              <div className="h-1.5" style={{ backgroundColor: company.brand_color || "#d4bdf4" }} />
 
               <div className="p-5">
                 <div className="flex items-start gap-4">
@@ -58,8 +58,8 @@ export default async function CompaniesPage() {
                       />
                     ) : (
                       <div
-                        className={`flex h-12 w-12 items-center justify-center rounded-lg text-sm font-bold ${company.brand_color ? "text-white" : "text-[#38234d]"}`}
-                        style={{ backgroundColor: company.brand_color || "#e9dcff" }}
+                        className={`flex h-12 w-12 items-center justify-center rounded-lg text-sm font-bold ${company.brand_color ? "text-white" : "border border-[#d4bdf4] text-[#38234d]"}`}
+                        style={{ backgroundColor: company.brand_color || "#e2d3fa" }}
                       >
                         {initials}
                       </div>
@@ -94,8 +94,8 @@ export default async function CompaniesPage() {
 
                 <div className="mt-4 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-gray-500">{company.slug}</span>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+                    <span className="text-xs text-gray-600 break-all">{company.slug}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${
                       company.plan === "agency"
                         ? "bg-violet-100 text-violet-800"
                         : company.plan === "pro"
@@ -120,7 +120,7 @@ export default async function CompaniesPage() {
       </div>
 
       {(!companies || companies.length === 0) && (
-        <div className="rounded-xl border border-dashed border-gray-300 p-12 text-center">
+        <div className="workspace-panel workspace-panel-dashed p-6 text-center sm:p-10">
           <p className="text-gray-500">No companies yet. Add your first company to get started.</p>
         </div>
       )}

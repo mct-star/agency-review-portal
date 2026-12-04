@@ -95,7 +95,7 @@ function LoginForm() {
                 options: { redirectTo: `${window.location.origin}/auth/callback` },
               });
             }}
-            className="flex w-full items-center justify-center gap-3 rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-4 py-3 text-base font-semibold text-[#424846] shadow-sm hover:bg-[#f5f4ef] transition-colors"
+            className="flex w-full items-center justify-center gap-3 rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-4 py-3 text-base font-semibold text-[#424846] shadow-sm hover:bg-[#f5f4ef] transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
@@ -123,7 +123,7 @@ function LoginForm() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.com"
                 required
-                className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2 text-base shadow-sm focus:border-[#6f47bd] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]"
               />
             </div>
 
@@ -139,7 +139,7 @@ function LoginForm() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Your password"
                   required
-                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2 text-base shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#c4c6bd] bg-[#fffefa] px-3 py-2 text-base shadow-sm focus:border-[#6f47bd] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]"
                 />
               </div>
             )}
@@ -160,7 +160,7 @@ function LoginForm() {
               <button
                 type="button"
                 onClick={() => setLoginMode(loginMode === "password" ? "magic" : "password")}
-                className="min-h-11 text-sm font-medium text-[#424846] underline underline-offset-2 hover:text-[#1d2021] transition-colors"
+                className="min-h-11 text-sm font-medium text-[#424846] underline underline-offset-2 hover:text-[#1d2021] transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]"
               >
                 {loginMode === "password" ? "Use magic link instead" : "Use password instead"}
               </button>
@@ -179,7 +179,7 @@ function LoginForm() {
                     if (resetError) { setError(resetError.message); }
                     else { setResetSent(true); }
                   }}
-                  className="min-h-11 text-sm font-medium text-[#6f47bd] underline underline-offset-2 hover:text-[#593598] transition-colors"
+                  className="min-h-11 text-sm font-medium text-[#6f47bd] underline underline-offset-2 hover:text-[#593598] transition-colors focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]"
                 >
                   Forgot password?
                 </button>
@@ -194,7 +194,7 @@ function LoginForm() {
           </form>
 
           <div className="text-center">
-            <a href="/signup" className="text-sm font-medium text-[#6f47bd] hover:text-[#593598]">
+            <a href="/signup" className="inline-flex min-h-11 items-center text-sm font-medium text-[#6f47bd] hover:text-[#593598] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#6f47bd]">
               Don&apos;t have an account? Start free trial
             </a>
           </div>
