@@ -200,14 +200,14 @@ export default function MediaBank({ companies, initialCompanyId }: { companies: 
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {(["all", "photo", "video"] as const).map((k) => (
-          <button key={k} onClick={() => setKind(k)} className={`inline-flex min-h-10 items-center rounded-full px-4 ${kind === k ? "bg-gray-900 text-white" : "border border-gray-200 bg-white text-gray-700"}`}>
+          <button key={k} onClick={() => setKind(k)} className={`inline-flex min-h-11 items-center rounded-full px-4 ${kind === k ? "bg-gray-900 text-white" : "border border-gray-200 bg-white text-gray-700"}`}>
             {k === "all" ? "All" : k === "photo" ? "Photos" : "Videos"}
           </button>
         ))}
-        <button onClick={() => setShowFilters((v) => !v)} className={`inline-flex min-h-10 items-center rounded-full border px-4 ${activeTags.length > 0 ? "border-violet-500 text-violet-700" : "border-gray-200 text-gray-700"}`} aria-expanded={showFilters}>
+        <button onClick={() => setShowFilters((v) => !v)} className={`inline-flex min-h-11 items-center rounded-full border px-4 ${activeTags.length > 0 ? "border-violet-500 text-violet-700" : "border-gray-200 text-gray-700"}`} aria-expanded={showFilters}>
           {activeTags.length > 0 ? `Filtered by ${activeTags.length}` : "Filter by tag"}
         </button>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search what it shows" aria-label="Search the library" className="min-h-10 min-w-[180px] flex-1 rounded-md border border-gray-300 px-3 text-base sm:text-sm" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search what it shows" aria-label="Search the library" className="min-h-11 min-w-[180px] flex-1 rounded-md border border-gray-300 px-3 text-base sm:text-sm" />
       </div>
 
       {showFilters && (

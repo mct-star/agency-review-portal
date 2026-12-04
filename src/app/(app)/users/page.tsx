@@ -335,7 +335,7 @@ export default function UsersPage() {
                       onChange={(e) => saveUser(user.id, { role: e.target.value as "admin" | "client" })}
                       disabled={status?.kind === "saving"}
                       aria-label={`Role for ${user.email}`}
-                      className="min-h-9 rounded border border-gray-300 px-2 py-1 text-xs"
+                      className="min-h-11 rounded border border-gray-300 px-2 py-1 text-xs"
                     >
                       <option value="client">Client</option>
                       <option value="admin">Admin</option>
@@ -347,7 +347,7 @@ export default function UsersPage() {
                       onChange={(e) => saveUser(user.id, { company_id: e.target.value || null })}
                       disabled={status?.kind === "saving"}
                       aria-label={`Company for ${user.email}`}
-                      className="min-h-9 max-w-[180px] rounded border border-gray-300 px-2 py-1 text-xs"
+                      className="min-h-11 max-w-[180px] rounded border border-gray-300 px-2 py-1 text-xs"
                     >
                       <option value="">No company</option>
                       {companies.map((c) => (
@@ -388,7 +388,7 @@ export default function UsersPage() {
                       <button
                         onClick={() => handleSendMagicLink(user)}
                         disabled={isLoading}
-                        className="min-h-9 rounded border border-gray-200 px-3 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                        className="min-h-11 rounded border border-gray-200 px-3 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
                         title="Send sign-in link"
                       >
                         {isLoading ? "..." : "Send Login Link"}
@@ -396,7 +396,7 @@ export default function UsersPage() {
                       <button
                         onClick={() => handleSendWelcome(user)}
                         disabled={isLoading}
-                        className="min-h-9 rounded border border-violet-200 bg-violet-50 px-3 text-xs font-medium text-violet-800 hover:bg-violet-100 disabled:opacity-50"
+                        className="min-h-11 rounded border border-violet-200 bg-violet-50 px-3 text-xs font-medium text-violet-800 hover:bg-violet-100 disabled:opacity-50"
                         title="Resend welcome email"
                       >
                         {isLoading ? "..." : "Resend Welcome"}

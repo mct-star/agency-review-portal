@@ -239,7 +239,7 @@ export default function AdminPage() {
                       key={plan.value}
                       onClick={() => handlePlanChange(company.id, plan.value)}
                       disabled={saving === company.id}
-                      className={`min-h-8 rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wide transition-all ${
+                      className={`min-h-11 rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wide transition-all ${
                         (company.plan || "free") === plan.value
                           ? plan.color + " border border-transparent ring-1 ring-offset-1 " + (
                               plan.value === "agency" ? "ring-purple-300" :

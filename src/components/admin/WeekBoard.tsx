@@ -298,14 +298,14 @@ function WeekCard({ week, pending, errorMessage, onAction, onRefresh }: WeekCard
             <button
               onClick={() => onAction(week.id, "resume")}
               disabled={pending}
-              className="min-h-10 rounded-md bg-violet-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+              className="min-h-11 rounded-md bg-violet-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
             >
               {pending ? "Queuing…" : "Resume"}
             </button>
             <button
               onClick={() => onAction(week.id, "fresh")}
               disabled={pending}
-              className="min-h-10 rounded-md border border-gray-300 px-4 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+              className="min-h-11 rounded-md border border-gray-300 px-4 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
             >
               Fresh
             </button>
@@ -314,7 +314,7 @@ function WeekCard({ week, pending, errorMessage, onAction, onRefresh }: WeekCard
           <button
             onClick={() => onAction(week.id, "fresh")}
             disabled={pending}
-            className="min-h-10 rounded-md bg-violet-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+            className="min-h-11 rounded-md bg-violet-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
           >
             {pending ? "Queuing…" : "Run"}
           </button>
