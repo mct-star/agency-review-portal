@@ -182,11 +182,11 @@ export default async function WeeksPage({ searchParams }: { searchParams: Promis
 
       <dl className="workspace-summary workspace-panel">
         {[{ label: "Awaiting review", value: pendingCount + changesRequestedCount }, { label: "Approved", value: approvedCount }, { label: "Published", value: publishedCount ?? 0 }].map(stat => (
-          <div key={stat.label}><dt className="text-xs text-gray-500 sm:text-sm">{stat.label}</dt><dd className="mt-2 text-3xl font-medium tabular-nums">{stat.value}</dd></div>
+          <div key={stat.label}><dt className="text-sm text-gray-600">{stat.label}</dt><dd className="mt-2 text-3xl font-medium tabular-nums">{stat.value}</dd></div>
         ))}
       </dl>
 
-      <details className="workspace-panel workspace-disclosure">
+      <details className="workspace-disclosure rounded-lg border border-dashed border-gray-300 bg-transparent text-sm">
         <summary>How review works</summary>
         <p className="px-5 py-4 text-sm leading-6 text-gray-600">Open a draft to read it in full. Approve when it is ready, or request changes with your feedback. Approval records your decision. Publishing is a separate step.</p>
       </details>
@@ -194,11 +194,11 @@ export default async function WeeksPage({ searchParams }: { searchParams: Promis
       {/* Search and Filters */}
       <ReviewFilters />
 
-      <p className="-mt-3 text-sm leading-6 text-gray-600" role="status">{visibleWeeks.length} {visibleWeeks.length === 1 ? "week" : "weeks"} and {individualPosts.length} individual {individualPosts.length === 1 ? "post" : "posts"} shown. Search covers all weeks and the 20 most recent individual posts for the selected status.</p>
+      <p className="-mt-2 px-1 text-sm leading-6 text-gray-600" role="status">{visibleWeeks.length} {visibleWeeks.length === 1 ? "week" : "weeks"} and {individualPosts.length} individual {individualPosts.length === 1 ? "post" : "posts"} shown. Search covers all weeks and the 20 most recent individual posts for the selected status.</p>
       {/* Individual posts (no week assignment) */}
       {individualPosts && individualPosts.length > 0 && (
-        <section>
-          <div className="flex items-center justify-between mb-3">
+        <section className="md:pr-14">
+          <div className="mb-3 mt-2 flex items-center justify-between">
             <h2 className="workspace-section-title">
               Individual posts
               <span className="ml-2 text-sm font-normal text-gray-500">{individualPosts.length}</span>
@@ -207,15 +207,15 @@ export default async function WeeksPage({ searchParams }: { searchParams: Promis
           <div className="space-y-2">
             {individualPosts.map((post) => (
               <article key={post.id} className="workspace-panel workspace-card workspace-review-row">
-                <Link href={`/content/${post.id}`} className="group min-w-0 flex-1 rounded-sm">
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-medium text-gray-600">{post.post_type?.replace(/_/g, " ") || "Post"}</span>
+                <Link href={`/content/${post.id}`} aria-labelledby={`post-title-${post.id}`} aria-describedby={`post-excerpt-${post.id}`} className="group min-w-0 flex-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-700">
+                  <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="inline-block text-xs font-medium text-gray-700 first-letter:uppercase">{post.post_type?.replace(/_/g, " ") || "Post"}</span>
                     <Badge status={post.approval_status} />
                     <OpenQuestionsBadge count={openItemCount(post.markdown_body)} />
                   </div>
-                  <h3 className="text-base font-semibold text-gray-900 [overflow-wrap:anywhere]">{post.title || "Untitled post"}</h3>
-                  <p className="mt-1 line-clamp-2 text-sm text-gray-500">{post.markdown_body?.slice(0, 160).replace(/[#*_\n]/g, " ").trim() || "Open this post to review its content."}</p>
-                  <p className="mt-3 flex items-center gap-3 text-sm text-gray-600">{new Date(post.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} <span className="font-medium text-violet-800 group-hover:underline">Read post <span aria-hidden="true">↗</span></span></p>
+                  <h3 id={`post-title-${post.id}`} className="text-base font-semibold text-gray-900 [overflow-wrap:anywhere]">{post.title || "Untitled post"}</h3>
+                  <p id={`post-excerpt-${post.id}`} className="mt-1 line-clamp-2 text-sm text-gray-500">{post.markdown_body?.slice(0, 160).replace(/[#*_\n]/g, " ").trim() || "Open this post to review its content."}</p>
+                  <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600">{new Date(post.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} <span className="font-medium text-violet-800 group-hover:underline">Read post <span aria-hidden="true">↗</span></span></p>
                 </Link>
                 {(post.approval_status === "pending" || post.approval_status === "changes_requested") && <InlineApproveButtons pieceId={post.id} companyId={post.company_id} />}
               </article>
@@ -231,7 +231,7 @@ export default async function WeeksPage({ searchParams }: { searchParams: Promis
           {!filter && !search && <Link href="/generate" className="workspace-button workspace-button-secondary mt-5">Plan a week</Link>}
         </div>
       ) : (
-        <div className="space-y-10">
+        <div className="space-y-10 md:pr-14">
           {/* Upcoming weeks */}
           <section>
             <div className="mb-4 flex items-baseline justify-between">
@@ -303,7 +303,8 @@ function WeekCard({
   return (
     <Link
       href={`/review/${week.id}`}
-      className="workspace-panel workspace-card group overflow-hidden focus-visible:shadow-md"
+      aria-labelledby={`week-title-${week.id} week-dates-${week.id}`}
+      className="workspace-panel workspace-card group overflow-hidden focus-visible:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
     >
       {/* Brand bar — thicker, branded */}
       <div
@@ -355,7 +356,7 @@ function WeekCard({
         {/* Week number + status */}
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 group-hover:text-violet-800">
+            <h3 id={`week-title-${week.id}`} className="text-lg font-semibold text-gray-900 group-hover:text-violet-800">
               {formatWeekLabel(week.date_start, week.week_number)}
             </h3>
             {week.title && (
@@ -367,7 +368,7 @@ function WeekCard({
         <OpenQuestionsBadge count={openQuestions} className="mt-2" />
 
         {/* Dates */}
-        <div className="mt-3 text-sm text-gray-600">
+        <div id={`week-dates-${week.id}`} className="mt-3 text-sm text-gray-600">
           {new Date(week.date_start + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })} to {new Date(week.date_end + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
         </div>
 
