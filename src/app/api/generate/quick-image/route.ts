@@ -141,16 +141,17 @@ export async function POST(request: Request) {
 
   // ── Scene Provocation: scene from the company image provider, hook composited ──
   if (archetype === "scene_quote") {
+    if (!sceneHook(hookText || "")) return NextResponse.json({ error: "Add the post text first, so the image has a hook to show." }, { status: 400 });
     try {
       const { data: company } = await supabase.from("companies").select("brand_color").eq("id", companyId).single();
-      const imageUrl = await generateSceneQuoteImage({
+      const scene = await generateSceneQuoteImage({
         supabase,
         companyId,
         hook: sceneHook(hookText || ""),
         scenePrompt: imagePrompt,
         accentColor: company?.brand_color || "#7C3AED",
       });
-      return NextResponse.json({ imageUrl });
+      return NextResponse.json({ imageUrl: scene.url, imageTextPlacement: scene.textPlacement });
     } catch (err) {
       console.error("[quick-image] Scene quote failed:", err);
       return NextResponse.json({ error: "The image could not be made this time. Please try again." }, { status: 502 });
