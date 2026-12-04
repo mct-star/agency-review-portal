@@ -54,7 +54,7 @@ export default function PanelRow({ row }: { row: ActionRow }) {
         </Link>
         <p className="mt-1 text-xs text-gray-600 [overflow-wrap:anywhere]">
           {row.sub}
-          {row.ageLabel ? <span className="text-gray-400"> · {row.ageLabel}</span> : null}
+          {row.ageLabel ? <span className="text-gray-500"> · {row.ageLabel}</span> : null}
         </p>
         {note && (
           <p className={`text-xs ${note.ok ? "text-emerald-700" : "text-red-700"}`} role="status">

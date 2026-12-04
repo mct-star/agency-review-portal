@@ -27,8 +27,8 @@ export default function PanelCard({ panel }: { panel: Panel }) {
         <>
           <dl className="my-4 grid grid-cols-3 gap-2 rounded-lg bg-gray-50 p-1">
             {panel.numbers.map((n) => (
-              <div key={n.label} className="px-2 py-3 sm:px-3">
-                <dt className="text-xs text-gray-500">{n.label}</dt>
+              <div key={n.label} className="flex flex-col justify-between px-2 py-3 sm:px-3">
+                <dt className="text-xs leading-tight text-gray-500">{n.label}</dt>
                 <dd className={`mt-1 text-[28px] font-medium tabular-nums ${n.tone === "warn" ? "text-amber-800" : n.tone === "good" ? "text-emerald-800" : "text-gray-900"}`}>{n.value}</dd>
               </div>
             ))}

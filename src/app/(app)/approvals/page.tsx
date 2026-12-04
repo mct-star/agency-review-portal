@@ -96,10 +96,10 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
 
   const nothing = pieces.length === 0 && !photosWaiting && approvedPieces.length === 0;
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Waiting for you</h1>
-        <p className="mt-1 text-sm text-gray-500">{company.name}. Nothing here goes out until you approve it.</p>
+        <h1 className="workspace-title">Waiting for you</h1>
+        <p className="workspace-description">{company.name}. Nothing here goes out until you approve it.</p>
       </div>
 
       {!!photosWaiting && <PendingPhotos companyId={companyId} />}
@@ -120,7 +120,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       )}
 
       {nothing ? (
-        <div className="rounded-lg border border-dashed border-gray-300 p-10 text-center text-sm text-gray-500">
+        <div className="workspace-panel workspace-panel-dashed p-10 text-center text-base text-gray-600">
           Nothing is waiting. <Link href="/generate/quick" className="text-violet-700 underline">Write a post</Link> or check back tomorrow morning.
         </div>
       ) : (
@@ -153,13 +153,13 @@ async function AdminPicker({ supabase }: { supabase: Awaited<ReturnType<typeof c
   return (
     <div className="max-w-2xl space-y-4">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Waiting for you</h1>
-        <p className="mt-1 text-sm text-gray-500">You are signed in as AGENCY. Choose whose drafts to look at.</p>
+        <h1 className="workspace-title">Waiting for you</h1>
+        <p className="workspace-description">You are signed in as AGENCY. Choose whose drafts to look at.</p>
       </div>
       {list.length === 0 ? (
         <p className="rounded-lg border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500">Nothing is waiting for any company.</p>
       ) : (
-        <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white">
+        <ul className="workspace-panel divide-y divide-gray-200">
           {list.map((c) => (
             <li key={c.id}>
               <Link href={`/approvals?company=${c.id}`} className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50">
