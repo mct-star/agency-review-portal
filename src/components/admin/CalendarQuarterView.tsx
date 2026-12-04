@@ -147,7 +147,7 @@ function SlotChip({ slot }: { slot: CalendarSlotRow }) {
   const ownerMeta = SOURCE_OWNER_META[slot.source_owner];
 
   return (
-    <div className="flex w-full flex-col gap-1 rounded-lg border border-gray-200 bg-white p-3 text-xs">
+    <div className="flex h-full w-full flex-col gap-1 rounded-lg border border-gray-200 bg-white p-3 text-xs">
       <div className="flex items-center justify-between text-[11px] uppercase tracking-wide text-gray-500">
         <span>{dayShortLabel(slot.day_of_week)}</span>
         <span>{slotTypeLabel(slot.slot_type)}</span>
@@ -179,7 +179,7 @@ function SlotChip({ slot }: { slot: CalendarSlotRow }) {
         )}
       </div>
       {(slot.day_of_week !== "sunday" || slot.slot_type === "video" || slot.slot_type === "meme") && (
-        <div className="[&_button]:min-h-11">
+        <div className="mt-auto pt-2 [&_button]:min-h-11">
           <SinglePostButton slotId={slot.id} compact kind={slot.slot_type === "video" ? "video" : slot.post_type_slug === "mini_infographic" ? "infographic" : slot.post_type_slug === "profile_statement" ? "profile" : slot.slot_type === "meme" ? "meme" : "post"} />
         </div>
       )}
