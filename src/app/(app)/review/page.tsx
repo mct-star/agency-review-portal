@@ -241,7 +241,7 @@ export default async function WeeksPage({ searchParams }: { searchParams: Promis
                 <p className="text-sm text-gray-500">No upcoming weeks planned.</p>
                 <Link
                   href="/generate"
-                  className="mt-3 inline-block text-sm font-medium text-sky-700 hover:text-sky-900"
+                  className="workspace-button workspace-button-secondary mt-3"
                 >
                   Plan next week →
                 </Link>
@@ -299,7 +299,7 @@ function WeekCard({
       {/* Brand bar — thicker, branded */}
       <div
         className="h-1"
-        style={{ backgroundColor: company?.brand_color || "#e5e7eb" }}
+        style={{ backgroundColor: company?.brand_color || "var(--line)" }}
       />
 
       {/* Company header — admin only, prominent */}
@@ -313,8 +313,8 @@ function WeekCard({
             />
           ) : (
             <div
-              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded text-sm font-bold text-white"
-              style={{ backgroundColor: company.brand_color || "#94a3b8" }}
+              className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded text-sm font-bold ${company.brand_color ? "text-white" : "text-[#38234d]"}`}
+              style={{ backgroundColor: company.brand_color || "#e9dcff" }}
             >
               {company.name[0]}
             </div>

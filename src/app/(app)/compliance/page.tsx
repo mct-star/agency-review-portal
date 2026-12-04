@@ -125,8 +125,8 @@ const DOC_CATEGORY_LABELS: Record<string, string> = {
 // Setup checklist item — mirrors dashboard SetupItem pattern
 function SetupItem({ done, label, href }: { done: boolean; label: string; href: string }) {
   return (
-    <Link href={href} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-gray-50">
-      <div className={`flex h-5 w-5 items-center justify-center rounded-full ${done ? "bg-emerald-100" : "border-2 border-amber-300"}`}>
+    <Link href={href} className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-gray-50">
+      <div className={`flex h-5 w-5 items-center justify-center rounded-full ${done ? "bg-emerald-100" : "border-2 border-amber-600"}`}>
         {done && (
           <svg className="h-3 w-3 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
             <path d="M5 13l4 4L19 7" />
@@ -135,7 +135,7 @@ function SetupItem({ done, label, href }: { done: boolean; label: string; href: 
       </div>
       <span className={done ? "text-gray-500 line-through" : "text-gray-700"}>{label}</span>
       {!done && (
-        <svg className="ml-auto h-4 w-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <svg className="ml-auto h-4 w-4 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M9 5l7 7-7 7" />
         </svg>
       )}
@@ -291,10 +291,10 @@ export default async function ComplianceDashboardPage() {
       </div>
 
       {/* Compliance framing */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+      <div className="workspace-panel p-6">
         <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100">
-            <svg className="h-6 w-6 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-100">
+            <svg className="h-6 w-6 text-violet-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             </svg>
           </div>
@@ -368,7 +368,7 @@ export default async function ComplianceDashboardPage() {
 
       {/* Compliance Documents overview (only when setup is complete) */}
       {setupComplete && (
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <div className="workspace-panel p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <svg className="h-5 w-5 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -427,7 +427,7 @@ export default async function ComplianceDashboardPage() {
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div className="workspace-panel p-5">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-3xl font-bold text-slate-800">{reviewed.length}</p>
@@ -439,7 +439,7 @@ export default async function ComplianceDashboardPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div className="workspace-panel p-5">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-3xl font-bold text-red-700">{flagged.length}</p>
@@ -453,7 +453,7 @@ export default async function ComplianceDashboardPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div className="workspace-panel p-5">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-3xl font-bold text-green-700">{clean.length}</p>
@@ -465,7 +465,7 @@ export default async function ComplianceDashboardPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div className="workspace-panel p-5">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-3xl font-bold text-gray-500">{pending.length}</p>
@@ -496,7 +496,7 @@ export default async function ComplianceDashboardPage() {
       )}
 
       {/* Framework Configuration */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+      <div className="workspace-panel p-6">
         <div className="flex items-center gap-3 mb-4">
           <ShieldIcon className="h-5 w-5 text-slate-700" />
           <h2 className="text-lg font-semibold text-gray-900">Framework Configuration</h2>
@@ -536,7 +536,7 @@ export default async function ComplianceDashboardPage() {
       {/* Two-column layout: Awaiting Review + Recent Reviews */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Posts Requiring Compliance Review */}
-        <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div className="workspace-panel">
           <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-semibold text-gray-900">Awaiting Review</h2>
@@ -595,7 +595,7 @@ export default async function ComplianceDashboardPage() {
         </div>
 
         {/* Recent Reviews */}
-        <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div className="workspace-panel">
           <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
             <h2 className="text-lg font-semibold text-gray-900">Recent Reviews</h2>
             <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">{recentlyReviewed.length}</span>

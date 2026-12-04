@@ -835,16 +835,16 @@ export default function QuickGenerate({
             )}
           </div>
 
-          <ol aria-label="Creation steps" className="grid grid-cols-3 gap-3 border-y border-gray-200 py-5">
+          <ol aria-label="Creation steps" className="grid grid-cols-3 gap-3 border-y border-gray-200 py-3 sm:py-5">
             {["Choose a topic", "Pick a post type", "Generate"].map((step, index) => (
-              <li key={step} className="flex flex-col items-start gap-2 text-xs text-gray-600 sm:flex-row sm:items-center sm:text-sm"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-100 font-medium text-violet-800" aria-hidden="true">{index + 1}</span><span>{step}</span></li>
+              <li key={step} className="flex flex-row items-center gap-2 text-xs text-gray-600 sm:text-sm"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-medium text-violet-800 sm:h-8 sm:w-8 sm:text-sm" aria-hidden="true">{index + 1}</span><span>{step}</span></li>
             ))}
           </ol>
 
           {/* Topic input with three-mode selector */}
           <div>
             <div className="mb-2">
-              <label className="workspace-section-title block text-gray-900">
+              <label className="workspace-section-title block text-xl! text-gray-900 sm:text-[22px]!">
                 What do you want to post about?
               </label>
             </div>

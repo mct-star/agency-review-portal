@@ -105,8 +105,8 @@ export default async function CompaniesPage() {
                       {company.plan || "free"}
                     </span>
                   </div>
-                  <span className="text-xs font-medium text-violet-700 opacity-0 group-hover:opacity-100 transition-opacity">
-                    Configure →
+                  <span className="text-xs font-medium text-gray-500 transition-colors group-hover:text-violet-700">
+                    Configure <span aria-hidden="true">→</span>
                   </span>
                 </div>
               </div>

@@ -39,7 +39,7 @@ export default function ComplianceReviewButton({ pieceId, companyId, weekId }: P
     <button
       onClick={handleReview}
       disabled={running}
-      className="flex-shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 transition-colors"
+      className="workspace-button workspace-button-secondary shrink-0"
     >
       {running ? (
         <span className="flex items-center gap-1.5">

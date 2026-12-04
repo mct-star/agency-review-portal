@@ -22,10 +22,10 @@ export default function ContinueCard() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-5 py-3.5 shadow-sm">
+      <div className="workspace-panel flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100">
-            <svg className="h-4 w-4 text-violet-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e9dcff]">
+            <svg className="h-4 w-4 text-[#6f47bd]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
@@ -37,13 +37,13 @@ export default function ContinueCard() {
         <div className="flex items-center gap-2">
           <Link
             href={activity.href}
-            className="rounded-lg bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 transition-colors"
+            className="workspace-button"
           >
             Continue &rarr;
           </Link>
           <button
             onClick={() => { clearLastActivity(); setActivity(null); }}
-            className="rounded-lg px-2 py-1.5 text-xs text-gray-500 hover:text-gray-600 transition-colors"
+            className="workspace-button workspace-button-quiet"
           >
             Dismiss
           </button>

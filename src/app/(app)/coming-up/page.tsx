@@ -22,8 +22,8 @@ export default async function ComingUpPage({ searchParams }: { searchParams: Pro
     return (
       <div className="space-y-6">
         <h1 className="text-2xl font-bold text-gray-900">Coming up</h1>
-        <div className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-sm text-gray-700">
-          This is for venues. <Link href={`/setup/${companyId}/hospitality`} className="font-medium text-violet-700 underline underline-offset-2">Change the pack</Link> to use it.
+        <div className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-base text-gray-700 sm:p-8">
+          This is for venues. <Link href={`/setup/${companyId}/hospitality`} className="inline-flex min-h-[44px] items-center font-medium text-violet-700 underline underline-offset-2">Change the pack</Link> to use it.
         </div>
       </div>
     );
