@@ -152,7 +152,7 @@ async function AdminPicker({ supabase }: { supabase: Awaited<ReturnType<typeof c
     .filter((c) => c.hospitality || c.drafts > 0 || c.photos > 0)
     .sort((a, b) => b.drafts + b.photos - (a.drafts + a.photos));
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="space-y-6">
       <div>
         <h1 className="workspace-title">Waiting for you</h1>
         <p className="workspace-description">You are signed in as AGENCY. Choose whose drafts to look at.</p>
@@ -160,12 +160,12 @@ async function AdminPicker({ supabase }: { supabase: Awaited<ReturnType<typeof c
       {list.length === 0 ? (
         <p className="workspace-panel workspace-panel-dashed max-w-3xl p-6 text-center text-sm text-gray-600 sm:p-10">Nothing is waiting for any company.</p>
       ) : (
-        <ul className="workspace-panel divide-y divide-gray-200">
+        <ul className="workspace-panel max-w-3xl divide-y divide-gray-200 overflow-hidden">
           {list.map((c) => (
             <li key={c.id}>
-              <Link href={`/approvals?company=${c.id}`} className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50">
+              <Link href={`/approvals?company=${c.id}`} className="group flex min-h-11 items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-violet-50 focus-visible:bg-violet-50 focus-visible:outline-offset-[-3px]!">
                 <span className="font-medium text-gray-900">{c.name}</span>
-                <span className="text-sm text-gray-600">{c.drafts} {c.drafts === 1 ? "draft" : "drafts"}, {c.photos} {c.photos === 1 ? "photo" : "photos"}</span>
+                <span className="flex items-center gap-3"><span className="text-sm tabular-nums text-gray-600">{c.drafts} {c.drafts === 1 ? "draft" : "drafts"}, {c.photos} {c.photos === 1 ? "photo" : "photos"}</span><span aria-hidden="true" className="text-gray-400 group-hover:text-violet-800">→</span></span>
               </Link>
             </li>
           ))}

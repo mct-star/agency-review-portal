@@ -34,6 +34,7 @@ export default function PollButton() {
       <button
         onClick={handlePoll}
         disabled={loading}
+        aria-busy={loading}
         className="workspace-button workspace-button-secondary"
       >
         {loading ? (
@@ -53,13 +54,14 @@ export default function PollButton() {
           </>
         )}
       </button>
-      {result && (
-        <span className="text-sm text-gray-600">
-          {result.message
+      {/* Always mounted so screen readers announce the result when it arrives. */}
+      <span role="status" aria-live="polite" className="text-sm text-gray-600 empty:hidden">
+        {result
+          ? result.message
             ? result.message
-            : `Polled ${result.polled} of ${result.total} posts${result.errors > 0 ? ` (${result.errors} errors)` : ""}`}
-        </span>
-      )}
+            : `Polled ${result.polled} of ${result.total} posts${result.errors > 0 ? ` (${result.errors} errors)` : ""}`
+          : null}
+      </span>
     </div>
   );
 }

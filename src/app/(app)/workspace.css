@@ -64,7 +64,7 @@
   transition: background-color 140ms, border-color 140ms, box-shadow 140ms;
 }
 .workspace-button:hover { background: #593598; border-color: #593598; box-shadow: 0 4px 10px #4a2d7026; }
-.workspace-button:disabled { background: #e9e8e1; border-color: #deded5; color: #545958; opacity: 1; cursor: not-allowed; box-shadow: none; }
+.workspace-button:disabled, .workspace-button[aria-disabled=true] { background: #e9e8e1; border-color: #deded5; color: #545958; opacity: 1; cursor: not-allowed; box-shadow: none; }
 .workspace-button-secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .workspace-button-secondary:hover { background: #eeeee7; border-color: #c4c6bd; }
 .workspace-button-secondary:disabled { background: var(--surface); color: #82867e; }
@@ -180,7 +180,8 @@
 }
 
 @media (min-width: 768px) {
-  .workspace-content { padding: 36px 32px 112px; }
+  /* Desktop shows the fixed help button (bottom 24px, 56px tall) and its "Need help?" badge above it; keep the last row clear of both. */
+  .workspace-content { padding: 36px 32px 144px; }
 }
 @media (max-width: 639px) {
   .workspace-welcome { padding: 24px; }

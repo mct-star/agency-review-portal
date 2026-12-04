@@ -200,7 +200,7 @@ export default async function AnalyticsPage() {
                   {pt.name}
                 </span>
                 <div className="flex-1">
-                  <div className="h-3 rounded-full bg-gray-100 overflow-hidden">
+                  <div className="h-3 rounded-full bg-gray-200 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all"
                       style={{
@@ -213,7 +213,7 @@ export default async function AnalyticsPage() {
                 <span className="w-16 shrink-0 text-right text-sm font-medium text-gray-900">
                   {pt.avgEngagement.toFixed(1)} avg
                 </span>
-                <span className="w-16 shrink-0 text-right text-xs text-gray-500">
+                <span className="w-16 shrink-0 text-right text-xs text-gray-600">
                   {pt.count} post{pt.count !== 1 ? "s" : ""}
                 </span>
               </div>
@@ -235,7 +235,7 @@ export default async function AnalyticsPage() {
                   {d.name}
                 </span>
                 <div className="flex-1">
-                  <div className="h-3 rounded-full bg-gray-100 overflow-hidden">
+                  <div className="h-3 rounded-full bg-gray-200 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all"
                       style={{
@@ -248,7 +248,7 @@ export default async function AnalyticsPage() {
                 <span className="w-16 shrink-0 text-right text-sm font-medium text-gray-900">
                   {d.avgEngagement.toFixed(1)} avg
                 </span>
-                <span className="w-16 shrink-0 text-right text-xs text-gray-500">
+                <span className="w-16 shrink-0 text-right text-xs text-gray-600">
                   {d.count} post{d.count !== 1 ? "s" : ""}
                 </span>
               </div>
@@ -276,13 +276,13 @@ export default async function AnalyticsPage() {
           <div className="overflow-x-auto focus-visible:outline-offset-[-3px]!" role="region" aria-labelledby="recent-performance" tabIndex={0}>
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50">
+                <tr className="border-b border-gray-200 bg-[var(--surface)]">
                   <th scope="col" className="px-6 py-3 font-medium text-gray-500">Post</th>
                   <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Likes</th>
                   <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Comments</th>
                   <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Shares</th>
                   <th scope="col" className="px-4 py-3 font-medium text-gray-500 text-right">Engagement</th>
-                  <th scope="col" className="pl-8 pr-4 py-3 font-medium text-gray-500">Day</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-gray-500">Day</th>
                   <th scope="col" className="px-4 py-3 font-medium text-gray-500">Published</th>
                   <th scope="col" className="py-3 pl-4 pr-6 font-medium text-gray-500 text-right">Polls</th>
                 </tr>
@@ -312,18 +312,18 @@ export default async function AnalyticsPage() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <span
-                          className={`inline-flex min-w-8 justify-center rounded-full px-2.5 py-1 text-sm font-medium tabular-nums ${
+                          className={`inline-flex min-w-8 justify-center rounded-md px-2 py-0.5 text-sm font-medium tabular-nums ${
                             totalInteractions >= 20
                               ? "bg-emerald-100 text-emerald-700"
                               : totalInteractions >= 5
                               ? "bg-amber-100 text-amber-700"
-                              : "bg-gray-100 text-gray-800"
+                              : "bg-violet-50 text-violet-900"
                           }`}
                         >
                           {totalInteractions}
                         </span>
                       </td>
-                      <td className="pl-8 pr-4 py-3 text-gray-500">
+                      <td className="px-4 py-3 text-gray-500">
                         {row.day_of_week ? row.day_of_week.slice(0, 3) : "-"}
                       </td>
                       <td className="px-4 py-3 text-gray-500">
@@ -362,10 +362,10 @@ function SummaryCard({
 }) {
   return (
     <div className="workspace-panel flex min-w-0 flex-col p-4 sm:p-5">
-      <p className="workspace-eyebrow min-h-[3em] xl:min-h-0">
+      <p className="min-h-[2.5em] text-xs text-gray-500 sm:min-h-0 sm:text-sm">
         {label}
       </p>
-      <p className={muted ? "mt-2 text-2xl font-medium text-gray-600 [overflow-wrap:anywhere] sm:text-3xl" : "mt-2 text-2xl font-medium tabular-nums [overflow-wrap:anywhere] sm:text-3xl"}>{value}</p>
+      <p className={muted ? "mt-2 text-xl font-medium text-gray-500 [overflow-wrap:anywhere] sm:text-2xl" : "mt-2 text-2xl font-medium tabular-nums [overflow-wrap:anywhere] sm:text-3xl"}>{value}</p>
       {sublabel && (
         <p className="mt-1 text-xs text-gray-600">{sublabel}</p>
       )}
