@@ -3,6 +3,7 @@ import { requireCompanyUser, createAdminSupabaseClient } from "@/lib/supabase/ad
 import { resolvePieceMedia } from "@/lib/content/piece-media";
 import { pieceFeed } from "@/lib/content/feed";
 import { toLinkedInText } from "@/lib/linkedin/post-text";
+import { isoWeekLabel, platformForPostType, toTaggedLinkedInText, utmContextFor } from "@/lib/linkedin/utm";
 import { toMetaCaption } from "@/lib/meta/direct-publish";
 import { toDirectSocialText } from "@/lib/publishing/direct-social";
 
@@ -55,7 +56,7 @@ export async function GET(request: Request) {
   return NextResponse.json({ data: (data || []).map(({ markdown_body, first_comment, cover_image_url, post_type, ...piece }) => ({
     ...piece,
     feed: pieceFeed(post_type),
-    preview: { linkedin: toLinkedInText(markdown_body || ""), meta: toMetaCaption(markdown_body || ""), social: toDirectSocialText(markdown_body || ""), firstComment: first_comment ? toLinkedInText(first_comment) : null },
+    preview: { linkedin: toTaggedLinkedInText(markdown_body || "", utmContextFor(piece.id, platformForPostType(post_type), isoWeekLabel(new Date()))), meta: toMetaCaption(markdown_body || ""), social: toDirectSocialText(markdown_body || ""), firstComment: first_comment ? toTaggedLinkedInText(first_comment, utmContextFor(piece.id, platformForPostType(post_type), isoWeekLabel(new Date()))) : null },
     media: resolvePieceMedia({ title: piece.title, cover_image_url }, imageGroups.get(piece.id) || [], assetGroups.get(piece.id) || []),
   })) }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin, createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { toLinkedInText, escapeLittleText } from "@/lib/linkedin/post-text";
+import { escapeLittleText } from "@/lib/linkedin/post-text";
+import { isoWeekLabel, platformForPostType, toTaggedLinkedInText, utmContextFor } from "@/lib/linkedin/utm";
 import { resolvePieceMedia } from "@/lib/content/piece-media";
 import { defaultCarouselTitle, type LinkedInPublishPayload } from "@/lib/linkedin/publish-preview";
 
@@ -39,9 +40,10 @@ export async function POST(request: Request) {
   }
 
   // The exact text and media the preview showed.
-  const postText = toLinkedInText(piece.markdown_body || "");
+  const utm = utmContextFor(pieceId, platformForPostType(piece.post_type), isoWeekLabel(new Date()));
+  const postText = toTaggedLinkedInText(piece.markdown_body || "", utm);
   const commentary = escapeLittleText(postText);
-  const firstComment = piece.first_comment ? toLinkedInText(piece.first_comment) : null;
+  const firstComment = piece.first_comment ? toTaggedLinkedInText(piece.first_comment, utm) : null;
   const [{ data: images }, { data: mediaAssets }] = await Promise.all([
     supabase.from("content_images").select("public_url, filename, sort_order, dimensions").eq("content_piece_id", pieceId),
     supabase.from("content_assets").select("asset_type, file_url, text_content, asset_metadata").eq("content_piece_id", pieceId).not("file_url", "is", null),

@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolvePieceMedia } from "@/lib/content/piece-media";
 import { linkedInDirectMedia } from "@/lib/linkedin/direct-publish";
 import { applyMentions, type MentionEntry } from "@/lib/linkedin/mentions";
-import { toLinkedInText } from "@/lib/linkedin/post-text";
+import { isoWeekLabel, platformForPostType, toTaggedLinkedInText, utmContextFor } from "@/lib/linkedin/utm";
 import type { DeploySocial } from "@/lib/publishing/deploy-week";
 
 export interface WeekPreviewItem {
@@ -21,7 +21,7 @@ export interface WeekPreviewItem {
   mentions: string[];
 }
 
-interface PieceFields { id: string; content_type?: unknown; markdown_body?: unknown; first_comment?: unknown; title?: unknown; cover_image_url?: unknown }
+interface PieceFields { id: string; post_type?: unknown; content_type?: unknown; markdown_body?: unknown; first_comment?: unknown; title?: unknown; cover_image_url?: unknown }
 
 /** One line saying what media a post carries, from the same resolver the publisher uses. */
 export function describeMedia(contentType: string, media: ReturnType<typeof resolvePieceMedia>): string {
@@ -57,7 +57,9 @@ export async function linkedInPublishReview(
       (images || []).filter((i) => i.content_piece_id === s.pieceId),
       (assets || []).filter((a) => a.content_piece_id === s.pieceId),
     );
-    const plain = toLinkedInText(String(piece.markdown_body || ""));
+    // The same tags the queued job will carry: the post's scheduled week and its own feed.
+    const utm = utmContextFor(s.pieceId, platformForPostType(typeof piece.post_type === "string" ? piece.post_type : null), isoWeekLabel(new Date(s.scheduledFor)));
+    const plain = toTaggedLinkedInText(String(piece.markdown_body || ""), utm);
     const result = applyMentions(plain, list);
     return {
       pieceId: s.pieceId,
@@ -66,7 +68,7 @@ export async function linkedInPublishReview(
       account: accountName(s),
       text: plain,
       media: describeMedia(s.contentType, media),
-      firstComment: piece.first_comment ? toLinkedInText(String(piece.first_comment)) : null,
+      firstComment: piece.first_comment ? toTaggedLinkedInText(String(piece.first_comment), utm) : null,
       warnings: result.unknown,
       mentions: result.converted,
     };

@@ -7,12 +7,13 @@ import { imagesToPdf } from "@/lib/linkedin/images-pdf";
 import { defaultCarouselTitle } from "@/lib/linkedin/publish-preview";
 import { resolvePieceMedia } from "@/lib/content/piece-media";
 import { resolveDefaultPage, type PageRow } from "@/lib/linkedin/default-page";
-import { escapeLittleText, toLinkedInText } from "@/lib/linkedin/post-text";
+import { escapeLittleText } from "@/lib/linkedin/post-text";
+import { toTaggedLinkedInText, utmContextFor } from "@/lib/linkedin/utm";
 import { applyMentions, type MentionEntry } from "@/lib/linkedin/mentions";
 import { validateLinkedInPdf } from "@/lib/linkedin/pdf-document";
 import { scheduleRetry } from "@/lib/publishing/schedule-retry";
 
-type PublishPayload = { provider?: string; commentary?: string; image_urls?: string[]; video_url?: string | null; thumbnail_url?: string | null; document_url?: string | null; first_comment?: string | null; document_title?: string | null; confirmed_non_default_page?: string | null };
+type PublishPayload = { provider?: string; commentary?: string; image_urls?: string[]; video_url?: string | null; thumbnail_url?: string | null; document_url?: string | null; first_comment?: string | null; utm_campaign?: string | null; document_title?: string | null; confirmed_non_default_page?: string | null };
 type Job = { id: string; company_id: string; content_piece_id: string | null; social_account_id: string | null; triggered_by: string | null; target_platform?: string | null; publish_payload: PublishPayload };
 
 /** A refusal whose message is safe and useful to show on the job as it is. */
@@ -79,7 +80,8 @@ export async function processLinkedInDirectJob(supabase: SupabaseClient, job: Jo
     if (!account?.account_id || !account.access_token_encrypted || !Number.isFinite(expiry) || expiry <= Date.now()) {
       throw new Error("The selected LinkedIn connection needs reconnecting");
     }
-    const commentary = escapeLittleText(toLinkedInText(piece.markdown_body || "")).trim();
+    const utm = utmContextFor(piece.id, platform, job.publish_payload.utm_campaign);
+    const commentary = escapeLittleText(toTaggedLinkedInText(piece.markdown_body || "", utm)).trim();
     if (!commentary) throw new Error("The post has no publishable text");
     if (commentary !== job.publish_payload.commentary?.trim()) throw new Error("The approved post changed after it was queued");
     const [{ data: images }, { data: assets }] = await Promise.all([
@@ -92,7 +94,7 @@ export async function processLinkedInDirectJob(supabase: SupabaseClient, job: Jo
     const videoUrl = job.publish_payload.video_url || null;
     const thumbnailUrl = job.publish_payload.thumbnail_url || null;
     const documentUrl = job.publish_payload.document_url || null;
-    const currentFirstComment = piece.first_comment ? toLinkedInText(piece.first_comment) : null;
+    const currentFirstComment = piece.first_comment ? toTaggedLinkedInText(piece.first_comment, utm) : null;
     if (JSON.stringify(currentMedia.imageUrls) !== JSON.stringify(imageUrls) || currentMedia.videoUrl !== videoUrl || currentMedia.thumbnailUrl !== thumbnailUrl || currentMedia.documentUrl !== documentUrl || currentFirstComment !== (job.publish_payload.first_comment || null)) throw new Error("The approved post media or comment changed after it was queued");
 
     const grantedScope = (account.platform_metadata as { scope?: string } | null)?.scope;
@@ -142,13 +144,13 @@ export async function processLinkedInDirectJob(supabase: SupabaseClient, job: Jo
     const { data: mentionRows, error: mentionsError } = await supabase.from("linkedin_mentions").select("name, urn, kind").eq("company_id", job.company_id);
     // Never publish without mentions silently: a failed lookup is a retryable error (before the post request, so the one safe retry applies).
     if (mentionsError) throw Object.assign(new Error("The mention list could not be read"), { code: "ECONNRESET" });
-    const finalCommentary = applyMentions(toLinkedInText(piece.markdown_body || ""), (mentionRows || []) as MentionEntry[]).commentary;
+    const finalCommentary = applyMentions(toTaggedLinkedInText(piece.markdown_body || "", utm), (mentionRows || []) as MentionEntry[]).commentary;
 
     createRequestStarted = true;
     const posted = videoUrn
       ? await createPost(accessToken, owner, finalCommentary, videoUrn, piece.title || "Video")
       : documentUrn
-      ? await createPost(accessToken, owner, finalCommentary, documentUrn, job.publish_payload.document_title || defaultCarouselTitle(toLinkedInText(piece.markdown_body || "")) || "Carousel")
+      ? await createPost(accessToken, owner, finalCommentary, documentUrn, job.publish_payload.document_title || defaultCarouselTitle(toTaggedLinkedInText(piece.markdown_body || "", null)) || "Carousel")
       : await createPost(accessToken, owner, finalCommentary, imageUrn);
     if (!posted.postUrn || !posted.postUrl || posted.postUrn.endsWith(":share:")) throw new Error("LinkedIn accepted a post request without returning its post ID");
     // The post is live. A missing first comment is reported loudly on the job, never hidden.
