@@ -166,8 +166,9 @@ async function AdminPicker({ supabase }: { supabase: Awaited<ReturnType<typeof c
               <Link href={`/approvals?company=${c.id}`} className="group flex min-h-11 flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-violet-50 focus-visible:bg-violet-50 focus-visible:outline-offset-[-3px]! sm:px-6">
                 <span className="min-w-0 break-words text-base font-medium text-gray-900">{c.name}</span>
                 <span className="flex shrink-0 items-center gap-3">
-                  <span className="flex shrink-0 items-center gap-2">
-                    <span className={c.drafts > 0 ? "rounded-full bg-violet-50 px-2.5 py-0.5 text-sm font-medium tabular-nums text-violet-800" : "text-sm tabular-nums text-gray-500"}>{c.drafts} {c.drafts === 1 ? "draft" : "drafts"},</span>{" "}
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    <span className={c.drafts > 0 ? "rounded-full bg-violet-50 px-2.5 py-0.5 text-sm font-medium tabular-nums text-violet-800" : "text-sm tabular-nums text-gray-500"}>{c.drafts} {c.drafts === 1 ? "draft" : "drafts"}</span>
+                    <span className="-ml-1 text-sm text-gray-500">,</span>{" "}
                     <span className={c.photos > 0 ? "text-sm font-medium tabular-nums text-gray-900" : "text-sm tabular-nums text-gray-500"}>{c.photos} {c.photos === 1 ? "photo" : "photos"}</span>
                   </span>
                   <span aria-hidden="true" className="text-gray-500 transition-transform group-hover:translate-x-0.5 group-hover:text-violet-800 motion-reduce:transition-none">→</span>
