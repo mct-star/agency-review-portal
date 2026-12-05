@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  LinkedInApiError, analyticsEntity, fetchMemberDailySeries, fetchMemberFollowerTotal, fetchMemberPostFigures,
+  LinkedInApiError, analyticsEntity, LINKEDIN_API_VERSION, MAX_FEED_PAGES, fetchMemberDailySeries, fetchMemberFollowerTotal, fetchMemberPostFigures,
   fetchOrganisationFollowerGains, fetchOrganisationFollowerTotal, fetchOrganisationPageViews, fetchOrganisationPostFigures,
   listAuthorPosts, parseMemberDailySeries, parseMemberFollowerTotal, parseNetworkSize, parseOrganisationFollowerGains,
   parseOrganisationPageViews, parseOrganisationStatistics, sumCounts,
@@ -134,6 +134,16 @@ describe("feed-level figures: parsing", () => {
     expect(parseOrganisationFollowerGains(data)).toEqual([{ date: "2026-11-07", organic: 3, paid: 1 }]);
   });
 
+  it("leaves an absent gain as null, never zero", () => {
+    const start = Date.UTC(2026, 10, 7);
+    const data = { elements: [{ timeRange: { start }, followerGains: { organicFollowerGain: 3 } }, { timeRange: { start: start + 86_400_000 }, followerGains: { paidFollowerGain: 2 } }, { timeRange: { start: start + 2 * 86_400_000 }, followerGains: { organicFollowerGain: 0, paidFollowerGain: 0 } }] };
+    expect(parseOrganisationFollowerGains(data)).toEqual([
+      { date: "2026-11-07", organic: 3, paid: null },
+      { date: "2026-11-08", organic: null, paid: 2 },
+      { date: "2026-11-09", organic: 0, paid: 0 },
+    ]);
+  });
+
   it("reads the page's daily views from allPageViews", () => {
     const start = Date.UTC(2026, 10, 8);
     const data = { elements: [
@@ -184,6 +194,38 @@ describe("feed-level figures: requests", () => {
     const mock = stub({ firstDegreeSize: 77 });
     expect(await fetchOrganisationFollowerTotal("tok", "urn:li:organization:42")).toBe(77);
     expect(mock.mock.calls[0][0]).toBe("https://api.linkedin.com/rest/networkSizes/urn:li:organization:42?edgeType=COMPANY_FOLLOWED_BY_MEMBER");
+  });
+
+  it("sends the same version in the header as the one rows are stamped with", async () => {
+    const mock = stub({ elements: [] });
+    await fetchMemberFollowerTotal("tok");
+    expect((mock.mock.calls[0] as unknown as [string, RequestInit])[1].headers).toMatchObject({ "LinkedIn-Version": LINKEDIN_API_VERSION });
+  });
+
+  it("follows paging when LinkedIn splits a daily series, using the reply's own total", async () => {
+    const day = (d: number) => ({ count: d, dateRange: { start: { year: 2026, month: 11, day: d } } });
+    const mock = vi.fn(async (url: string) => {
+      if (url.includes("start=")) return json({ elements: [day(9)], paging: { count: 2, start: 2, total: 3 } });
+      return json({ elements: [day(7), day(8)], paging: { count: 2, start: 0, total: 3 } });
+    });
+    vi.stubGlobal("fetch", mock);
+    expect(await fetchMemberDailySeries("tok", "IMPRESSION", from, to)).toEqual([{ date: "2026-11-07", value: 7 }, { date: "2026-11-08", value: 8 }, { date: "2026-11-09", value: 9 }]);
+    expect(mock.mock.calls).toHaveLength(2);
+    expect(String(mock.mock.calls[1][0])).toContain("&start=2&count=2");
+  });
+
+  it("follows paging with no total while a page comes back full, and stops on a short page", async () => {
+    const day = (d: number) => ({ timeRange: { start: Date.UTC(2026, 10, d) }, totalPageStatistics: { views: { allPageViews: { pageViews: d } } } });
+    const mock = vi.fn(async (url: string) => (url.includes("start=2") ? json({ elements: [day(9)], paging: { count: 2, start: 2 } }) : json({ elements: [day(7), day(8)], paging: { count: 2, start: 0 } })));
+    vi.stubGlobal("fetch", mock);
+    expect((await fetchOrganisationPageViews("tok", "urn:li:organization:42", 1, 2)).map((v) => v.date)).toEqual(["2026-11-07", "2026-11-08", "2026-11-09"]);
+    expect(mock.mock.calls).toHaveLength(2);
+  });
+
+  it("fails loudly rather than storing a partial series when paging never ends", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ elements: [{ count: 1, dateRange: { start: from } }, { count: 1, dateRange: { start: from } }], paging: { count: 2, start: 0 } })));
+    await expect(fetchMemberDailySeries("tok", "IMPRESSION", from, to)).rejects.toThrow(/paging/i);
+    expect(MAX_FEED_PAGES).toBeGreaterThan(1);
   });
 
   it("raises a rate limit as a LinkedInApiError the run can stop on", async () => {

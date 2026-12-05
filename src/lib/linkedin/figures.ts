@@ -16,6 +16,7 @@ import {
   type DailyPoint,
   type MemberDailyMetric,
   type PostFigures,
+  LINKEDIN_API_VERSION,
 } from "./analytics";
 
 /**
@@ -311,14 +312,15 @@ export async function runLinkedInFigures(supabase: SupabaseClient, now = new Dat
 // costs the same as one day because each call returns the whole range.
 
 export const FEED_WINDOW_DAYS = 28;
-export const FEED_API_VERSION = "202603";
-/** Pages that belong to a different business and are never counted, matched on the trimmed, lower-cased name. */
-export const EXCLUDED_PAGE_NAMES = ["rebus medicolegal"];
+/** Name fragments of pages that belong to a different business, matched after dropping case, spaces, hyphens and punctuation. */
+export const EXCLUDED_PAGE_NAME_PARTS = ["rebus"];
+const squash = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 export type FeedAccount = Account & { is_active?: boolean | null };
 
 export function isExcludedPage(name: string | null | undefined): boolean {
-  return !!name && EXCLUDED_PAGE_NAMES.includes(name.trim().toLowerCase());
+  const squashed = squash(name || "");
+  return EXCLUDED_PAGE_NAME_PARTS.some((part) => squashed.includes(part));
 }
 
 /**
@@ -331,22 +333,26 @@ export function isExcludedPage(name: string | null | undefined): boolean {
 export function pickFeedAccounts(rows: FeedAccount[]): { member: FeedAccount | null; page: FeedAccount | null; memberReason: string; pageReason: string } {
   const members = rows.filter((r) => r.platform === "linkedin_personal" && r.is_active === true && r.access_token_encrypted);
   const pages = rows.filter((r) => r.platform === "linkedin_company" && !isExcludedPage(r.account_name));
-  const page = resolveDefaultPage(pages) as FeedAccount | null;
+  // A positive match: the company's flagged default page, or a page that is itself called AGENCY. A lone unflagged page of another name is not assumed.
+  const candidate = resolveDefaultPage(pages) as FeedAccount | null;
+  const page = candidate && (candidate.platform_metadata?.default_page === true || squash(candidate.account_name || "").includes("agency")) ? candidate : null;
   return {
     member: members.length === 1 ? members[0] : null,
     memberReason: members.length === 0 ? "no active personal LinkedIn connection" : members.length > 1 ? "more than one active personal connection, so none is counted" : "",
     page: page && page.access_token_encrypted ? page : null,
-    pageReason: page ? (page.access_token_encrypted ? "" : "the page connection has no token") : "no AGENCY page found: none is the default page once excluded pages are set aside",
+    pageReason: page ? (page.access_token_encrypted ? "" : "the page connection has no token") : "no AGENCY page found: none is the flagged default or named AGENCY once excluded pages are set aside",
   };
 }
 
 const utcDay = (d: Date) => ({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() });
 
 /** The 28 whole UTC days before today. LinkedIn treats the end date as exclusive. */
-export function feedWindow(now: Date): { start: DateParts; end: DateParts; startMs: number; endMs: number; today: string } {
+export function feedWindow(now: Date): { start: DateParts; end: DateParts; startMs: number; endMs: number; followerEndMs: number; pageStartMs: number; pageEndMs: number; today: string } {
   const todayMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const startMs = todayMs - FEED_WINDOW_DAYS * DAY_MS;
-  return { start: utcDay(new Date(startMs)), end: utcDay(new Date(todayMs)), startMs, endMs: todayMs, today: new Date(todayMs).toISOString().slice(0, 10) };
+  // Follower gains are served only up to two days before the request. Page statistics take an exclusive
+  // start and an inclusive end, so both move back 1 ms: the oldest day is in and today's partial day is out.
+  return { start: utcDay(new Date(startMs)), end: utcDay(new Date(todayMs)), startMs, endMs: todayMs, followerEndMs: todayMs - 2 * DAY_MS, pageStartMs: startMs - 1, pageEndMs: todayMs - 1, today: new Date(todayMs).toISOString().slice(0, 10) };
 }
 
 export type FeedRow = {
@@ -398,7 +404,7 @@ const STORE_CHUNK = 200;
  * metric, each naming its API call. A refused call is reported and the run goes
  * on; the first rate limit ends it, keeping what was already read.
  */
-export async function runFeedFigures(supabase: SupabaseClient, now = new Date()): Promise<FeedSummary> {
+export async function runFeedFigures(supabase: SupabaseClient, now = new Date(), chunkSize = STORE_CHUNK): Promise<FeedSummary> {
   const summary: FeedSummary = { calls: 0, rows: 0, rateLimited: false, errors: [], member: { outcome: "skipped", reason: "", rows: 0 }, page: { outcome: "skipped", reason: "", rows: 0 } };
 
   const slug = process.env.PLATFORM_COMPANY_SLUG || "agency-bristol";
@@ -419,7 +425,7 @@ export async function runFeedFigures(supabase: SupabaseClient, now = new Date())
   const readAt = now.toISOString();
   const collected: FeedRow[] = [];
   const makeRow = (account: FeedAccount, feed: "member" | "page", urn: string, date: string, metric: string, value: number, apiCall: string): FeedRow => ({
-    company_id: companyId, social_account_id: account.id, feed, account_urn: urn, metric_date: date, metric, value, api_call: apiCall, api_version: FEED_API_VERSION, read_at: readAt,
+    company_id: companyId, social_account_id: account.id, feed, account_urn: urn, metric_date: date, metric, value, api_call: apiCall, api_version: LINKEDIN_API_VERSION, read_at: readAt,
   });
 
   /** One LinkedIn call. Returns null when it failed or the run is stopped. */
@@ -469,21 +475,25 @@ export async function runFeedFigures(supabase: SupabaseClient, now = new Date())
       const token = decrypt(page.access_token_encrypted!);
       const total = await attempt("networkSizes", summary.page, () => fetchOrganisationFollowerTotal(token, urn));
       if (total !== null) collected.push(makeRow(page, "page", urn, window.today, "followers_total", total, "networkSizes edgeType=COMPANY_FOLLOWED_BY_MEMBER"));
-      const gains = await attempt("organizationalEntityFollowerStatistics", summary.page, () => fetchOrganisationFollowerGains(token, urn, window.startMs, window.endMs));
+      const gains = await attempt("organizationalEntityFollowerStatistics", summary.page, () => fetchOrganisationFollowerGains(token, urn, window.startMs, window.followerEndMs));
       const gainCall = "organizationalEntityFollowerStatistics q=organizationalEntity timeGranularityType=DAY";
       for (const g of gains || []) {
-        collected.push(makeRow(page, "page", urn, g.date, "follower_gain_organic", g.organic, gainCall));
-        collected.push(makeRow(page, "page", urn, g.date, "follower_gain_paid", g.paid, gainCall));
+        if (g.organic !== null) collected.push(makeRow(page, "page", urn, g.date, "follower_gain_organic", g.organic, gainCall));
+        if (g.paid !== null) collected.push(makeRow(page, "page", urn, g.date, "follower_gain_paid", g.paid, gainCall));
       }
-      const views = await attempt("organizationPageStatistics", summary.page, () => fetchOrganisationPageViews(token, urn, window.startMs, window.endMs));
+      const views = await attempt("organizationPageStatistics", summary.page, () => fetchOrganisationPageViews(token, urn, window.pageStartMs, window.pageEndMs));
       for (const v of views || []) collected.push(makeRow(page, "page", urn, v.date, "page_views", v.views, "organizationPageStatistics q=organization timeGranularityType=DAY"));
     }
   }
 
-  for (let i = 0; i < collected.length; i += STORE_CHUNK) {
-    const chunk = collected.slice(i, i + STORE_CHUNK);
+  // One row per conflict key, the last read winning, so a repeated day cannot make a whole upsert fail.
+  const byKey = new Map<string, FeedRow>();
+  for (const row of collected) byKey.set(`${row.company_id}|${row.account_urn}|${row.metric_date}|${row.metric}`, row);
+  const unique = [...byKey.values()];
+  for (let i = 0; i < unique.length; i += chunkSize) {
+    const chunk = unique.slice(i, i + chunkSize);
     const { error } = await supabase.from("linkedin_feed_daily").upsert(chunk, { onConflict: "company_id,account_urn,metric_date,metric" });
-    if (error) { summary.errors.push(`storing rows failed: ${error.message}`); break; }
+    if (error) { summary.errors.push(`storing ${chunk.length} rows failed: ${error.message}`); continue; }
     summary.rows += chunk.length;
     for (const row of chunk) (row.feed === "member" ? summary.member : summary.page).rows++;
   }

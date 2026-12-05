@@ -193,6 +193,9 @@ describe("feed-level figures: which accounts count", () => {
   it("excludes Rebus MedicoLegal whatever its case or spacing", () => {
     expect(isExcludedPage("Rebus MedicoLegal")).toBe(true);
     expect(isExcludedPage("  rebus medicolegal ")).toBe(true);
+    expect(isExcludedPage("Rebus Medico-Legal")).toBe(true);
+    expect(isExcludedPage("Rebus MedicoLegal Ltd")).toBe(true);
+    expect(isExcludedPage("REBUS (Medico Legal)")).toBe(true);
     expect(isExcludedPage("AGENCY")).toBe(false);
     expect(isExcludedPage(null)).toBe(false);
   });
@@ -207,6 +210,12 @@ describe("feed-level figures: which accounts count", () => {
   it("still picks AGENCY when Rebus is the row flagged as the default page", () => {
     const rebus = row({ id: "rebus", account_id: "2", account_name: "Rebus MedicoLegal", platform_metadata: { default_page: true } });
     expect(pickFeedAccounts([rebus, row({ id: "agency" })]).page?.id).toBe("agency");
+  });
+
+  it("will not count a lone page that is neither flagged nor AGENCY", () => {
+    expect(pickFeedAccounts([row({ id: "x", account_name: "Star Linen UK" })]).page).toBeNull();
+    expect(pickFeedAccounts([row({ id: "x", account_name: "Star Linen UK", platform_metadata: { default_page: true } })]).page?.id).toBe("x");
+    expect(pickFeedAccounts([row({ id: "x", account_name: "AGENCY Bristol" })]).page?.id).toBe("x");
   });
 
   it("counts no page when two non-excluded pages leave the default unclear", () => {
@@ -234,6 +243,9 @@ describe("feed-level figures: the window", () => {
     expect(w.startMs).toBe(Date.UTC(2026, 10, 7));
     expect(w.endMs).toBe(Date.UTC(2026, 11, 5));
     expect(w.today).toBe("2026-12-05");
+    expect(w.followerEndMs).toBe(Date.UTC(2026, 11, 3));
+    expect(w.pageStartMs).toBe(Date.UTC(2026, 10, 7) - 1);
+    expect(w.pageEndMs).toBe(Date.UTC(2026, 11, 5) - 1);
   });
 });
 
@@ -344,5 +356,55 @@ describe("runFeedFigures", () => {
     const summary = await runFeedFigures(db.client as never, FEED_NOW);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(summary.errors.join(" ")).toMatch(/company/i);
+  });
+
+  it("asks for page follower gains only up to two days before today, and page views with an inclusive end", async () => {
+    const db = dbWith([page()]);
+    await runFeedFigures(db.client as never, FEED_NOW);
+    const gains = String(fetchMock.mock.calls.find(([u]) => String(u).includes("organizationalEntityFollowerStatistics"))![0]);
+    expect(gains).toContain(`timeRange:(start:${Date.UTC(2026, 10, 7)},end:${Date.UTC(2026, 11, 3)})`);
+    const views = String(fetchMock.mock.calls.find(([u]) => String(u).includes("organizationPageStatistics"))![0]);
+    expect(views).toContain(`timeRange:(start:${Date.UTC(2026, 10, 7) - 1},end:${Date.UTC(2026, 11, 5) - 1})`);
+  });
+
+  it("stores no row for a follower gain LinkedIn left out", async () => {
+    fetchMock.mockImplementation(async (url: string) => (String(url).includes("organizationalEntityFollowerStatistics")
+      ? json({ elements: [{ timeRange: { start: Date.UTC(2026, 10, 7) }, followerGains: { organicFollowerGain: 4 } }] })
+      : json({ elements: [] })));
+    const db = dbWith([page()]);
+    await runFeedFigures(db.client as never, FEED_NOW);
+    const rows = db.calls.filter((c) => c.method === "upsert").flatMap((c) => c.args[0] as Array<Record<string, unknown>>);
+    expect(rows.filter((r) => r.metric === "follower_gain_organic")).toHaveLength(1);
+    expect(rows.filter((r) => r.metric === "follower_gain_paid")).toHaveLength(0);
+  });
+
+  it("never calls a Rebus page whatever its spelling, even when it is flagged the default", async () => {
+    for (const name of ["Rebus Medico-Legal", "Rebus MedicoLegal Ltd"]) {
+      fetchMock.mockClear();
+      const db = dbWith([page({ id: "reb", account_id: "999", account_name: name, platform_metadata: { default_page: true } })]);
+      await runFeedFigures(db.client as never, FEED_NOW);
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  });
+
+  it("sends each conflict key once per upsert, last value winning", async () => {
+    fetchMock.mockImplementation(async (url: string) => (String(url).includes("memberCreatorPostAnalytics") ? json({ elements: [point(7, 1), point(7, 2)] }) : json({ elements: [] })));
+    const db = dbWith([me()]);
+    await runFeedFigures(db.client as never, FEED_NOW);
+    const rows = db.calls.filter((c) => c.method === "upsert").flatMap((c) => c.args[0] as Array<Record<string, unknown>>);
+    const impressions = rows.filter((r) => r.metric === "impressions" && r.metric_date === "2026-11-07");
+    expect(impressions).toHaveLength(1);
+    expect(impressions[0].value).toBe(2);
+  });
+
+  it("keeps storing later chunks when one chunk fails, and reports the failure", async () => {
+    const many = Array.from({ length: 28 }, (_, i) => ({ count: i, dateRange: { start: { year: 2026, month: 11, day: i + 1 } } }));
+    fetchMock.mockImplementation(async (url: string) => (String(url).includes("memberCreatorPostAnalytics") ? json({ elements: many }) : json({ elements: [] })));
+    let n = 0;
+    const db = dbWith([me()], { linkedin_feed_daily: () => (++n === 1 ? { error: { message: "chunk failed" } } : { data: null }) });
+    const summary = await runFeedFigures(db.client as never, FEED_NOW, 50);
+    expect(db.calls.filter((c) => c.method === "upsert").length).toBeGreaterThan(1);
+    expect(summary.errors.join(" ")).toMatch(/chunk failed/);
+    expect(summary.rows).toBe(112 - 50);
   });
 });

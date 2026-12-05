@@ -3,7 +3,9 @@
 // ============================================================
 
 const API = "https://api.linkedin.com";
-const VERSION_HEADERS = { "LinkedIn-Version": "202603", "X-Restli-Protocol-Version": "2.0.0" };
+/** The LinkedIn API version every call here sends, and the version feed rows are stamped with. */
+export const LINKEDIN_API_VERSION = "202603";
+const VERSION_HEADERS = { "LinkedIn-Version": LINKEDIN_API_VERSION, "X-Restli-Protocol-Version": "2.0.0" };
 const FIGURES_TIMEOUT_MS = 20_000;
 
 /** A LinkedIn reply that is not success. 429 means the app's daily or per-minute allowance is used up. */
@@ -163,14 +165,14 @@ export function parseMemberFollowerTotal(data: unknown): number | null {
   return num(elementsOf(data)[0]?.memberFollowersCount);
 }
 
-/** Daily organic and paid follower gains from organizationalEntityFollowerStatistics with timeIntervals. */
-export function parseOrganisationFollowerGains(data: unknown): Array<{ date: string; organic: number; paid: number }> {
-  const out: Array<{ date: string; organic: number; paid: number }> = [];
+/** Daily organic and paid follower gains (null when LinkedIn leaves one out) from organizationalEntityFollowerStatistics with timeIntervals. */
+export function parseOrganisationFollowerGains(data: unknown): Array<{ date: string; organic: number | null; paid: number | null }> {
+  const out: Array<{ date: string; organic: number | null; paid: number | null }> = [];
   for (const e of elementsOf(data)) {
     const date = msToIsoDay((e.timeRange as { start?: unknown } | undefined)?.start);
     const gains = e.followerGains as { organicFollowerGain?: unknown; paidFollowerGain?: unknown } | undefined;
     if (!date || !gains) continue;
-    out.push({ date, organic: num(gains.organicFollowerGain) ?? 0, paid: num(gains.paidFollowerGain) ?? 0 });
+    out.push({ date, organic: num(gains.organicFollowerGain), paid: num(gains.paidFollowerGain) });
   }
   return out;
 }
@@ -191,10 +193,36 @@ export function parseNetworkSize(data: unknown): number | null {
   return num((data as { firstDegreeSize?: unknown } | null)?.firstDegreeSize);
 }
 
+/** Most pages one list call may follow. 28 daily points are 3 pages at LinkedIn's sample size of 10. */
+export const MAX_FEED_PAGES = 10;
+
+/**
+ * A list reply with every page followed. The next page starts after the
+ * elements already read and keeps the reply's own page size. It continues while
+ * the reply's total says more exist, or, with no total, while a page comes back
+ * full. Past MAX_FEED_PAGES it throws, so a partial series is never stored as if
+ * it were whole.
+ */
+async function getAllPages(accessToken: string, path: string): Promise<{ elements: Array<Record<string, unknown>> }> {
+  const elements: Array<Record<string, unknown>> = [];
+  let query = "";
+  for (let page = 0; page < MAX_FEED_PAGES; page++) {
+    const data = await get(accessToken, `${path}${query}`) as { elements?: unknown; paging?: { count?: unknown; total?: unknown } } | null;
+    const got = elementsOf(data);
+    elements.push(...got);
+    const size = num(data?.paging?.count);
+    const total = num(data?.paging?.total);
+    const more = got.length > 0 && (total !== null ? elements.length < total : size !== null && got.length >= size);
+    if (!more) return { elements };
+    query = `&start=${elements.length}&count=${size ?? got.length}`;
+  }
+  throw new Error(`LinkedIn paging did not end within ${MAX_FEED_PAGES} pages for ${path.split("?")[0]}`);
+}
+
 /** One metric of the member's daily totals across all their posts (r_member_postAnalytics). `end` is exclusive. */
 export async function fetchMemberDailySeries(accessToken: string, metric: MemberDailyMetric, start: DateParts, end: DateParts): Promise<DailyPoint[]> {
   const path = `/rest/memberCreatorPostAnalytics?q=me&queryType=${metric}&aggregation=DAILY&dateRange=(start:${restliDate(start)},end:${restliDate(end)})`;
-  return parseMemberDailySeries(await get(accessToken, path));
+  return parseMemberDailySeries(await getAllPages(accessToken, path));
 }
 
 /** The member's lifetime follower count (r_member_profileAnalytics). */
@@ -207,13 +235,13 @@ const timeIntervals = (startMs: number, endMs: number) => `timeIntervals=(timeRa
 /** A page's daily follower gains (rw_organization_admin). LinkedIn serves 12 months, up to 2 days before the request. */
 export async function fetchOrganisationFollowerGains(accessToken: string, organisationUrn: string, startMs: number, endMs: number) {
   const path = `/rest/organizationalEntityFollowerStatistics?q=organizationalEntity&organizationalEntity=${encodeURIComponent(organisationUrn)}&${timeIntervals(startMs, endMs)}`;
-  return parseOrganisationFollowerGains(await get(accessToken, path));
+  return parseOrganisationFollowerGains(await getAllPages(accessToken, path));
 }
 
 /** A page's daily page views (rw_organization_admin). */
 export async function fetchOrganisationPageViews(accessToken: string, organisationUrn: string, startMs: number, endMs: number) {
   const path = `/rest/organizationPageStatistics?q=organization&organization=${encodeURIComponent(organisationUrn)}&${timeIntervals(startMs, endMs)}`;
-  return parseOrganisationPageViews(await get(accessToken, path));
+  return parseOrganisationPageViews(await getAllPages(accessToken, path));
 }
 
 /** A page's total followers today (networkSizes, rw_organization_admin). */
