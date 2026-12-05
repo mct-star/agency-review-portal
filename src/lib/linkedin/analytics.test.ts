@@ -186,14 +186,14 @@ describe("feed-level figures: requests", () => {
     const mock = stub({ elements: [] });
     await fetchOrganisationFollowerGains("tok", "urn:li:organization:42", 1000, 2000);
     await fetchOrganisationPageViews("tok", "urn:li:organization:42", 1000, 2000);
-    expect(mock.mock.calls[0][0]).toBe("https://api.linkedin.com/rest/organizationalEntityFollowerStatistics?q=organizationalEntity&organizationalEntity=urn%3Ali%3Aorganization%3A42&timeIntervals=(timeRange:(start:1000,end:2000),timeGranularityType:DAY)");
-    expect(mock.mock.calls[1][0]).toBe("https://api.linkedin.com/rest/organizationPageStatistics?q=organization&organization=urn%3Ali%3Aorganization%3A42&timeIntervals=(timeRange:(start:1000,end:2000),timeGranularityType:DAY)");
+    expect(mock.mock.calls[0][0]).toBe("https://api.linkedin.com/rest/organizationalEntityFollowerStatistics?q=organizationalEntity&organizationalEntity=urn%3Ali%3Aorganization%3A42&timeIntervals=(timeRange:(start:1000,end:2000),timeGranularityType:DAY)&start=0&count=100");
+    expect(mock.mock.calls[1][0]).toBe("https://api.linkedin.com/rest/organizationPageStatistics?q=organization&organization=urn%3Ali%3Aorganization%3A42&timeIntervals=(timeRange:(start:1000,end:2000),timeGranularityType:DAY)&start=0&count=100");
   });
 
   it("asks networkSizes for a page's followers", async () => {
     const mock = stub({ firstDegreeSize: 77 });
     expect(await fetchOrganisationFollowerTotal("tok", "urn:li:organization:42")).toBe(77);
-    expect(mock.mock.calls[0][0]).toBe("https://api.linkedin.com/rest/networkSizes/urn:li:organization:42?edgeType=COMPANY_FOLLOWED_BY_MEMBER");
+    expect(mock.mock.calls[0][0]).toBe("https://api.linkedin.com/rest/networkSizes/urn%3Ali%3Aorganization%3A42?edgeType=COMPANY_FOLLOWED_BY_MEMBER");
   });
 
   it("sends the same version in the header as the one rows are stamped with", async () => {
@@ -215,10 +215,10 @@ describe("feed-level figures: requests", () => {
   });
 
   it("follows paging with no total while a page comes back full, and stops on a short page", async () => {
-    const day = (d: number) => ({ timeRange: { start: Date.UTC(2026, 10, d) }, totalPageStatistics: { views: { allPageViews: { pageViews: d } } } });
+    const day = (d: number) => ({ count: d, dateRange: { start: { year: 2026, month: 11, day: d } } });
     const mock = vi.fn(async (url: string) => (url.includes("start=2") ? json({ elements: [day(9)], paging: { count: 2, start: 2 } }) : json({ elements: [day(7), day(8)], paging: { count: 2, start: 0 } })));
     vi.stubGlobal("fetch", mock);
-    expect((await fetchOrganisationPageViews("tok", "urn:li:organization:42", 1, 2)).map((v) => v.date)).toEqual(["2026-11-07", "2026-11-08", "2026-11-09"]);
+    expect((await fetchMemberDailySeries("tok", "IMPRESSION", from, to)).map((v) => v.date)).toEqual(["2026-11-07", "2026-11-08", "2026-11-09"]);
     expect(mock.mock.calls).toHaveLength(2);
   });
 
@@ -259,8 +259,78 @@ describe("feed-level figures: requests", () => {
     expect(MAX_FEED_PAGES).toBeGreaterThan(1);
   });
 
+  it("retries networkSizes once with the URN unencoded when the encoded path is a 400, and gives up after that", async () => {
+    const mock = vi.fn(async (url: string) => (url.includes("%3A") ? json({ message: "bad key" }, 400) : json({ firstDegreeSize: 9 })));
+    vi.stubGlobal("fetch", mock);
+    expect(await fetchOrganisationFollowerTotal("tok", "urn:li:organization:42")).toBe(9);
+    expect(mock.mock.calls.map((c) => String(c[0]))).toEqual([
+      "https://api.linkedin.com/rest/networkSizes/urn%3Ali%3Aorganization%3A42?edgeType=COMPANY_FOLLOWED_BY_MEMBER",
+      "https://api.linkedin.com/rest/networkSizes/urn:li:organization:42?edgeType=COMPANY_FOLLOWED_BY_MEMBER",
+    ]);
+    vi.stubGlobal("fetch", vi.fn(async () => json({ message: "still bad", serviceErrorCode: 100 }, 400)));
+    await expect(fetchOrganisationFollowerTotal("tok", "urn:li:organization:42")).rejects.toThrow(/encoded[\s\S]*400[\s\S]*still bad[\s\S]*unencoded[\s\S]*400/);
+  });
+
+  it("does not retry networkSizes on any other status", async () => {
+    const mock = vi.fn(async () => json({ message: "no" }, 403));
+    vi.stubGlobal("fetch", mock);
+    await expect(fetchOrganisationFollowerTotal("tok", "urn:li:organization:42")).rejects.toMatchObject({ status: 403 });
+    expect(mock).toHaveBeenCalledTimes(1);
+  });
+
   it("raises a rate limit as a LinkedInApiError the run can stop on", async () => {
     stub({ message: "limit" }, 429);
     await expect(fetchMemberFollowerTotal("tok")).rejects.toMatchObject({ rateLimited: true });
+  });
+});
+
+describe("feed-level figures: time-interval finders and diagnostics", () => {
+  const day = (d: number) => ({ timeRange: { start: Date.UTC(2026, 10, d), end: Date.UTC(2026, 10, d + 1) }, followerGains: { organicFollowerGain: d, paidFollowerGain: 0 }, organizationalEntity: "urn:li:organization:42" });
+  const fullDay = (d: number) => ({ organization: "urn:li:organization:42", timeRange: { start: Date.UTC(2026, 10, d), end: Date.UTC(2026, 10, d + 1) }, totalPageStatistics: { clicks: { desktopCustomButtonClickCounts: [], mobileCustomButtonClickCounts: [] }, views: { careersPageViews: { uniquePageViews: 0, pageViews: 0 }, overviewPageViews: { uniquePageViews: 1, pageViews: d }, allPageViews: { pageViews: d * 2 } } } });
+
+  it("asks for a whole range in one request and reads every day of the documented multi-field reply", async () => {
+    const mock = vi.fn(async () => json({ paging: { count: 100, start: 0 }, elements: Array.from({ length: 28 }, (_, i) => fullDay(i + 1)) }));
+    vi.stubGlobal("fetch", mock);
+    const views = await fetchOrganisationPageViews("tok", "urn:li:organization:42", 1, 2);
+    expect(views).toHaveLength(28);
+    expect(views[0]).toEqual({ date: "2026-11-01", views: 2 });
+    expect(mock).toHaveBeenCalledTimes(1);
+  });
+
+  it("throws 'count not honoured' with the paging objects when LinkedIn caps the reply at its own count of 10", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ paging: { count: 10, start: 0 }, elements: Array.from({ length: 10 }, (_, i) => day(i + 1)) })));
+    const err = await fetchOrganisationFollowerGains("tok", "urn:li:organization:42", 1, 2).catch((e: Error) => e);
+    expect((err as Error).message).toMatch(/count not honoured/);
+    expect((err as Error).message).toContain('{"count":10,"start":0}');
+  });
+
+  it("describes a repeated day with the element count, page count, each paging object and the first repeated key", async () => {
+    const reply = { paging: { count: 100, start: 0 }, elements: [day(1), day(2), day(2)] };
+    vi.stubGlobal("fetch", vi.fn(async () => json(reply)));
+    const err = (await fetchOrganisationFollowerGains("tok", "urn:li:organization:42", 1, 2).catch((e: Error) => e)) as Error;
+    expect(err.message).toMatch(/paging not honoured/);
+    expect(err.message).toContain("3 elements");
+    expect(err.message).toContain("1 page");
+    expect(err.message).toContain('{"count":100,"start":0}');
+    expect(err.message).toContain(String(Date.UTC(2026, 10, 2)));
+  });
+
+  it("puts LinkedIn's status, message and serviceErrorCode in a refused call, without the query string or the token", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ status: 400, serviceErrorCode: 100, code: "INVALID", message: "Unpermitted fields present in QUERY_PARAMETER: Data Processing Exception while processing fields [/edgeType]" }, 400)));
+    const err = (await fetchMemberFollowerTotal("secret-token").catch((e: Error) => e)) as Error;
+    expect(err.message).toContain("400");
+    expect(err.message).toContain("memberFollowersCount");
+    expect(err.message).toContain("serviceErrorCode 100");
+    expect(err.message).toContain("Unpermitted fields");
+    expect(err.message).not.toContain("secret-token");
+    expect(err.message).not.toContain("?q=");
+    expect(err.message.length).toBeLessThan(500);
+  });
+
+  it("truncates a long or non-JSON error body to 300 characters", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("x".repeat(2000), { status: 500 })));
+    const err = (await fetchMemberFollowerTotal("tok").catch((e: Error) => e)) as Error;
+    expect(err.message.length).toBeLessThan(500);
+    expect(err.message).toContain("500");
   });
 });

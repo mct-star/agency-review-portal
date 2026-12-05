@@ -441,7 +441,7 @@ export async function runFeedFigures(supabase: SupabaseClient, now = new Date(),
       return result;
     } catch (err) {
       if (err instanceof LinkedInApiError && err.rateLimited) { summary.rateLimited = true; report.reason = "LinkedIn rate limit reached, run stopped"; return null; }
-      summary.errors.push(`${label}: ${err instanceof LinkedInApiError ? `HTTP ${err.status}` : err instanceof Error ? err.message : "failed"}`);
+      summary.errors.push(`${label}: ${err instanceof Error ? err.message : "failed"}`);
       return null;
     }
   }
