@@ -14,9 +14,9 @@ describe("parsePostLink", () => {
     expect(r).toMatchObject({ ok: true, urn: `urn:li:ugcPost:${ID}`, kind: "ugcPost", handle: "agency-bristol" });
   });
 
-  it("reads an activity link from the posts URL and records it as a ugcPost", () => {
+  it("reads an activity link from the posts URL as an activity URN, which is not a post id", () => {
     const r = parsePostLink(`https://uk.linkedin.com/posts/michael-colling-tuck_why-activity-in-the-title-activity-${ID}-QwEr/`);
-    expect(r).toMatchObject({ ok: true, urn: `urn:li:ugcPost:${ID}`, kind: "activity", id: ID, handle: "michael-colling-tuck" });
+    expect(r).toMatchObject({ ok: true, urn: `urn:li:activity:${ID}`, kind: "activity", id: ID, handle: "michael-colling-tuck" });
   });
 
   it("reads feed update links for all three forms, plain and encoded, with no handle", () => {
@@ -24,7 +24,7 @@ describe("parsePostLink", () => {
       for (const path of [`/feed/update/${urn}/`, `/feed/update/${encodeURIComponent(urn)}`, `/embed/feed/update/${urn}`]) {
         const r = parsePostLink(`https://www.linkedin.com${path}`);
         expect(r).toMatchObject({ ok: true, kind, id: ID, handle: null });
-        if (r.ok) expect(r.urn).toBe(kind === "activity" ? `urn:li:ugcPost:${ID}` : urn);
+        if (r.ok) expect(r.urn).toBe(urn);
       }
     }
   });

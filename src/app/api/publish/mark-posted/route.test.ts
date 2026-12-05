@@ -12,6 +12,8 @@ const updated: Array<Record<string, unknown>> = [];
 const vanityLookup = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock("@/lib/crypto", () => ({ decrypt: (v: string) => v.replace(/^enc:/, "") }));
 vi.mock("@/lib/linkedin/client", () => ({ getMemberVanityName: vanityLookup.read }));
+const resolver = vi.hoisted(() => ({ resolve: vi.fn() }));
+vi.mock("@/lib/linkedin/resolve-activity", () => ({ resolveActivityPost: resolver.resolve }));
 vi.mock("@/lib/hospitality/pack-guard", () => ({ refuseHospitality: vi.fn(async () => null) }));
 vi.mock("@/lib/supabase/admin", () => ({
   requireCompanyUser: vi.fn(async (companyId: string) => {
@@ -41,6 +43,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 import { POST } from "./route";
 
 const ID = "7203456789012345678";
+const SHARE = "urn:li:share:7203456789012345999";
 const req = (body: unknown) => new Request("http://localhost/api/publish/mark-posted", { method: "POST", body: JSON.stringify(body) });
 const me = { id: "acc-me", platform: "linkedin_personal", account_id: "abc", account_name: "Michael Colling-Tuck", is_active: true, platform_metadata: {}, access_token_encrypted: "enc:tok", token_expires_at: "2099-01-01T00:00:00Z" };
 const page = { id: "acc-page", platform: "linkedin_company", account_id: "123", account_name: "AGENCY Bristol", is_active: true, platform_metadata: {} };
@@ -53,6 +56,7 @@ beforeEach(() => {
   jobs = [];
   insertError = null; pieceUpdateError = null;
   vanityLookup.read.mockReset().mockResolvedValue(null);
+  resolver.resolve.mockReset().mockResolvedValue({ ok: true, urn: SHARE, authorHandle: null });
   user = { id: "u-michael", role: "admin", company_id: null };
 });
 
@@ -63,9 +67,9 @@ describe("POST /api/publish/mark-posted", () => {
     expect(inserted).toHaveLength(1);
     expect(inserted[0]).toMatchObject({
       table: "publishing_jobs", company_id: "c1", content_piece_id: "p1", social_account_id: "acc-me",
-      target_platform: "linkedin_personal", status: "published", external_id: `urn:li:ugcPost:${ID}`,
+      target_platform: "linkedin_personal", status: "published", external_id: SHARE,
       triggered_by: "u-michael",
-      publish_payload: { manual: true, source: "manual" },
+      publish_payload: { manual: true, source: "manual", link_kind: "activity", activity_urn: `urn:li:activity:${ID}` },
       response_payload: { source: "manual" },
     });
     expect(String(inserted[0].external_url)).toContain(`activity-${ID}`);
@@ -127,14 +131,14 @@ describe("POST /api/publish/mark-posted", () => {
   });
 
   it("refuses the same post on a different piece", async () => {
-    jobs = [{ id: "j0", content_piece_id: "p9", external_id: `urn:li:ugcPost:${ID}`, external_url: "x", published_at: "2026-12-01T00:00:00Z" }];
+    jobs = [{ id: "j0", content_piece_id: "p9", external_id: SHARE, external_url: "x", published_at: "2026-12-01T00:00:00Z" }];
     const res = await POST(req({ pieceId: "p1", url: mine }));
     expect(res.status).toBe(409);
     expect(inserted).toHaveLength(0);
   });
 
   it("is safe to repeat: the same post on the same piece records nothing new and repairs the status", async () => {
-    jobs = [{ id: "j0", content_piece_id: "p1", external_id: `urn:li:ugcPost:${ID}`, external_url: "x", published_at: "2026-12-01T00:00:00Z" }];
+    jobs = [{ id: "j0", content_piece_id: "p1", external_id: SHARE, external_url: "x", published_at: "2026-12-01T00:00:00Z" }];
     const res = await POST(req({ pieceId: "p1", url: mine }));
     expect(res.status).toBe(200);
     expect(inserted).toHaveLength(0);
@@ -254,5 +258,55 @@ describe("several company pages", () => {
     const res = await POST(req({ pieceId: "p1", url: `https://www.linkedin.com/feed/update/urn:li:share:${ID}/` }));
     expect(res.status).toBe(200);
     expect(inserted[0]).toMatchObject({ social_account_id: "pg-c" });
+  });
+});
+
+describe("an activity link", () => {
+  const feed = `https://www.linkedin.com/feed/update/urn:li:activity:${ID}/`;
+
+  it("resolves the real post id by the exact activity and stores it, keeping the activity URN", async () => {
+    const res = await POST(req({ pieceId: "p1", url: feed }));
+    expect(res.status).toBe(200);
+    expect(resolver.resolve).toHaveBeenCalledWith(ID);
+    expect(inserted[0]).toMatchObject({ external_id: SHARE, publish_payload: { link_kind: "activity", activity_urn: `urn:li:activity:${ID}` } });
+    expect(inserted[0].external_id).not.toContain(ID);
+  });
+
+  it("keeps a ugcPost URN as the page gives it", async () => {
+    resolver.resolve.mockResolvedValue({ ok: true, urn: "urn:li:ugcPost:7203456789012345998", authorHandle: null });
+    await POST(req({ pieceId: "p1", url: feed }));
+    expect(inserted[0]).toMatchObject({ external_id: "urn:li:ugcPost:7203456789012345998" });
+  });
+
+  it("refuses without storing anything when the post id cannot be read, and never guesses", async () => {
+    resolver.resolve.mockResolvedValue({ ok: false, reason: "no pair" });
+    const res = await POST(req({ pieceId: "p1", url: feed }));
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/could not read the post id.*again later/i);
+    expect(inserted).toHaveLength(0);
+    expect(updated).toHaveLength(0);
+  });
+
+  it("uses the author the page shows to check a feed link, as a checked link", async () => {
+    resolver.resolve.mockResolvedValue({ ok: true, urn: SHARE, authorHandle: "mct" });
+    accounts = [{ ...me, platform_metadata: { vanity_name: "mct" } }];
+    const res = await POST(req({ pieceId: "p1", url: feed }));
+    expect(res.status).toBe(200);
+    expect((await res.json()).authorChecked).toBe(true);
+    expect(inserted[0]).toMatchObject({ publish_payload: { author_checked: true } });
+  });
+
+  it("refuses a feed activity link whose page author is another profile", async () => {
+    resolver.resolve.mockResolvedValue({ ok: true, urn: SHARE, authorHandle: "jane-smith-1" });
+    accounts = [{ ...me, platform_metadata: { vanity_name: "mct" } }];
+    const res = await POST(req({ pieceId: "p1", url: feed }));
+    expect(res.status).toBe(422);
+    expect(inserted).toHaveLength(0);
+  });
+
+  it("does not read the page for a share or ugcPost link", async () => {
+    await POST(req({ pieceId: "p1", url: `https://www.linkedin.com/feed/update/urn:li:share:${ID}/` }));
+    expect(resolver.resolve).not.toHaveBeenCalled();
+    expect(inserted[0]).toMatchObject({ external_id: `urn:li:share:${ID}` });
   });
 });

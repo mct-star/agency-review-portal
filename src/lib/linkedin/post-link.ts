@@ -2,9 +2,11 @@
  * Reading a LinkedIn post link that Michael pastes after posting by hand.
  *
  * LinkedIn shows the same post under three names: share, ugcPost and activity.
- * The figures job reads a post by its share or ugcPost URN, and an activity id
- * is the same number as the ugcPost id, so an activity link is stored as the
- * ugcPost URN. Nothing here calls LinkedIn.
+ * The figures job reads a post by its share or ugcPost URN. An activity id is a
+ * different number from the post's share or ugcPost id, so an activity link
+ * parses to an activity URN, which is not a post id: the route resolves the
+ * real one (resolve-activity.ts) and never stores the activity number as a post
+ * id. Nothing here calls LinkedIn.
  */
 
 export type PostLinkKind = "share" | "ugcPost" | "activity";
@@ -17,7 +19,7 @@ const KINDS = "share|ugcPost|activity";
 const NOT_A_POST = "That is not a link to a LinkedIn post. Open the post on LinkedIn, choose the three dots, then Copy link to post, and paste that.";
 
 function result(kind: PostLinkKind, id: string, handle: string | null, url: string): ParsedPostLink {
-  return { ok: true, urn: `urn:li:${kind === "share" ? "share" : "ugcPost"}:${id}`, kind, id, handle, url };
+  return { ok: true, urn: `urn:li:${kind}:${id}`, kind, id, handle, url };
 }
 
 export function parsePostLink(input: string): ParsedPostLink {
