@@ -324,7 +324,7 @@ export default function PlanBoard({ companyId, companyName }: { companyId: strin
             })}
             <p className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs text-gray-600">
               <span className="inline-flex items-center"><span aria-hidden="true" className="mr-1.5 inline-block h-3 w-1 rounded-sm bg-green-500" />Approved</span>
-              <span className="inline-flex items-center"><span aria-hidden="true" className="mr-1.5 inline-block h-3 w-0 border-l-4 border-dashed border-l-gray-400" />Awaiting review</span>
+              <span className="inline-flex items-center"><span aria-hidden="true" className="mr-1.5 inline-block h-3 w-1 bg-[repeating-linear-gradient(to_bottom,var(--color-gray-400)_0_3px,transparent_3px_5px)]" />Awaiting review</span>
               <span className="inline-flex items-center"><span aria-hidden="true" className="mr-1.5 inline-block h-3 w-1.5 rounded-sm bg-amber-500" />Changes requested</span>
             </p>
             </div>
