@@ -145,7 +145,7 @@ export default function MediaBank({ companies, initialCompanyId }: { companies: 
         <div className="min-w-0 flex-1">
           <h1 className="workspace-title">Photo and video library</h1>
           <p className="workspace-description">
-            Your real photos and clips, added once and used on posts.{loading ? <span aria-hidden="true" className="ml-1 inline-block h-3 w-24 animate-pulse rounded bg-stone-200 align-middle motion-reduce:animate-none" /> : <> {total} {view === "pending" ? "waiting for you" : "in the library"}.</>}
+            Your real photos and clips, added once and used on posts. {total} {view === "pending" ? "waiting for you" : "in the library"}.
           </p>
         </div>
         {companies.length > 1 && (
