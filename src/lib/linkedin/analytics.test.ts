@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  LinkedInApiError, analyticsEntity, fetchMemberPostFigures, fetchOrganisationPostFigures,
-  listAuthorPosts, parseOrganisationStatistics, sumCounts,
+  LinkedInApiError, analyticsEntity, LINKEDIN_API_VERSION, MAX_FEED_PAGES, fetchMemberDailySeries, fetchMemberFollowerTotal, fetchMemberPostFigures,
+  fetchOrganisationFollowerGains, fetchOrganisationFollowerTotal, fetchOrganisationPageViews, fetchOrganisationPostFigures,
+  listAuthorPosts, parseMemberDailySeries, parseMemberFollowerTotal, parseNetworkSize, parseOrganisationFollowerGains,
+  parseOrganisationPageViews, parseOrganisationStatistics, sumCounts,
 } from "./analytics";
 
 const SHARE = "urn:li:share:7325786486870552578";
@@ -105,5 +107,160 @@ describe("listing an author's posts", () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ elements: [] })));
     const listing = await listAuthorPosts("tok", "urn:li:organization:9", { since: new Date(0) });
     expect(listing).toEqual({ posts: [], newestPublishedAt: null, reachedEnd: true });
+  });
+});
+
+describe("feed-level figures: parsing", () => {
+  it("reads a daily member series by the day each point starts, skipping malformed points", () => {
+    const data = { elements: [
+      { count: 120, metricType: "IMPRESSION", dateRange: { start: { year: 2026, month: 11, day: 7 }, end: { year: 2026, month: 11, day: 8 } } },
+      { count: 0, metricType: "IMPRESSION", dateRange: { start: { year: 2026, month: 12, day: 1 }, end: { year: 2026, month: 12, day: 2 } } },
+      { count: "x", dateRange: { start: { year: 2026, month: 11, day: 9 } } },
+      { count: 5 },
+    ] };
+    expect(parseMemberDailySeries(data)).toEqual([{ date: "2026-11-07", value: 120 }, { date: "2026-12-01", value: 0 }]);
+    expect(parseMemberDailySeries(null)).toEqual([]);
+  });
+
+  it("reads the member's lifetime follower count, and refuses to guess when it is absent", () => {
+    expect(parseMemberFollowerTotal({ elements: [{ memberFollowersCount: 4210 }] })).toBe(4210);
+    expect(parseMemberFollowerTotal({ elements: [] })).toBeNull();
+    expect(parseMemberFollowerTotal({})).toBeNull();
+  });
+
+  it("reads the page's daily follower gains by the UTC day each interval starts", () => {
+    const start = Date.UTC(2026, 10, 7);
+    const data = { elements: [{ timeRange: { start, end: start + 86_400_000 }, followerGains: { organicFollowerGain: 3, paidFollowerGain: 1 } }, { followerGains: { organicFollowerGain: 9 } }] };
+    expect(parseOrganisationFollowerGains(data)).toEqual([{ date: "2026-11-07", organic: 3, paid: 1 }]);
+  });
+
+  it("leaves an absent gain as null, never zero", () => {
+    const start = Date.UTC(2026, 10, 7);
+    const data = { elements: [{ timeRange: { start }, followerGains: { organicFollowerGain: 3 } }, { timeRange: { start: start + 86_400_000 }, followerGains: { paidFollowerGain: 2 } }, { timeRange: { start: start + 2 * 86_400_000 }, followerGains: { organicFollowerGain: 0, paidFollowerGain: 0 } }] };
+    expect(parseOrganisationFollowerGains(data)).toEqual([
+      { date: "2026-11-07", organic: 3, paid: null },
+      { date: "2026-11-08", organic: null, paid: 2 },
+      { date: "2026-11-09", organic: 0, paid: 0 },
+    ]);
+  });
+
+  it("reads the page's daily views from allPageViews", () => {
+    const start = Date.UTC(2026, 10, 8);
+    const data = { elements: [
+      { timeRange: { start, end: start + 86_400_000 }, totalPageStatistics: { views: { allPageViews: { pageViews: 14 } } } },
+      { timeRange: { start: start + 86_400_000 }, totalPageStatistics: { views: {} } },
+    ] };
+    expect(parseOrganisationPageViews(data)).toEqual([{ date: "2026-11-08", views: 14 }]);
+  });
+
+  it("reads the page's follower total from networkSizes", () => {
+    expect(parseNetworkSize({ firstDegreeSize: 3100 })).toBe(3100);
+    expect(parseNetworkSize({})).toBeNull();
+  });
+});
+
+describe("feed-level figures: requests", () => {
+  const from = { year: 2026, month: 11, day: 7 };
+  const to = { year: 2026, month: 12, day: 5 };
+  const stub = (body: unknown, status = 200) => {
+    const mock = vi.fn(async (..._args: unknown[]) => json(body, status));
+    vi.stubGlobal("fetch", mock);
+    return mock;
+  };
+
+  it("asks for the member's daily series with q=me, DAILY and the date range", async () => {
+    const mock = stub({ elements: [{ count: 8, dateRange: { start: from } }] });
+    expect(await fetchMemberDailySeries("tok", "IMPRESSION", from, to)).toEqual([{ date: "2026-11-07", value: 8 }]);
+    const [url, init] = mock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://api.linkedin.com/rest/memberCreatorPostAnalytics?q=me&queryType=IMPRESSION&aggregation=DAILY&dateRange=(start:(year:2026,month:11,day:7),end:(year:2026,month:12,day:5))");
+    expect(init.headers).toMatchObject({ Authorization: "Bearer tok", "LinkedIn-Version": "202603", "X-Restli-Protocol-Version": "2.0.0" });
+  });
+
+  it("asks for the member's lifetime follower count with q=me", async () => {
+    const mock = stub({ elements: [{ memberFollowersCount: 12 }] });
+    expect(await fetchMemberFollowerTotal("tok")).toBe(12);
+    expect(mock.mock.calls[0][0]).toBe("https://api.linkedin.com/rest/memberFollowersCount?q=me");
+  });
+
+  it("asks for a page's daily follower gains and page views with timeIntervals in milliseconds", async () => {
+    const mock = stub({ elements: [] });
+    await fetchOrganisationFollowerGains("tok", "urn:li:organization:42", 1000, 2000);
+    await fetchOrganisationPageViews("tok", "urn:li:organization:42", 1000, 2000);
+    expect(mock.mock.calls[0][0]).toBe("https://api.linkedin.com/rest/organizationalEntityFollowerStatistics?q=organizationalEntity&organizationalEntity=urn%3Ali%3Aorganization%3A42&timeIntervals=(timeRange:(start:1000,end:2000),timeGranularityType:DAY)");
+    expect(mock.mock.calls[1][0]).toBe("https://api.linkedin.com/rest/organizationPageStatistics?q=organization&organization=urn%3Ali%3Aorganization%3A42&timeIntervals=(timeRange:(start:1000,end:2000),timeGranularityType:DAY)");
+  });
+
+  it("asks networkSizes for a page's followers", async () => {
+    const mock = stub({ firstDegreeSize: 77 });
+    expect(await fetchOrganisationFollowerTotal("tok", "urn:li:organization:42")).toBe(77);
+    expect(mock.mock.calls[0][0]).toBe("https://api.linkedin.com/rest/networkSizes/urn:li:organization:42?edgeType=COMPANY_FOLLOWED_BY_MEMBER");
+  });
+
+  it("sends the same version in the header as the one rows are stamped with", async () => {
+    const mock = stub({ elements: [] });
+    await fetchMemberFollowerTotal("tok");
+    expect((mock.mock.calls[0] as unknown as [string, RequestInit])[1].headers).toMatchObject({ "LinkedIn-Version": LINKEDIN_API_VERSION });
+  });
+
+  it("follows paging when LinkedIn splits a daily series, using the reply's own total", async () => {
+    const day = (d: number) => ({ count: d, dateRange: { start: { year: 2026, month: 11, day: d } } });
+    const mock = vi.fn(async (url: string) => {
+      if (url.includes("start=")) return json({ elements: [day(9)], paging: { count: 2, start: 2, total: 3 } });
+      return json({ elements: [day(7), day(8)], paging: { count: 2, start: 0, total: 3 } });
+    });
+    vi.stubGlobal("fetch", mock);
+    expect(await fetchMemberDailySeries("tok", "IMPRESSION", from, to)).toEqual([{ date: "2026-11-07", value: 7 }, { date: "2026-11-08", value: 8 }, { date: "2026-11-09", value: 9 }]);
+    expect(mock.mock.calls).toHaveLength(2);
+    expect(String(mock.mock.calls[1][0])).toContain("&start=2&count=2");
+  });
+
+  it("follows paging with no total while a page comes back full, and stops on a short page", async () => {
+    const day = (d: number) => ({ timeRange: { start: Date.UTC(2026, 10, d) }, totalPageStatistics: { views: { allPageViews: { pageViews: d } } } });
+    const mock = vi.fn(async (url: string) => (url.includes("start=2") ? json({ elements: [day(9)], paging: { count: 2, start: 2 } }) : json({ elements: [day(7), day(8)], paging: { count: 2, start: 0 } })));
+    vi.stubGlobal("fetch", mock);
+    expect((await fetchOrganisationPageViews("tok", "urn:li:organization:42", 1, 2)).map((v) => v.date)).toEqual(["2026-11-07", "2026-11-08", "2026-11-09"]);
+    expect(mock.mock.calls).toHaveLength(2);
+  });
+
+  it("throws 'paging not honoured' when start is ignored and the first page comes back again, with a total", async () => {
+    const day = (d: number) => ({ count: d, dateRange: { start: { year: 2026, month: 11, day: d } } });
+    const mock = vi.fn(async () => json({ elements: [day(7), day(8)], paging: { count: 2, start: 0, total: 4 } }));
+    vi.stubGlobal("fetch", mock);
+    await expect(fetchMemberDailySeries("tok", "IMPRESSION", from, to)).rejects.toThrow(/paging not honoured/);
+  });
+
+  it("throws 'paging not honoured' when start is ignored and there is no total", async () => {
+    const day = (d: number) => ({ count: d, dateRange: { start: { year: 2026, month: 11, day: d } } });
+    vi.stubGlobal("fetch", vi.fn(async () => json({ elements: [day(7), day(8)], paging: { count: 2 } })));
+    await expect(fetchMemberDailySeries("tok", "IMPRESSION", from, to)).rejects.toThrow(/paging not honoured/);
+  });
+
+  it("throws 'paging not honoured' when a page echoes a start other than the one requested", async () => {
+    const day = (d: number) => ({ count: d, dateRange: { start: { year: 2026, month: 11, day: d } } });
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.includes("start=") ? json({ elements: [day(9)], paging: { count: 2, start: 0, total: 3 } }) : json({ elements: [day(7), day(8)], paging: { count: 2, start: 0, total: 3 } }))));
+    await expect(fetchMemberDailySeries("tok", "IMPRESSION", from, to)).rejects.toThrow(/paging not honoured/);
+  });
+
+  it("tells the caller before every HTTP request, marking the follow-up pages", async () => {
+    const day = (d: number) => ({ count: d, dateRange: { start: { year: 2026, month: 11, day: d } } });
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.includes("start=") ? json({ elements: [day(9)], paging: { count: 2, start: 2, total: 3 } }) : json({ elements: [day(7), day(8)], paging: { count: 2, start: 0, total: 3 } }))));
+    const seen: boolean[] = [];
+    await fetchMemberDailySeries("tok", "IMPRESSION", from, to, ({ followUp }) => { seen.push(followUp); });
+    expect(seen).toEqual([false, true]);
+    const single: boolean[] = [];
+    vi.stubGlobal("fetch", vi.fn(async () => json({ elements: [{ memberFollowersCount: 1 }] })));
+    await fetchMemberFollowerTotal("tok", ({ followUp }) => { single.push(followUp); });
+    expect(single).toEqual([false]);
+  });
+
+  it("fails loudly rather than storing a partial series when paging never ends", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ elements: [{ count: 1, dateRange: { start: from } }, { count: 1, dateRange: { start: from } }], paging: { count: 2, start: 0 } })));
+    await expect(fetchMemberDailySeries("tok", "IMPRESSION", from, to)).rejects.toThrow(/paging/i);
+    expect(MAX_FEED_PAGES).toBeGreaterThan(1);
+  });
+
+  it("raises a rate limit as a LinkedInApiError the run can stop on", async () => {
+    stub({ message: "limit" }, 429);
+    await expect(fetchMemberFollowerTotal("tok")).rejects.toMatchObject({ rateLimited: true });
   });
 });
