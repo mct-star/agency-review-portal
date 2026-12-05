@@ -141,15 +141,15 @@ export default function MediaBank({ companies, initialCompanyId }: { companies: 
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Photo and video library</h1>
-          <p className="mt-1 text-sm text-gray-500">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="workspace-title">Photo and video library</h1>
+          <p className="workspace-description">
             Your real photos and clips, added once and used on posts. {total} {view === "pending" ? "waiting for you" : "in the library"}.
           </p>
         </div>
         {companies.length > 1 && (
-          <select value={companyId} onChange={(e) => { setCompanyId(e.target.value); setActiveTags([]); setView("approved"); }} aria-label="Company" className="min-h-11 rounded-lg border border-gray-300 px-3 py-1.5 text-sm">
+          <select value={companyId} onChange={(e) => { setCompanyId(e.target.value); setActiveTags([]); setView("approved"); }} aria-label="Company" className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm sm:w-auto sm:min-w-[220px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">
             {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         )}
@@ -179,59 +179,74 @@ export default function MediaBank({ companies, initialCompanyId }: { companies: 
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <span>Photos sent in from your team. Nothing here can go on a post until you approve it.</span>
-          <span className="flex gap-2">
-            {items.length > 0 && <button onClick={() => review(items.map((i) => i.id), "approve")} className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700">Approve all shown</button>}
-            <button onClick={() => setView("approved")} className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100">Back to the library</button>
+          <span className="flex flex-wrap gap-2">
+            {items.length > 0 && <button onClick={() => review(items.map((i) => i.id), "approve")} className="min-h-11 rounded-md bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700">Approve all shown</button>}
+            <button onClick={() => setView("approved")} className="min-h-11 rounded-md border border-amber-300 bg-white px-4 text-sm font-medium text-amber-900 hover:bg-amber-100">Back to the library</button>
           </span>
         </div>
       )}
 
       {view === "approved" && <StaffLinkPanel key={`link-${companyId}`} companyId={companyId} />}
 
-      {notice && <p className="rounded bg-emerald-50 px-3 py-2 text-sm text-emerald-800" role="status">{notice}</p>}
-      {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
+      {notice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{notice}</p>}
+      {error && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>}
 
       {view === "approved" && untagged > 0 && polls.current >= 12 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700">
           <span>{untagged} {untagged === 1 ? "file has" : "files have"} no tags yet.</span>
-          <button onClick={() => tagNow()} disabled={tagging} className="rounded-md bg-gray-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800 disabled:opacity-50">{tagging ? "Tagging..." : "Tag them now"}</button>
+          <button onClick={() => tagNow()} disabled={tagging} className="min-h-11 rounded-md bg-gray-900 px-4 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50">{tagging ? "Tagging..." : "Tag them now"}</button>
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {(["all", "photo", "video"] as const).map((k) => (
-          <button key={k} onClick={() => setKind(k)} className={`inline-flex min-h-11 items-center rounded-full px-4 ${kind === k ? "bg-gray-900 text-white" : "border border-gray-200 bg-white text-gray-700"}`}>
+          <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={`inline-flex min-h-11 items-center rounded-full border px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 ${kind === k ? "border-violet-700 bg-violet-700 text-white" : "border-gray-200 bg-white text-gray-700 hover:border-violet-300"}`}>
             {k === "all" ? "All" : k === "photo" ? "Photos" : "Videos"}
           </button>
         ))}
-        <button onClick={() => setShowFilters((v) => !v)} className={`inline-flex min-h-11 items-center rounded-full border px-4 ${activeTags.length > 0 ? "border-violet-500 text-violet-700" : "border-gray-200 text-gray-700"}`} aria-expanded={showFilters}>
+        <button onClick={() => setShowFilters((v) => !v)} className={`inline-flex min-h-11 items-center rounded-full border px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 ${activeTags.length > 0 ? "border-violet-500 bg-violet-50 text-violet-800" : "border-gray-200 bg-white text-gray-700 hover:border-violet-300"}`} aria-expanded={showFilters}>
           {activeTags.length > 0 ? `Filtered by ${activeTags.length}` : "Filter by tag"}
         </button>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search what it shows" aria-label="Search the library" className="min-h-11 min-w-[180px] flex-1 rounded-md border border-gray-300 px-3 text-base sm:text-sm" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search what it shows" aria-label="Search the library" className="min-h-11 flex-1 basis-full rounded-full border border-gray-300 bg-white px-4 text-base sm:min-w-[220px] sm:basis-auto sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700" />
       </div>
 
       {showFilters && (
-        <div className="space-y-2 rounded-lg border border-gray-200 bg-white p-3">
+        <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white px-4">
           {TAG_GROUPS.map((g) => (
-            <div key={g} className="flex flex-wrap items-center gap-1.5">
-              <span className="w-24 shrink-0 text-xs font-medium text-gray-600">{GROUP_LABELS[g]}</span>
+            <div key={g} className="flex flex-wrap items-center gap-1.5 py-3">
+              <span className="w-28 shrink-0 text-xs font-semibold tracking-wide text-gray-600">{GROUP_LABELS[g]}</span>
               {TAG_VOCABULARY[g].map((v) => {
                 const key = tagKey(g, v);
                 const on = activeTags.includes(key);
                 return (
-                  <button key={key} onClick={() => toggleFilterTag(key)} aria-pressed={on} className={`inline-flex min-h-11 items-center rounded-full border px-3 text-xs ${on ? "border-violet-600 bg-violet-600 text-white" : "border-gray-200 text-gray-700 hover:border-violet-300"}`}>
+                  <button key={key} onClick={() => toggleFilterTag(key)} aria-pressed={on} className={`inline-flex min-h-11 items-center rounded-full border px-3 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 ${on ? "border-violet-600 bg-violet-600 text-white" : "border-gray-200 text-gray-700 hover:border-violet-300"}`}>
                     {readableTag(v)}
                   </button>
                 );
               })}
             </div>
           ))}
-          {activeTags.length > 0 && <button onClick={() => setActiveTags([])} className="text-xs text-violet-700 hover:underline">Clear filters</button>}
+          {activeTags.length > 0 && <div className="py-3"><button onClick={() => setActiveTags([])} className="inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-medium text-violet-800 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">Clear filters</button></div>}
         </div>
       )}
 
-      {loading ? <p className="rounded-lg border border-dashed border-gray-300 p-10 text-center text-sm text-gray-500">Loading...</p> : items.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-gray-300 p-10 text-center text-sm text-gray-500">
+      {loading ? (
+        <div className="space-y-3">
+          <p className="text-sm text-gray-600">Loading...</p>
+          <div aria-hidden="true" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {Array.from({ length: 10 }, (_, i) => (
+              <div key={i} className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+                <div className="aspect-square animate-pulse bg-stone-200 motion-reduce:animate-none" />
+                <div className="space-y-1.5 px-2 py-2">
+                  <div className="h-3 w-3/4 animate-pulse rounded bg-stone-200 motion-reduce:animate-none" />
+                  <div className="h-3 w-1/2 animate-pulse rounded bg-stone-100 motion-reduce:animate-none" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : items.length === 0 ? (
+        <p className="workspace-panel workspace-panel-dashed p-6 text-center text-sm text-gray-600 sm:p-10">
           {view === "pending" ? "Nothing is waiting for you." : activeTags.length > 0 || q ? "Nothing matches that." : hospitality ? "Nothing here yet. Drop in photos of the place, the food and the team." : `Nothing here yet. Drop in photos and clips of ${person}.`}
         </p>
       ) : (
@@ -245,7 +260,7 @@ export default function MediaBank({ companies, initialCompanyId }: { companies: 
           </div>
           {items.length < total && (
             <div className="text-center">
-              <button onClick={() => load(items.length)} className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Show more ({total - items.length} left)</button>
+              <button onClick={() => load(items.length)} className="inline-flex min-h-11 items-center rounded-full border border-gray-300 bg-white px-4 text-sm text-gray-700 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">Show more ({total - items.length} left)</button>
             </div>
           )}
         </>
@@ -269,27 +284,27 @@ export function BankTile({ item, onClick, badge, actions }: {
   const label = item.scene_label || item.original_filename || "Untitled";
   const readable = item.tags.filter((t) => t.includes(":")).map(readableTag).slice(0, 3).join(", ");
   return (
-    <div className="group overflow-hidden rounded-lg border border-gray-200 bg-white text-left hover:border-violet-400">
-      <button onClick={onClick} className="block w-full text-left" aria-label={`Open ${label}`}>
+    <div className="group overflow-hidden rounded-lg border border-gray-200 bg-white text-left transition-shadow hover:border-violet-400 hover:shadow-sm focus-within:border-violet-600 focus-within:ring-2 focus-within:ring-violet-600/40">
+      <button onClick={onClick} className="block w-full rounded-t-lg text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet-700" aria-label={`Open ${label}`}>
         <div className="relative aspect-square bg-gray-100">
           {item.thumb_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={item.thumb_url} alt={item.scene_label || ""} className="h-full w-full object-cover" loading="lazy" />
           ) : (
-            <span className="flex h-full w-full items-center justify-center px-2 text-center text-xs text-gray-500">Preparing preview</span>
+            <span className="flex h-full w-full items-center justify-center px-2"><span className="rounded-full bg-white/80 px-2 py-0.5 text-center text-xs text-gray-600">Preparing preview</span></span>
           )}
-          {item.kind === "video" && <span className="absolute right-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-xs text-white">{item.duration_seconds ? `${Math.round(item.duration_seconds)}s` : "Video"}</span>}
-          {(badge || item.last_used_at) && <span className="absolute left-1.5 top-1.5 rounded bg-emerald-700 px-1.5 py-0.5 text-xs text-white">{badge || "Used"}</span>}
+          {item.kind === "video" && <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-gray-900/75 px-2 py-0.5 text-xs font-medium tabular-nums text-white">{item.duration_seconds ? `${Math.round(item.duration_seconds)}s` : "Video"}</span>}
+          {(badge || item.last_used_at) && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200 backdrop-blur-sm">{badge || "Used"}</span>}
         </div>
         <div className="px-2 py-1.5">
-          <p className="truncate text-xs font-medium text-gray-800">{label}</p>
+          <p className="truncate text-sm font-medium text-gray-900">{label}</p>
           <p className="truncate text-xs text-gray-600">{readable || (item.auto_tagged_at ? "No tags" : "Tagging soon")}</p>
         </div>
       </button>
       {actions && (
         <div className="flex gap-1 border-t border-gray-100 p-1.5">
-          <button onClick={actions.approve} className="flex-1 rounded bg-emerald-600 py-1 text-xs font-medium text-white hover:bg-emerald-700">Approve</button>
-          <button onClick={actions.reject} className="flex-1 rounded border border-red-200 py-1 text-xs font-medium text-red-700 hover:bg-red-50">Reject</button>
+          <button onClick={actions.approve} className="inline-flex min-h-11 flex-1 items-center justify-center rounded bg-emerald-600 text-sm font-medium text-white hover:bg-emerald-700">Approve</button>
+          <button onClick={actions.reject} className="inline-flex min-h-11 flex-1 items-center justify-center rounded border border-red-200 text-sm font-medium text-red-700 hover:bg-red-50">Reject</button>
         </div>
       )}
     </div>
@@ -317,7 +332,7 @@ function Detail({ item, person, showSpokesperson, onClose, onSave, onRemove, onR
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label="Photo details">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby={item.original_filename ? `bank-detail-${item.id}` : undefined} aria-label={item.original_filename ? undefined : "Photo details"}>
       <div className="grid max-h-[90vh] w-full max-w-4xl overflow-auto rounded-lg bg-white md:grid-cols-2" onClick={(e) => e.stopPropagation()}>
         <div className="flex flex-col bg-gray-900">
           <div className="flex min-h-[240px] flex-1 items-center justify-center">
@@ -332,15 +347,15 @@ function Detail({ item, person, showSpokesperson, onClose, onSave, onRemove, onR
             ) : <p className="text-sm text-gray-300">No preview yet</p>}
           </div>
           {!originalUrl && (
-            <button onClick={openOriginal} disabled={opening} className="m-3 rounded-md bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20 disabled:opacity-50">
+            <button onClick={openOriginal} disabled={opening} className="m-3 min-h-11 rounded-md bg-white/10 px-4 text-sm font-medium text-white hover:bg-white/20 disabled:opacity-50">
               {opening ? "Opening..." : item.kind === "video" ? "Play the video" : "View full size"}
             </button>
           )}
         </div>
         <div className="space-y-3 p-5 text-sm">
-          <div className="flex items-start justify-between">
-            <h2 className="font-semibold text-gray-900">{item.original_filename}</h2>
-            <button onClick={onClose} className="text-gray-500 hover:text-gray-800">Close</button>
+          <div className="flex items-start justify-between gap-3">
+            <h2 id={`bank-detail-${item.id}`} className="min-w-0 break-words font-semibold text-gray-900">{item.original_filename}</h2>
+            <button onClick={onClose} className="min-h-11 shrink-0 rounded-md border border-gray-300 px-3 font-medium text-gray-700 hover:bg-gray-50">Close</button>
           </div>
           <p className="text-xs text-gray-500">
             {item.kind === "video" ? `Video${item.duration_seconds ? `, ${Math.round(item.duration_seconds)} seconds` : ""}` : "Photo"}
@@ -352,9 +367,9 @@ function Detail({ item, person, showSpokesperson, onClose, onSave, onRemove, onR
           </p>
 
           {onReview && (
-            <div className="flex gap-2">
-              <button onClick={() => onReview([item.id], "approve")} className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700">Approve</button>
-              <button onClick={() => onReview([item.id], "reject")} className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50">Reject and delete</button>
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => onReview([item.id], "approve")} className="min-h-11 rounded-md bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700">Approve</button>
+              <button onClick={() => onReview([item.id], "reject")} className="min-h-11 rounded-md border border-red-200 px-4 text-sm font-medium text-red-700 hover:bg-red-50">Reject and delete</button>
             </div>
           )}
 
@@ -389,7 +404,7 @@ function Detail({ item, person, showSpokesperson, onClose, onSave, onRemove, onR
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (item.notes || "") && onSave(item, { notes: notes || null })} rows={2} className="mt-1 w-full rounded-md border border-gray-300 px-2 py-1.5" />
           </label>
           <p className="text-xs text-gray-500">To put this on a post, open the post and choose &quot;Choose from library&quot;.</p>
-          {!onReview && <button onClick={() => onRemove(item)} className="rounded-md border border-red-200 px-3 py-1.5 text-xs text-red-700 hover:bg-red-50">Remove from the library</button>}
+          {!onReview && <button onClick={() => onRemove(item)} className="min-h-11 rounded-md border border-red-200 px-4 text-sm text-red-700 hover:bg-red-50">Remove from the library</button>}
         </div>
       </div>
     </div>
