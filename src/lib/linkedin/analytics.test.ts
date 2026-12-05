@@ -222,6 +222,37 @@ describe("feed-level figures: requests", () => {
     expect(mock.mock.calls).toHaveLength(2);
   });
 
+  it("throws 'paging not honoured' when start is ignored and the first page comes back again, with a total", async () => {
+    const day = (d: number) => ({ count: d, dateRange: { start: { year: 2026, month: 11, day: d } } });
+    const mock = vi.fn(async () => json({ elements: [day(7), day(8)], paging: { count: 2, start: 0, total: 4 } }));
+    vi.stubGlobal("fetch", mock);
+    await expect(fetchMemberDailySeries("tok", "IMPRESSION", from, to)).rejects.toThrow(/paging not honoured/);
+  });
+
+  it("throws 'paging not honoured' when start is ignored and there is no total", async () => {
+    const day = (d: number) => ({ count: d, dateRange: { start: { year: 2026, month: 11, day: d } } });
+    vi.stubGlobal("fetch", vi.fn(async () => json({ elements: [day(7), day(8)], paging: { count: 2 } })));
+    await expect(fetchMemberDailySeries("tok", "IMPRESSION", from, to)).rejects.toThrow(/paging not honoured/);
+  });
+
+  it("throws 'paging not honoured' when a page echoes a start other than the one requested", async () => {
+    const day = (d: number) => ({ count: d, dateRange: { start: { year: 2026, month: 11, day: d } } });
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.includes("start=") ? json({ elements: [day(9)], paging: { count: 2, start: 0, total: 3 } }) : json({ elements: [day(7), day(8)], paging: { count: 2, start: 0, total: 3 } }))));
+    await expect(fetchMemberDailySeries("tok", "IMPRESSION", from, to)).rejects.toThrow(/paging not honoured/);
+  });
+
+  it("tells the caller before every HTTP request, marking the follow-up pages", async () => {
+    const day = (d: number) => ({ count: d, dateRange: { start: { year: 2026, month: 11, day: d } } });
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.includes("start=") ? json({ elements: [day(9)], paging: { count: 2, start: 2, total: 3 } }) : json({ elements: [day(7), day(8)], paging: { count: 2, start: 0, total: 3 } }))));
+    const seen: boolean[] = [];
+    await fetchMemberDailySeries("tok", "IMPRESSION", from, to, ({ followUp }) => { seen.push(followUp); });
+    expect(seen).toEqual([false, true]);
+    const single: boolean[] = [];
+    vi.stubGlobal("fetch", vi.fn(async () => json({ elements: [{ memberFollowersCount: 1 }] })));
+    await fetchMemberFollowerTotal("tok", ({ followUp }) => { single.push(followUp); });
+    expect(single).toEqual([false]);
+  });
+
   it("fails loudly rather than storing a partial series when paging never ends", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ elements: [{ count: 1, dateRange: { start: from } }, { count: 1, dateRange: { start: from } }], paging: { count: 2, start: 0 } })));
     await expect(fetchMemberDailySeries("tok", "IMPRESSION", from, to)).rejects.toThrow(/paging/i);

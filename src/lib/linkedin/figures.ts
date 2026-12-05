@@ -15,6 +15,7 @@ import {
   type DateParts,
   type DailyPoint,
   type MemberDailyMetric,
+  type RequestHook,
   type PostFigures,
   LINKEDIN_API_VERSION,
 } from "./analytics";
@@ -350,9 +351,9 @@ const utcDay = (d: Date) => ({ year: d.getUTCFullYear(), month: d.getUTCMonth() 
 export function feedWindow(now: Date): { start: DateParts; end: DateParts; startMs: number; endMs: number; followerEndMs: number; pageStartMs: number; pageEndMs: number; today: string } {
   const todayMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const startMs = todayMs - FEED_WINDOW_DAYS * DAY_MS;
-  // Follower gains are served only up to two days before the request. Page statistics take an exclusive
+  // Follower gains are served up to two days before the request and the end is exclusive, so they end at yesterday. Page statistics take an exclusive
   // start and an inclusive end, so both move back 1 ms: the oldest day is in and today's partial day is out.
-  return { start: utcDay(new Date(startMs)), end: utcDay(new Date(todayMs)), startMs, endMs: todayMs, followerEndMs: todayMs - 2 * DAY_MS, pageStartMs: startMs - 1, pageEndMs: todayMs - 1, today: new Date(todayMs).toISOString().slice(0, 10) };
+  return { start: utcDay(new Date(startMs)), end: utcDay(new Date(todayMs)), startMs, endMs: todayMs, followerEndMs: todayMs - DAY_MS, pageStartMs: startMs - 1, pageEndMs: todayMs - 1, today: new Date(todayMs).toISOString().slice(0, 10) };
 }
 
 export type FeedRow = {
@@ -428,10 +429,12 @@ export async function runFeedFigures(supabase: SupabaseClient, now = new Date(),
     company_id: companyId, social_account_id: account.id, feed, account_urn: urn, metric_date: date, metric, value, api_call: apiCall, api_version: LINKEDIN_API_VERSION, read_at: readAt,
   });
 
+  /** Counts one HTTP request, and pauses before a follow-up page (the pause after each call is in attempt). */
+  const onRequest: RequestHook = async ({ followUp }) => { summary.calls++; if (followUp) await pause(CALL_PAUSE_MS); };
+
   /** One LinkedIn call. Returns null when it failed or the run is stopped. */
   async function attempt<T>(label: string, report: FeedAccountReport, fn: () => Promise<T>): Promise<T | null> {
     if (summary.rateLimited) return null;
-    summary.calls++;
     try {
       const result = await fn();
       await pause(CALL_PAUSE_MS);
@@ -454,12 +457,12 @@ export async function runFeedFigures(supabase: SupabaseClient, now = new Date(),
       const scope = String(member.platform_metadata?.scope || "");
       if (canReadMemberAnalytics(scope)) {
         for (const { queryType, metric } of MEMBER_METRICS) {
-          const points = await attempt<DailyPoint[]>(`memberCreatorPostAnalytics ${queryType}`, summary.member, () => fetchMemberDailySeries(token, queryType, window.start, window.end));
+          const points = await attempt<DailyPoint[]>(`memberCreatorPostAnalytics ${queryType}`, summary.member, () => fetchMemberDailySeries(token, queryType, window.start, window.end, onRequest));
           for (const p of points || []) collected.push(makeRow(member, "member", urn, p.date, metric, p.value, `memberCreatorPostAnalytics q=me queryType=${queryType} aggregation=DAILY`));
         }
       }
       if (canReadMemberProfile(scope)) {
-        const total = await attempt("memberFollowersCount", summary.member, () => fetchMemberFollowerTotal(token));
+        const total = await attempt("memberFollowersCount", summary.member, () => fetchMemberFollowerTotal(token, onRequest));
         if (total !== null) collected.push(makeRow(member, "member", urn, window.today, "followers_total", total, "memberFollowersCount q=me"));
       }
     }
@@ -473,15 +476,15 @@ export async function runFeedFigures(supabase: SupabaseClient, now = new Date(),
       summary.page.outcome = "read";
       const urn = `urn:li:organization:${page.account_id}`;
       const token = decrypt(page.access_token_encrypted!);
-      const total = await attempt("networkSizes", summary.page, () => fetchOrganisationFollowerTotal(token, urn));
+      const total = await attempt("networkSizes", summary.page, () => fetchOrganisationFollowerTotal(token, urn, onRequest));
       if (total !== null) collected.push(makeRow(page, "page", urn, window.today, "followers_total", total, "networkSizes edgeType=COMPANY_FOLLOWED_BY_MEMBER"));
-      const gains = await attempt("organizationalEntityFollowerStatistics", summary.page, () => fetchOrganisationFollowerGains(token, urn, window.startMs, window.followerEndMs));
+      const gains = await attempt("organizationalEntityFollowerStatistics", summary.page, () => fetchOrganisationFollowerGains(token, urn, window.startMs, window.followerEndMs, onRequest));
       const gainCall = "organizationalEntityFollowerStatistics q=organizationalEntity timeGranularityType=DAY";
       for (const g of gains || []) {
         if (g.organic !== null) collected.push(makeRow(page, "page", urn, g.date, "follower_gain_organic", g.organic, gainCall));
         if (g.paid !== null) collected.push(makeRow(page, "page", urn, g.date, "follower_gain_paid", g.paid, gainCall));
       }
-      const views = await attempt("organizationPageStatistics", summary.page, () => fetchOrganisationPageViews(token, urn, window.pageStartMs, window.pageEndMs));
+      const views = await attempt("organizationPageStatistics", summary.page, () => fetchOrganisationPageViews(token, urn, window.pageStartMs, window.pageEndMs, onRequest));
       for (const v of views || []) collected.push(makeRow(page, "page", urn, v.date, "page_views", v.views, "organizationPageStatistics q=organization timeGranularityType=DAY"));
     }
   }

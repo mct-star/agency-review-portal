@@ -196,56 +196,74 @@ export function parseNetworkSize(data: unknown): number | null {
 /** Most pages one list call may follow. 28 daily points are 3 pages at LinkedIn's sample size of 10. */
 export const MAX_FEED_PAGES = 10;
 
+/** Called before every HTTP request a feed fetcher makes, so the caller can count and pace them. followUp is true for pages after the first. */
+export type RequestHook = (info: { followUp: boolean }) => void | Promise<void>;
+
+const pagingError = (path: string, why: string) => new Error(`paging not honoured for ${path.split("?")[0]}: ${why}`);
+
+const pointKey = (e: Record<string, unknown>) =>
+  JSON.stringify((e.dateRange as { start?: unknown } | undefined)?.start ?? (e.timeRange as { start?: unknown } | undefined)?.start ?? e);
+
 /**
  * A list reply with every page followed. The next page starts after the
  * elements already read and keeps the reply's own page size. It continues while
  * the reply's total says more exist, or, with no total, while a page comes back
- * full. Past MAX_FEED_PAGES it throws, so a partial series is never stored as if
- * it were whole.
+ * full. LinkedIn's docs show paging only in the response, so the request's
+ * start is checked, not trusted: a page that echoes a different start, or a
+ * series with a repeated day, throws "paging not honoured" and nothing is kept.
+ * Past MAX_FEED_PAGES it throws, so a partial series is never stored as whole.
  */
-async function getAllPages(accessToken: string, path: string): Promise<{ elements: Array<Record<string, unknown>> }> {
+async function getAllPages(accessToken: string, path: string, onRequest?: RequestHook): Promise<{ elements: Array<Record<string, unknown>> }> {
   const elements: Array<Record<string, unknown>> = [];
   let query = "";
+  let requestedStart = 0;
   for (let page = 0; page < MAX_FEED_PAGES; page++) {
-    const data = await get(accessToken, `${path}${query}`) as { elements?: unknown; paging?: { count?: unknown; total?: unknown } } | null;
+    await onRequest?.({ followUp: page > 0 });
+    const data = await get(accessToken, `${path}${query}`) as { elements?: unknown; paging?: { count?: unknown; start?: unknown; total?: unknown } } | null;
+    const echoed = num(data?.paging?.start);
+    if (echoed !== null && echoed !== requestedStart) throw pagingError(path, `asked for start ${requestedStart}, got ${echoed}`);
     const got = elementsOf(data);
     elements.push(...got);
+    if (new Set(elements.map(pointKey)).size !== elements.length) throw pagingError(path, "a day came back more than once");
     const size = num(data?.paging?.count);
     const total = num(data?.paging?.total);
     const more = got.length > 0 && (total !== null ? elements.length < total : size !== null && got.length >= size);
     if (!more) return { elements };
-    query = `&start=${elements.length}&count=${size ?? got.length}`;
+    requestedStart = elements.length;
+    query = `&start=${requestedStart}&count=${size ?? got.length}`;
   }
   throw new Error(`LinkedIn paging did not end within ${MAX_FEED_PAGES} pages for ${path.split("?")[0]}`);
 }
 
 /** One metric of the member's daily totals across all their posts (r_member_postAnalytics). `end` is exclusive. */
-export async function fetchMemberDailySeries(accessToken: string, metric: MemberDailyMetric, start: DateParts, end: DateParts): Promise<DailyPoint[]> {
+export async function fetchMemberDailySeries(accessToken: string, metric: MemberDailyMetric, start: DateParts, end: DateParts, onRequest?: RequestHook): Promise<DailyPoint[]> {
   const path = `/rest/memberCreatorPostAnalytics?q=me&queryType=${metric}&aggregation=DAILY&dateRange=(start:${restliDate(start)},end:${restliDate(end)})`;
-  return parseMemberDailySeries(await getAllPages(accessToken, path));
+  return parseMemberDailySeries(await getAllPages(accessToken, path, onRequest));
 }
 
 /** The member's lifetime follower count (r_member_profileAnalytics). */
-export async function fetchMemberFollowerTotal(accessToken: string): Promise<number | null> {
+export async function fetchMemberFollowerTotal(accessToken: string, onRequest?: RequestHook): Promise<number | null> {
+  await onRequest?.({ followUp: false });
   return parseMemberFollowerTotal(await get(accessToken, "/rest/memberFollowersCount?q=me"));
 }
 
 const timeIntervals = (startMs: number, endMs: number) => `timeIntervals=(timeRange:(start:${startMs},end:${endMs}),timeGranularityType:DAY)`;
 
 /** A page's daily follower gains (rw_organization_admin). LinkedIn serves 12 months, up to 2 days before the request. */
-export async function fetchOrganisationFollowerGains(accessToken: string, organisationUrn: string, startMs: number, endMs: number) {
+export async function fetchOrganisationFollowerGains(accessToken: string, organisationUrn: string, startMs: number, endMs: number, onRequest?: RequestHook) {
   const path = `/rest/organizationalEntityFollowerStatistics?q=organizationalEntity&organizationalEntity=${encodeURIComponent(organisationUrn)}&${timeIntervals(startMs, endMs)}`;
-  return parseOrganisationFollowerGains(await getAllPages(accessToken, path));
+  return parseOrganisationFollowerGains(await getAllPages(accessToken, path, onRequest));
 }
 
 /** A page's daily page views (rw_organization_admin). */
-export async function fetchOrganisationPageViews(accessToken: string, organisationUrn: string, startMs: number, endMs: number) {
+export async function fetchOrganisationPageViews(accessToken: string, organisationUrn: string, startMs: number, endMs: number, onRequest?: RequestHook) {
   const path = `/rest/organizationPageStatistics?q=organization&organization=${encodeURIComponent(organisationUrn)}&${timeIntervals(startMs, endMs)}`;
-  return parseOrganisationPageViews(await getAllPages(accessToken, path));
+  return parseOrganisationPageViews(await getAllPages(accessToken, path, onRequest));
 }
 
 /** A page's total followers today (networkSizes, rw_organization_admin). */
-export async function fetchOrganisationFollowerTotal(accessToken: string, organisationUrn: string): Promise<number | null> {
+export async function fetchOrganisationFollowerTotal(accessToken: string, organisationUrn: string, onRequest?: RequestHook): Promise<number | null> {
+  await onRequest?.({ followUp: false });
   return parseNetworkSize(await get(accessToken, `/rest/networkSizes/${organisationUrn}?edgeType=COMPANY_FOLLOWED_BY_MEMBER`));
 }
 

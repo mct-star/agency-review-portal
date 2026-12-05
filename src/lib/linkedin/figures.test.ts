@@ -243,7 +243,7 @@ describe("feed-level figures: the window", () => {
     expect(w.startMs).toBe(Date.UTC(2026, 10, 7));
     expect(w.endMs).toBe(Date.UTC(2026, 11, 5));
     expect(w.today).toBe("2026-12-05");
-    expect(w.followerEndMs).toBe(Date.UTC(2026, 11, 3));
+    expect(w.followerEndMs).toBe(Date.UTC(2026, 11, 4));
     expect(w.pageStartMs).toBe(Date.UTC(2026, 10, 7) - 1);
     expect(w.pageEndMs).toBe(Date.UTC(2026, 11, 5) - 1);
   });
@@ -358,11 +358,11 @@ describe("runFeedFigures", () => {
     expect(summary.errors.join(" ")).toMatch(/company/i);
   });
 
-  it("asks for page follower gains only up to two days before today, and page views with an inclusive end", async () => {
+  it("asks for page follower gains up to the last available day, two days before today, and page views with an inclusive end", async () => {
     const db = dbWith([page()]);
     await runFeedFigures(db.client as never, FEED_NOW);
     const gains = String(fetchMock.mock.calls.find(([u]) => String(u).includes("organizationalEntityFollowerStatistics"))![0]);
-    expect(gains).toContain(`timeRange:(start:${Date.UTC(2026, 10, 7)},end:${Date.UTC(2026, 11, 3)})`);
+    expect(gains).toContain(`timeRange:(start:${Date.UTC(2026, 10, 7)},end:${Date.UTC(2026, 11, 4)})`);
     const views = String(fetchMock.mock.calls.find(([u]) => String(u).includes("organizationPageStatistics"))![0]);
     expect(views).toContain(`timeRange:(start:${Date.UTC(2026, 10, 7) - 1},end:${Date.UTC(2026, 11, 5) - 1})`);
   });
@@ -387,14 +387,13 @@ describe("runFeedFigures", () => {
     }
   });
 
-  it("sends each conflict key once per upsert, last value winning", async () => {
-    fetchMock.mockImplementation(async (url: string) => (String(url).includes("memberCreatorPostAnalytics") ? json({ elements: [point(7, 1), point(7, 2)] }) : json({ elements: [] })));
+  it("stores nothing for a series that repeats a day, rather than letting de-duplication hide it", async () => {
+    fetchMock.mockImplementation(async (url: string) => (String(url).includes("queryType=IMPRESSION") ? json({ elements: [point(7, 1), point(7, 2)] }) : json({ elements: [] })));
     const db = dbWith([me()]);
-    await runFeedFigures(db.client as never, FEED_NOW);
+    const summary = await runFeedFigures(db.client as never, FEED_NOW);
     const rows = db.calls.filter((c) => c.method === "upsert").flatMap((c) => c.args[0] as Array<Record<string, unknown>>);
-    const impressions = rows.filter((r) => r.metric === "impressions" && r.metric_date === "2026-11-07");
-    expect(impressions).toHaveLength(1);
-    expect(impressions[0].value).toBe(2);
+    expect(rows.filter((r) => r.metric === "impressions")).toHaveLength(0);
+    expect(summary.errors.join(" ")).toMatch(/paging not honoured/);
   });
 
   it("keeps storing later chunks when one chunk fails, and reports the failure", async () => {
@@ -406,5 +405,36 @@ describe("runFeedFigures", () => {
     expect(db.calls.filter((c) => c.method === "upsert").length).toBeGreaterThan(1);
     expect(summary.errors.join(" ")).toMatch(/chunk failed/);
     expect(summary.rows).toBe(112 - 50);
+  });
+
+  it("counts every HTTP request, pages included, and pauses between pages", async () => {
+    const day = (d: number) => ({ count: d, dateRange: { start: { year: 2026, month: 11, day: d } } });
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).includes("memberCreatorPostAnalytics") && String(url).includes("queryType=IMPRESSION")) {
+        return String(url).includes("start=") ? json({ elements: [day(9)], paging: { count: 2, start: 2, total: 3 } }) : json({ elements: [day(7), day(8)], paging: { count: 2, start: 0, total: 3 } });
+      }
+      return json({ elements: [] });
+    });
+    const timers = vi.spyOn(globalThis, "setTimeout");
+    const db = dbWith([me()]);
+    const summary = await runFeedFigures(db.client as never, FEED_NOW);
+    const pauses = timers.mock.calls.filter(([, ms]) => ms === 250).length;
+    timers.mockRestore();
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(summary.calls).toBe(6);
+    expect(pauses).toBe(6);
+    const rows = db.calls.filter((c) => c.method === "upsert").flatMap((c) => c.args[0] as Array<Record<string, unknown>>);
+    expect(rows.filter((r) => r.metric === "impressions")).toHaveLength(3);
+  });
+
+  it("stores nothing for a series whose paging is not honoured, and names the failure", async () => {
+    const day = (d: number) => ({ count: d, dateRange: { start: { year: 2026, month: 11, day: d } } });
+    fetchMock.mockImplementation(async (url: string) => (String(url).includes("queryType=IMPRESSION") ? json({ elements: [day(7), day(8)], paging: { count: 2, start: 0, total: 4 } }) : json({ elements: [day(7)] })));
+    const db = dbWith([me()]);
+    const summary = await runFeedFigures(db.client as never, FEED_NOW);
+    expect(summary.errors.join(" ")).toMatch(/paging not honoured/);
+    const rows = db.calls.filter((c) => c.method === "upsert").flatMap((c) => c.args[0] as Array<Record<string, unknown>>);
+    expect(rows.filter((r) => r.metric === "impressions")).toHaveLength(0);
+    expect(rows.filter((r) => r.metric === "reactions")).toHaveLength(1);
   });
 });
