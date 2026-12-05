@@ -7,6 +7,7 @@ import TrialBanner from "@/components/layout/TrialBanner";
 import HelpChatWidget from "@/components/chat/HelpChatWidget";
 import ViewAsBanner from "@/components/layout/ViewAsBanner";
 import { getEffectivePlan, getTrialDaysRemaining } from "@/lib/utils/get-effective-plan";
+import { isStrategySourcedElsewhere, type StrategyState } from "@/app/(app)/nav";
 import { isB2bOnlyPage } from "@/lib/hospitality/b2b-only";
 import localFont from "next/font/local";
 import WorkspaceHeader from "@/components/layout/WorkspaceHeader";
@@ -59,6 +60,8 @@ export default async function AppLayout({
   let trialDaysRemaining: number | null = null;
   let postPack = "b2b";
   let waitingCount = 0;
+  const platformSlug = process.env.PLATFORM_COMPANY_SLUG || "agency-bristol";
+  const strategy: StrategyState = {};
 
   if (companyId) {
     // This user is a client user tied to a specific company — show their logo
@@ -73,6 +76,11 @@ export default async function AppLayout({
     trialDaysRemaining = company ? getTrialDaysRemaining(company) : null;
     // Read on its own so a missing column can never take the plan and logo down with it.
     const { data: packRow } = await supabase.from("companies").select("post_pack").eq("id", companyId).maybeSingle();
+    // Strategy state, also read on its own for the same reason.
+    const { data: strategyRow } = await supabase.from("companies").select("slug, strategy_completed").eq("id", companyId).maybeSingle();
+    const sr = strategyRow as { slug?: string; strategy_completed?: boolean | null } | null;
+    strategy.completed = sr?.strategy_completed === true;
+    strategy.sourcedElsewhere = isStrategySourcedElsewhere(sr?.slug, platformSlug);
     postPack = (packRow as { post_pack?: string } | null)?.post_pack || "b2b";
     if (postPack === "hospitality") {
       // What is waiting for a person: drafts to approve and photos from the team.
@@ -92,7 +100,6 @@ export default async function AppLayout({
   } else if (profile.role === "admin") {
     // Admin (agency operator) — always show the agency's own company logo,
     // NOT a random client's logo. Also pass their company ID for sidebar "My Brand" link.
-    const platformSlug = process.env.PLATFORM_COMPANY_SLUG || "agency-bristol";
     const { data: agencyCompany } = await supabase
       .from("companies")
       .select("id, logo_url")
@@ -102,13 +109,14 @@ export default async function AppLayout({
     // Inject the agency company_id into the profile so the sidebar can show "My Brand"
     if (agencyCompany?.id) {
       profile.company_id = agencyCompany.id;
+      strategy.sourcedElsewhere = true;
     }
   }
 
   return (
     <div className={`workspace ${workspaceFont.variable} flex h-dvh flex-col md:h-screen md:flex-row`}>
       <a href="#workspace-main" className="workspace-skip workspace-button">Skip to content</a>
-      <ResponsiveSidebar user={profile} platformLogoUrl={platformLogoUrl} companyPlan={companyPlan} complexity={companyComplexity} postPack={postPack} waitingCount={waitingCount} />
+      <ResponsiveSidebar user={profile} platformLogoUrl={platformLogoUrl} companyPlan={companyPlan} complexity={companyComplexity} postPack={postPack} waitingCount={waitingCount} strategy={strategy} />
       <main id="workspace-main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto outline-none">
         <WorkspaceHeader user={profile} postPack={postPack} />
         {profile.viewing_as && <ViewAsBanner companyName={profile.viewing_as.companyName} />}

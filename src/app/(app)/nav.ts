@@ -34,10 +34,56 @@ export interface NavSection {
   items: NavItem[];
 }
 
+/**
+ * Where a company's strategy stands. Either flag takes "1. Strategise" off
+ * the menu, because the interview has nothing left to ask.
+ */
+export interface StrategyState {
+  /** The interview has been finished (companies.strategy_completed). */
+  completed?: boolean;
+  /** The strategy lives elsewhere, so the interview is never needed (see isStrategySourcedElsewhere). */
+  sourcedElsewhere?: boolean;
+}
+
 export interface NavOptions {
   /** Include the Week Board pages. Defaults to the NEXT_PUBLIC_WEEK_BOARD_ENABLED flag. */
   weekBoard?: boolean;
+  /** Where the company's strategy stands. Omitted means the interview is still needed. */
+  strategy?: StrategyState;
 }
+
+/** True when "1. Strategise" should not be on the menu. */
+export function isStrategyHidden(state?: StrategyState): boolean {
+  return !!state && (state.completed === true || state.sourcedElsewhere === true);
+}
+
+/**
+ * AGENCY's own strategy comes from the book and the voice canon, not from the
+ * interview, so the platform company is the one marked as strategy-sourced
+ * elsewhere. It is read from the company slug (the same PLATFORM_COMPANY_SLUG
+ * the layout uses for the logo), so no new column is needed.
+ */
+export function isStrategySourcedElsewhere(companySlug: string | null | undefined, platformSlug = "agency-bristol"): boolean {
+  return !!companySlug && companySlug === platformSlug;
+}
+
+/** The interview is still reachable once Strategise is hidden: it sits under Settings. */
+const STRATEGY_SETTINGS_ITEM: NavItem = { href: "/strategy", label: "Strategy Interview", icon: "compass" };
+
+/** The Strategise section, or nothing when the strategy is done or sourced elsewhere. */
+function strategySection(state?: StrategyState): NavSection[] {
+  if (isStrategyHidden(state)) return [];
+  return [
+    {
+      title: "Strategise",
+      phase: 1,
+      items: [{ href: "/strategy", label: "Strategy Interview", icon: "compass" }],
+    },
+  ];
+}
+
+/** Competitor Analysis lives with Analytics. */
+const COMPETITOR_ITEM: NavItem = { href: "/strategy/competitor", label: "Competitor Analysis", icon: "users" };
 
 function settingsBase(user: User): string {
   return user.company_id ? `/setup/${user.company_id}` : "/setup";
@@ -90,15 +136,8 @@ export function adminSections(user: User, opts: NavOptions = {}): NavSection[] {
   const base = settingsBase(user);
   const weekBoard = opts.weekBoard ?? isWeekBoardEnabled();
   return [
-    // Phase 1: Strategise
-    {
-      title: "Strategise",
-      phase: 1,
-      items: [
-        { href: "/strategy", label: "Strategy Interview", icon: "compass" },
-        { href: "/strategy/competitor", label: "Competitor Analysis", icon: "users" },
-      ],
-    },
+    // Phase 1: Strategise (left out when the strategy is done or sourced elsewhere)
+    ...strategySection(opts.strategy),
     // Phase 2: Plan
     {
       title: "Plan",
@@ -142,8 +181,12 @@ export function adminSections(user: User, opts: NavOptions = {}): NavSection[] {
         { href: "/review", label: "Content Review", icon: "checkCircle" },
         { href: "/compliance", label: "Compliance", icon: "shieldCheck" },
         { href: "/publish", label: "Publish", icon: "send" },
-        { href: "/analytics", label: "Analytics", icon: "chart" },
       ],
+    },
+    // Analytics (non-phase)
+    {
+      title: "Analytics",
+      items: [{ href: "/analytics", label: "Analytics", icon: "chart" }, COMPETITOR_ITEM],
     },
     // Settings (non-phase)
     ...(cid
@@ -152,6 +195,7 @@ export function adminSections(user: User, opts: NavOptions = {}): NavSection[] {
             title: "Settings",
             items: [
               { href: "/settings", label: "Brand & People", icon: "building" },
+              ...(isStrategyHidden(opts.strategy) ? [STRATEGY_SETTINGS_ITEM] : []),
               { href: `${base}/social`, label: "Connections", icon: "link" },
             ] as NavItem[],
           },
@@ -171,18 +215,11 @@ export function adminSections(user: User, opts: NavOptions = {}): NavSection[] {
 }
 
 /** The menu for a business-to-business client's own people: the 4-phase journey. */
-export function clientSections(user: User): NavSection[] {
+export function clientSections(user: User, opts: NavOptions = {}): NavSection[] {
   const base = settingsBase(user);
   return [
-    // Phase 1: Strategise
-    {
-      title: "Strategise",
-      phase: 1,
-      items: [
-        { href: "/strategy", label: "Strategy Interview", icon: "compass" },
-        { href: "/strategy/competitor", label: "Competitor Analysis", icon: "users" },
-      ],
-    },
+    // Phase 1: Strategise (left out when the strategy is done or sourced elsewhere)
+    ...strategySection(opts.strategy),
     // Phase 2: Plan
     {
       title: "Plan",
@@ -213,7 +250,14 @@ export function clientSections(user: User): NavSection[] {
         { href: "/compliance", label: "Compliance", icon: "shieldCheck", minPlan: FEATURE_PLANS.compliance, minComplexity: "intermediate" },
         // Shown only to someone with the publish right whose plan includes it.
         { href: "/publish", label: "Publish", icon: "send", publisherOnly: true, minPlan: FEATURE_PLANS.publish, minComplexity: "intermediate" },
+      ],
+    },
+    // Analytics (non-phase)
+    {
+      title: "Analytics",
+      items: [
         { href: "/analytics", label: "Analytics", icon: "chart", minPlan: FEATURE_PLANS.analytics, minComplexity: "intermediate" },
+        COMPETITOR_ITEM,
       ],
     },
     // Settings (non-phase)
@@ -221,6 +265,7 @@ export function clientSections(user: User): NavSection[] {
       title: "Settings",
       items: [
         { href: "/settings", label: "Brand & People", icon: "settings" },
+        ...(isStrategyHidden(opts.strategy) ? [STRATEGY_SETTINGS_ITEM] : []),
         { href: `${base}/social`, label: "Connections", icon: "link", minPlan: FEATURE_PLANS.connections },
       ],
     },
@@ -231,7 +276,7 @@ export function clientSections(user: User): NavSection[] {
 export function sectionsFor(user: User, postPack?: string, opts: NavOptions = {}): NavSection[] {
   if (user.role === "admin") return adminSections(user, opts);
   if (postPack === "hospitality") return hospitalitySections(user);
-  return clientSections(user);
+  return clientSections(user, opts);
 }
 
 /**
