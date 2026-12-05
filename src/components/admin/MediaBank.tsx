@@ -236,7 +236,7 @@ export default function MediaBank({ companies, initialCompanyId }: { companies: 
       )}
 
       <div className={loading ? "space-y-3" : undefined}>
-      <p role="status" aria-live="polite" className={loading ? "text-xs font-medium uppercase tracking-wide text-gray-500" : "sr-only"}>{loading ? "Loading..." : ""}</p>
+      <p role="status" aria-live="polite" className={loading ? "text-sm font-medium text-gray-600" : "sr-only"}>{loading ? "Loading..." : ""}</p>
       {loading ? (
           <div aria-hidden="true" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {Array.from({ length: 10 }, (_, i) => (
