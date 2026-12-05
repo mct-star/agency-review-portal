@@ -1,11 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decrypt } from "@/lib/crypto";
-import { canListMemberPosts, canReadMemberAnalytics, canReadOrganisationFigures } from "./app";
+import { canListMemberPosts, canReadMemberAnalytics, canReadMemberProfile, canReadOrganisationFigures, canReadOrganisationStatistics } from "./app";
+import { resolveDefaultPage } from "./default-page";
 import {
   LinkedInApiError,
+  fetchMemberDailySeries,
+  fetchMemberFollowerTotal,
   fetchMemberPostFigures,
+  fetchOrganisationFollowerGains,
+  fetchOrganisationFollowerTotal,
+  fetchOrganisationPageViews,
   fetchOrganisationPostFigures,
   listAuthorPosts,
+  type DateParts,
+  type DailyPoint,
+  type MemberDailyMetric,
   type PostFigures,
 } from "./analytics";
 
@@ -273,5 +282,212 @@ export async function runLinkedInFigures(supabase: SupabaseClient, now = new Dat
       console.error(`[LinkedIn figures] account ${account.id} failed:`, err instanceof Error ? err.message : err);
     }
   }
+  return summary;
+}
+
+
+// ============================================================
+// Feed-level figures (analytics job A2)
+// ============================================================
+//
+// Where the post-level job above reads figures post by post, this reads the
+// two feeds as a whole, so Michael's hand-posted posts (which LinkedIn will
+// not list to this app) still show up in the totals:
+// - Michael's profile: daily impressions, reactions, comments and reshares
+//   across all his posts (memberCreatorPostAnalytics, q=me, DAILY), and his
+//   follower count (memberFollowersCount, r_member_profileAnalytics).
+// - The AGENCY page: follower total (networkSizes), daily follower gains
+//   (organizationalEntityFollowerStatistics) and daily page views
+//   (organizationPageStatistics), all rw_organization_admin.
+//
+// Only those two accounts are counted. The company's other page, Rebus
+// MedicoLegal, is excluded by name and is never called.
+//
+// Every stored row names the API call that produced it. A day LinkedIn does
+// not return is left out, never stored as zero.
+//
+// Development tier budget: eight calls a run (four daily member metrics, one
+// member follower count, three page calls), one run a day. The 28 day window
+// costs the same as one day because each call returns the whole range.
+
+export const FEED_WINDOW_DAYS = 28;
+export const FEED_API_VERSION = "202603";
+/** Pages that belong to a different business and are never counted, matched on the trimmed, lower-cased name. */
+export const EXCLUDED_PAGE_NAMES = ["rebus medicolegal"];
+
+export type FeedAccount = Account & { is_active?: boolean | null };
+
+export function isExcludedPage(name: string | null | undefined): boolean {
+  return !!name && EXCLUDED_PAGE_NAMES.includes(name.trim().toLowerCase());
+}
+
+/**
+ * The two accounts the feed figures count, from the platform company's LinkedIn
+ * connections. The page is the company's default page after the excluded pages
+ * are set aside (so an active Rebus MedicoLegal row can never be chosen, and
+ * two remaining pages with no clear default count none). The member is the
+ * company's one active personal connection; more than one counts none.
+ */
+export function pickFeedAccounts(rows: FeedAccount[]): { member: FeedAccount | null; page: FeedAccount | null; memberReason: string; pageReason: string } {
+  const members = rows.filter((r) => r.platform === "linkedin_personal" && r.is_active === true && r.access_token_encrypted);
+  const pages = rows.filter((r) => r.platform === "linkedin_company" && !isExcludedPage(r.account_name));
+  const page = resolveDefaultPage(pages) as FeedAccount | null;
+  return {
+    member: members.length === 1 ? members[0] : null,
+    memberReason: members.length === 0 ? "no active personal LinkedIn connection" : members.length > 1 ? "more than one active personal connection, so none is counted" : "",
+    page: page && page.access_token_encrypted ? page : null,
+    pageReason: page ? (page.access_token_encrypted ? "" : "the page connection has no token") : "no AGENCY page found: none is the default page once excluded pages are set aside",
+  };
+}
+
+const utcDay = (d: Date) => ({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() });
+
+/** The 28 whole UTC days before today. LinkedIn treats the end date as exclusive. */
+export function feedWindow(now: Date): { start: DateParts; end: DateParts; startMs: number; endMs: number; today: string } {
+  const todayMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const startMs = todayMs - FEED_WINDOW_DAYS * DAY_MS;
+  return { start: utcDay(new Date(startMs)), end: utcDay(new Date(todayMs)), startMs, endMs: todayMs, today: new Date(todayMs).toISOString().slice(0, 10) };
+}
+
+export type FeedRow = {
+  company_id: string;
+  social_account_id: string;
+  feed: "member" | "page";
+  account_urn: string;
+  metric_date: string;
+  metric: string;
+  value: number;
+  api_call: string;
+  api_version: string;
+  read_at: string;
+};
+
+export type FeedAccountReport = { outcome: "read" | "skipped"; reason: string; rows: number };
+
+export type FeedSummary = {
+  calls: number;
+  rows: number;
+  rateLimited: boolean;
+  errors: string[];
+  member: FeedAccountReport;
+  page: FeedAccountReport;
+};
+
+const MEMBER_METRICS: Array<{ queryType: MemberDailyMetric; metric: string }> = [
+  { queryType: "IMPRESSION", metric: "impressions" },
+  { queryType: "REACTION", metric: "reactions" },
+  { queryType: "COMMENT", metric: "comments" },
+  { queryType: "RESHARE", metric: "reshares" },
+];
+
+type Gate = { ok: true } | { ok: false; reason: string };
+
+function connectionGate(account: FeedAccount, now: Date, scopeOk: (scope: string) => boolean): Gate {
+  const scope = typeof account.platform_metadata?.scope === "string" ? account.platform_metadata.scope : "";
+  const expiry = account.token_expires_at ? Date.parse(account.token_expires_at) : Number.NaN;
+  if (!Number.isFinite(expiry) || expiry <= now.getTime()) return { ok: false, reason: "token expired, reconnect" };
+  if (!scopeOk(scope)) return { ok: false, reason: "connection lacks the figures scope, reconnect" };
+  return { ok: true };
+}
+
+const STORE_CHUNK = 200;
+
+/**
+ * Reads the member's and the AGENCY page's feed-level figures for the last 28
+ * days and stores them in linkedin_feed_daily, one row per account, day and
+ * metric, each naming its API call. A refused call is reported and the run goes
+ * on; the first rate limit ends it, keeping what was already read.
+ */
+export async function runFeedFigures(supabase: SupabaseClient, now = new Date()): Promise<FeedSummary> {
+  const summary: FeedSummary = { calls: 0, rows: 0, rateLimited: false, errors: [], member: { outcome: "skipped", reason: "", rows: 0 }, page: { outcome: "skipped", reason: "", rows: 0 } };
+
+  const slug = process.env.PLATFORM_COMPANY_SLUG || "agency-bristol";
+  const { data: company } = await supabase.from("companies").select("id").eq("slug", slug).maybeSingle();
+  const companyId = (company as { id?: string } | null)?.id;
+  if (!companyId) { summary.errors.push(`platform company "${slug}" not found`); return summary; }
+
+  const { data: accountRows } = await supabase
+    .from("company_social_accounts")
+    .select("id, company_id, platform, account_id, account_name, is_active, access_token_encrypted, token_expires_at, platform_metadata")
+    .eq("company_id", companyId)
+    .in("platform", ["linkedin_personal", "linkedin_company"]);
+  const picked = pickFeedAccounts((accountRows || []) as FeedAccount[]);
+  summary.member.reason = picked.memberReason;
+  summary.page.reason = picked.pageReason;
+
+  const window = feedWindow(now);
+  const readAt = now.toISOString();
+  const collected: FeedRow[] = [];
+  const makeRow = (account: FeedAccount, feed: "member" | "page", urn: string, date: string, metric: string, value: number, apiCall: string): FeedRow => ({
+    company_id: companyId, social_account_id: account.id, feed, account_urn: urn, metric_date: date, metric, value, api_call: apiCall, api_version: FEED_API_VERSION, read_at: readAt,
+  });
+
+  /** One LinkedIn call. Returns null when it failed or the run is stopped. */
+  async function attempt<T>(label: string, report: FeedAccountReport, fn: () => Promise<T>): Promise<T | null> {
+    if (summary.rateLimited) return null;
+    summary.calls++;
+    try {
+      const result = await fn();
+      await pause(CALL_PAUSE_MS);
+      return result;
+    } catch (err) {
+      if (err instanceof LinkedInApiError && err.rateLimited) { summary.rateLimited = true; report.reason = "LinkedIn rate limit reached, run stopped"; return null; }
+      summary.errors.push(`${label}: ${err instanceof LinkedInApiError ? `HTTP ${err.status}` : err instanceof Error ? err.message : "failed"}`);
+      return null;
+    }
+  }
+
+  const member = picked.member;
+  if (member) {
+    const gate = connectionGate(member, now, (scope) => canReadMemberAnalytics(scope) || canReadMemberProfile(scope));
+    if (!gate.ok) summary.member.reason = gate.reason;
+    else {
+      summary.member.outcome = "read";
+      const urn = `urn:li:person:${member.account_id}`;
+      const token = decrypt(member.access_token_encrypted!);
+      const scope = String(member.platform_metadata?.scope || "");
+      if (canReadMemberAnalytics(scope)) {
+        for (const { queryType, metric } of MEMBER_METRICS) {
+          const points = await attempt<DailyPoint[]>(`memberCreatorPostAnalytics ${queryType}`, summary.member, () => fetchMemberDailySeries(token, queryType, window.start, window.end));
+          for (const p of points || []) collected.push(makeRow(member, "member", urn, p.date, metric, p.value, `memberCreatorPostAnalytics q=me queryType=${queryType} aggregation=DAILY`));
+        }
+      }
+      if (canReadMemberProfile(scope)) {
+        const total = await attempt("memberFollowersCount", summary.member, () => fetchMemberFollowerTotal(token));
+        if (total !== null) collected.push(makeRow(member, "member", urn, window.today, "followers_total", total, "memberFollowersCount q=me"));
+      }
+    }
+  }
+
+  const page = picked.page;
+  if (page) {
+    const gate = connectionGate(page, now, canReadOrganisationStatistics);
+    if (!gate.ok) summary.page.reason = gate.reason;
+    else {
+      summary.page.outcome = "read";
+      const urn = `urn:li:organization:${page.account_id}`;
+      const token = decrypt(page.access_token_encrypted!);
+      const total = await attempt("networkSizes", summary.page, () => fetchOrganisationFollowerTotal(token, urn));
+      if (total !== null) collected.push(makeRow(page, "page", urn, window.today, "followers_total", total, "networkSizes edgeType=COMPANY_FOLLOWED_BY_MEMBER"));
+      const gains = await attempt("organizationalEntityFollowerStatistics", summary.page, () => fetchOrganisationFollowerGains(token, urn, window.startMs, window.endMs));
+      const gainCall = "organizationalEntityFollowerStatistics q=organizationalEntity timeGranularityType=DAY";
+      for (const g of gains || []) {
+        collected.push(makeRow(page, "page", urn, g.date, "follower_gain_organic", g.organic, gainCall));
+        collected.push(makeRow(page, "page", urn, g.date, "follower_gain_paid", g.paid, gainCall));
+      }
+      const views = await attempt("organizationPageStatistics", summary.page, () => fetchOrganisationPageViews(token, urn, window.startMs, window.endMs));
+      for (const v of views || []) collected.push(makeRow(page, "page", urn, v.date, "page_views", v.views, "organizationPageStatistics q=organization timeGranularityType=DAY"));
+    }
+  }
+
+  for (let i = 0; i < collected.length; i += STORE_CHUNK) {
+    const chunk = collected.slice(i, i + STORE_CHUNK);
+    const { error } = await supabase.from("linkedin_feed_daily").upsert(chunk, { onConflict: "company_id,account_urn,metric_date,metric" });
+    if (error) { summary.errors.push(`storing rows failed: ${error.message}`); break; }
+    summary.rows += chunk.length;
+    for (const row of chunk) (row.feed === "member" ? summary.member : summary.page).rows++;
+  }
+  if (summary.member.outcome === "read" && !summary.member.reason) summary.member.reason = `${summary.member.rows} rows stored`;
+  if (summary.page.outcome === "read" && !summary.page.reason) summary.page.reason = `${summary.page.rows} rows stored`;
   return summary;
 }

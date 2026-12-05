@@ -114,6 +114,113 @@ export async function fetchOrganisationPostFigures(accessToken: string, organisa
   return out;
 }
 
+// ============================================================
+// Feed-level figures: a member's daily totals and followers, a page's followers and views
+// ============================================================
+
+export type DateParts = { year: number; month: number; day: number };
+export type DailyPoint = { date: string; value: number };
+export type MemberDailyMetric = "IMPRESSION" | "REACTION" | "COMMENT" | "RESHARE";
+
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const pad = (n: number) => String(n).padStart(2, "0");
+const elementsOf = (data: unknown): Array<Record<string, unknown>> => {
+  const elements = (data as { elements?: unknown } | null)?.elements;
+  return Array.isArray(elements) ? (elements as Array<Record<string, unknown>>) : [];
+};
+
+function datePartsToIso(parts: unknown): string | null {
+  const p = parts as Partial<DateParts> | null | undefined;
+  if (!p || num(p.year) === null || num(p.month) === null || num(p.day) === null) return null;
+  return `${p.year}-${pad(p.month as number)}-${pad(p.day as number)}`;
+}
+
+function msToIsoDay(ms: unknown): string | null {
+  const n = num(ms);
+  return n === null ? null : new Date(n).toISOString().slice(0, 10);
+}
+
+/** A DateParts as the Rest.li form LinkedIn expects: (year:2026,month:11,day:7). */
+const restliDate = (d: DateParts) => `(year:${d.year},month:${d.month},day:${d.day})`;
+
+/**
+ * A memberCreatorPostAnalytics q=me reply with DAILY aggregation, as one point
+ * per day (the day the interval starts). A point with no count or no start date
+ * is dropped: a missing day stays missing, it is never read as zero.
+ */
+export function parseMemberDailySeries(data: unknown): DailyPoint[] {
+  const out: DailyPoint[] = [];
+  for (const e of elementsOf(data)) {
+    const value = num(e.count);
+    const date = datePartsToIso((e.dateRange as { start?: unknown } | undefined)?.start);
+    if (value !== null && date) out.push({ date, value });
+  }
+  return out;
+}
+
+/** The lifetime follower count in a memberFollowersCount q=me reply; null when LinkedIn returns none. */
+export function parseMemberFollowerTotal(data: unknown): number | null {
+  return num(elementsOf(data)[0]?.memberFollowersCount);
+}
+
+/** Daily organic and paid follower gains from organizationalEntityFollowerStatistics with timeIntervals. */
+export function parseOrganisationFollowerGains(data: unknown): Array<{ date: string; organic: number; paid: number }> {
+  const out: Array<{ date: string; organic: number; paid: number }> = [];
+  for (const e of elementsOf(data)) {
+    const date = msToIsoDay((e.timeRange as { start?: unknown } | undefined)?.start);
+    const gains = e.followerGains as { organicFollowerGain?: unknown; paidFollowerGain?: unknown } | undefined;
+    if (!date || !gains) continue;
+    out.push({ date, organic: num(gains.organicFollowerGain) ?? 0, paid: num(gains.paidFollowerGain) ?? 0 });
+  }
+  return out;
+}
+
+/** Daily all-page views from organizationPageStatistics with timeIntervals. An interval with no allPageViews is dropped. */
+export function parseOrganisationPageViews(data: unknown): Array<{ date: string; views: number }> {
+  const out: Array<{ date: string; views: number }> = [];
+  for (const e of elementsOf(data)) {
+    const date = msToIsoDay((e.timeRange as { start?: unknown } | undefined)?.start);
+    const views = num((e.totalPageStatistics as { views?: { allPageViews?: { pageViews?: unknown } } } | undefined)?.views?.allPageViews?.pageViews);
+    if (date && views !== null) out.push({ date, views });
+  }
+  return out;
+}
+
+/** The follower total in a networkSizes reply. */
+export function parseNetworkSize(data: unknown): number | null {
+  return num((data as { firstDegreeSize?: unknown } | null)?.firstDegreeSize);
+}
+
+/** One metric of the member's daily totals across all their posts (r_member_postAnalytics). `end` is exclusive. */
+export async function fetchMemberDailySeries(accessToken: string, metric: MemberDailyMetric, start: DateParts, end: DateParts): Promise<DailyPoint[]> {
+  const path = `/rest/memberCreatorPostAnalytics?q=me&queryType=${metric}&aggregation=DAILY&dateRange=(start:${restliDate(start)},end:${restliDate(end)})`;
+  return parseMemberDailySeries(await get(accessToken, path));
+}
+
+/** The member's lifetime follower count (r_member_profileAnalytics). */
+export async function fetchMemberFollowerTotal(accessToken: string): Promise<number | null> {
+  return parseMemberFollowerTotal(await get(accessToken, "/rest/memberFollowersCount?q=me"));
+}
+
+const timeIntervals = (startMs: number, endMs: number) => `timeIntervals=(timeRange:(start:${startMs},end:${endMs}),timeGranularityType:DAY)`;
+
+/** A page's daily follower gains (rw_organization_admin). LinkedIn serves 12 months, up to 2 days before the request. */
+export async function fetchOrganisationFollowerGains(accessToken: string, organisationUrn: string, startMs: number, endMs: number) {
+  const path = `/rest/organizationalEntityFollowerStatistics?q=organizationalEntity&organizationalEntity=${encodeURIComponent(organisationUrn)}&${timeIntervals(startMs, endMs)}`;
+  return parseOrganisationFollowerGains(await get(accessToken, path));
+}
+
+/** A page's daily page views (rw_organization_admin). */
+export async function fetchOrganisationPageViews(accessToken: string, organisationUrn: string, startMs: number, endMs: number) {
+  const path = `/rest/organizationPageStatistics?q=organization&organization=${encodeURIComponent(organisationUrn)}&${timeIntervals(startMs, endMs)}`;
+  return parseOrganisationPageViews(await get(accessToken, path));
+}
+
+/** A page's total followers today (networkSizes, rw_organization_admin). */
+export async function fetchOrganisationFollowerTotal(accessToken: string, organisationUrn: string): Promise<number | null> {
+  return parseNetworkSize(await get(accessToken, `/rest/networkSizes/${organisationUrn}?edgeType=COMPANY_FOLLOWED_BY_MEMBER`));
+}
+
 /**
  * The author's published posts, newest first, from /rest/posts?q=author. A
  * member's posts need r_member_social; a page's posts need r_organization_social.

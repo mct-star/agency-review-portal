@@ -104,3 +104,13 @@ export function canReadOrganisationFigures(scope: string | null | undefined): bo
   const scopes = granted(scope);
   return scopes.has("r_organization_social") && scopes.has("rw_organization_admin");
 }
+
+/** The grant can read the member's own follower count (r_member_profileAnalytics). */
+export function canReadMemberProfile(scope: string | null | undefined): boolean {
+  return granted(scope).has("r_member_profileAnalytics");
+}
+
+/** The grant can read a page's follower and page statistics (rw_organization_admin). */
+export function canReadOrganisationStatistics(scope: string | null | undefined): boolean {
+  return granted(scope).has("rw_organization_admin");
+}

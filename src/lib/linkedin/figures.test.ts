@@ -4,7 +4,7 @@ import { PUBLISHER_SCOPES } from "./app";
 
 vi.mock("@/lib/crypto", () => ({ decrypt: (v: string) => v.replace(/^enc:/, "") }));
 
-import { FRESH_DAYS, HORIZON_DAYS, analyticsRow, dayOfWeek, dueForReading, engagementRate, runLinkedInFigures } from "./figures";
+import { FEED_WINDOW_DAYS, FRESH_DAYS, HORIZON_DAYS, analyticsRow, dayOfWeek, dueForReading, engagementRate, feedWindow, isExcludedPage, pickFeedAccounts, runFeedFigures, runLinkedInFigures } from "./figures";
 
 const COMPANY = "11111111-1111-4111-8111-111111111111";
 const NOW = new Date("2026-11-27T04:00:00Z"); // a Friday
@@ -184,5 +184,165 @@ describe("runLinkedInFigures", () => {
     expect(summary.accounts).toBe(0);
     expect(summary.perAccount[0].reason).toMatch(/hospitality/);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("feed-level figures: which accounts count", () => {
+  const row = (over: Record<string, unknown> = {}) => ({ id: "r", company_id: COMPANY, platform: "linkedin_company", account_id: "1", account_name: "AGENCY", is_active: true, access_token_encrypted: "enc:t", token_expires_at: "2027-01-01T00:00:00Z", platform_metadata: {}, ...over });
+
+  it("excludes Rebus MedicoLegal whatever its case or spacing", () => {
+    expect(isExcludedPage("Rebus MedicoLegal")).toBe(true);
+    expect(isExcludedPage("  rebus medicolegal ")).toBe(true);
+    expect(isExcludedPage("AGENCY")).toBe(false);
+    expect(isExcludedPage(null)).toBe(false);
+  });
+
+  it("picks AGENCY even when the Rebus row is active and is the only other page", () => {
+    const agency = row({ id: "agency", account_id: "1" });
+    const rebus = row({ id: "rebus", account_id: "2", account_name: "Rebus MedicoLegal" });
+    expect(pickFeedAccounts([rebus, agency, row({ id: "me", platform: "linkedin_personal", account_id: "p", account_name: "Michael" })]).page?.id).toBe("agency");
+    expect(pickFeedAccounts([rebus]).page).toBeNull();
+  });
+
+  it("still picks AGENCY when Rebus is the row flagged as the default page", () => {
+    const rebus = row({ id: "rebus", account_id: "2", account_name: "Rebus MedicoLegal", platform_metadata: { default_page: true } });
+    expect(pickFeedAccounts([rebus, row({ id: "agency" })]).page?.id).toBe("agency");
+  });
+
+  it("counts no page when two non-excluded pages leave the default unclear", () => {
+    const picked = pickFeedAccounts([row({ id: "a" }), row({ id: "b", account_id: "9", account_name: "Another" })]);
+    expect(picked.page).toBeNull();
+    expect(picked.pageReason).toMatch(/default/i);
+  });
+
+  it("counts a member only when the company has exactly one active personal connection", () => {
+    const me = row({ id: "me", platform: "linkedin_personal", account_id: "p", account_name: "Michael" });
+    expect(pickFeedAccounts([me]).member?.id).toBe("me");
+    const two = pickFeedAccounts([me, { ...me, id: "other", account_id: "q" }]);
+    expect(two.member).toBeNull();
+    expect(two.memberReason).toMatch(/more than one/i);
+    expect(pickFeedAccounts([{ ...me, is_active: false }]).member).toBeNull();
+  });
+});
+
+describe("feed-level figures: the window", () => {
+  it("covers the 28 whole UTC days before today, today excluded", () => {
+    const w = feedWindow(new Date("2026-12-05T03:30:00Z"));
+    expect(FEED_WINDOW_DAYS).toBe(28);
+    expect(w.start).toEqual({ year: 2026, month: 11, day: 7 });
+    expect(w.end).toEqual({ year: 2026, month: 12, day: 5 });
+    expect(w.startMs).toBe(Date.UTC(2026, 10, 7));
+    expect(w.endMs).toBe(Date.UTC(2026, 11, 5));
+    expect(w.today).toBe("2026-12-05");
+  });
+});
+
+describe("runFeedFigures", () => {
+  const FEED_NOW = new Date("2026-12-05T03:30:00Z");
+  const point = (day: number, count: number) => ({ count, dateRange: { start: { year: 2026, month: 11, day }, end: { year: 2026, month: 11, day: day + 1 } } });
+  const gain = (day: number) => ({ timeRange: { start: Date.UTC(2026, 10, day), end: Date.UTC(2026, 10, day + 1) }, followerGains: { organicFollowerGain: day, paidFollowerGain: 0 } });
+  const view = (day: number) => ({ timeRange: { start: Date.UTC(2026, 10, day), end: Date.UTC(2026, 10, day + 1) }, totalPageStatistics: { views: { allPageViews: { pageViews: day * 2 } } } });
+  const me = (over: Record<string, unknown> = {}) => account({ id: "me", account_id: "p1", account_name: "Michael", is_active: true, ...over });
+  const page = (over: Record<string, unknown> = {}) => account({ id: "agency", platform: "linkedin_company", account_id: "2414183", account_name: "AGENCY", is_active: true, ...over });
+  const rebus = () => account({ id: "rebus", platform: "linkedin_company", account_id: "999", account_name: "Rebus MedicoLegal", is_active: true });
+
+  let fetchMock: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fetchMock = vi.fn(async (url: string) => {
+      if (url.includes("memberCreatorPostAnalytics")) return json({ elements: [point(7, 100), point(8, 90)] });
+      if (url.includes("memberFollowersCount")) return json({ elements: [{ memberFollowersCount: 4210 }] });
+      if (url.includes("networkSizes")) return json({ firstDegreeSize: 3100 });
+      if (url.includes("organizationalEntityFollowerStatistics")) return json({ elements: [gain(7), gain(8)] });
+      if (url.includes("organizationPageStatistics")) return json({ elements: [view(7), view(8)] });
+      return json({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  const dbWith = (accounts: unknown[], extra: Record<string, unknown> = {}) => fakeSupabase({
+    companies: { data: { id: COMPANY } },
+    company_social_accounts: { data: accounts },
+    linkedin_feed_daily: { data: null },
+    ...extra,
+  });
+
+  it("reads Michael and the AGENCY page in eight calls and stores each row with the API call that produced it", async () => {
+    const db = dbWith([me(), page(), rebus()]);
+    const summary = await runFeedFigures(db.client as never, FEED_NOW);
+    expect(fetchMock).toHaveBeenCalledTimes(8);
+    expect(summary).toMatchObject({ calls: 8, rateLimited: false, errors: [] });
+    const rows = db.calls.filter((c) => c.table === "linkedin_feed_daily" && c.method === "upsert").flatMap((c) => c.args[0] as Array<Record<string, unknown>>);
+    expect(rows.every((r) => typeof r.api_call === "string" && (r.api_call as string).length > 0)).toBe(true);
+    expect(rows.every((r) => r.company_id === COMPANY)).toBe(true);
+    const find = (feed: string, metric: string, date: string) => rows.find((r) => r.feed === feed && r.metric === metric && r.metric_date === date);
+    expect(find("member", "impressions", "2026-11-07")).toMatchObject({ value: 100, account_urn: "urn:li:person:p1", api_call: "memberCreatorPostAnalytics q=me queryType=IMPRESSION aggregation=DAILY", social_account_id: "me" });
+    expect(find("member", "reactions", "2026-11-08")).toMatchObject({ value: 90, api_call: "memberCreatorPostAnalytics q=me queryType=REACTION aggregation=DAILY" });
+    expect(find("member", "followers_total", "2026-12-05")).toMatchObject({ value: 4210, api_call: "memberFollowersCount q=me" });
+    expect(find("page", "followers_total", "2026-12-05")).toMatchObject({ value: 3100, account_urn: "urn:li:organization:2414183", api_call: "networkSizes edgeType=COMPANY_FOLLOWED_BY_MEMBER" });
+    expect(find("page", "follower_gain_organic", "2026-11-08")).toMatchObject({ value: 8, api_call: "organizationalEntityFollowerStatistics q=organizationalEntity timeGranularityType=DAY" });
+    expect(find("page", "page_views", "2026-11-07")).toMatchObject({ value: 14, api_call: "organizationPageStatistics q=organization timeGranularityType=DAY" });
+    expect(rows.every((r) => r.account_urn !== "urn:li:organization:999")).toBe(true);
+    const upsert = db.calls.find((c) => c.table === "linkedin_feed_daily" && c.method === "upsert")!;
+    expect(upsert.args[1]).toEqual({ onConflict: "company_id,account_urn,metric_date,metric" });
+  });
+
+  it("never calls LinkedIn for the Rebus MedicoLegal page, even when it is the only page", async () => {
+    const db = dbWith([me(), rebus()]);
+    const summary = await runFeedFigures(db.client as never, FEED_NOW);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("999"))).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(summary.page).toMatchObject({ outcome: "skipped" });
+  });
+
+  it("stores no zero for a day LinkedIn left out", async () => {
+    fetchMock.mockImplementation(async (url: string) => (String(url).includes("memberCreatorPostAnalytics") ? json({ elements: [point(7, 100)] }) : json({ elements: [] })));
+    const db = dbWith([me()]);
+    await runFeedFigures(db.client as never, FEED_NOW);
+    const rows = db.calls.filter((c) => c.method === "upsert").flatMap((c) => c.args[0] as Array<Record<string, unknown>>);
+    expect(rows.filter((r) => r.metric === "impressions")).toHaveLength(1);
+  });
+
+  it("keeps going when one call is refused, and says which", async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).includes("memberFollowersCount")) return json({ message: "no" }, 403);
+      return json({ elements: [point(7, 5)] });
+    });
+    const db = dbWith([me()]);
+    const summary = await runFeedFigures(db.client as never, FEED_NOW);
+    expect(summary.errors).toEqual([expect.stringMatching(/memberFollowersCount.*403/)]);
+    expect(summary.rows).toBeGreaterThan(0);
+  });
+
+  it("stops at the first rate limit and keeps what it has", async () => {
+    let n = 0;
+    fetchMock.mockImplementation(async () => (++n === 3 ? json({ message: "limit" }, 429) : json({ elements: [point(7, 5)] })));
+    const db = dbWith([me(), page()]);
+    const summary = await runFeedFigures(db.client as never, FEED_NOW);
+    expect(summary.rateLimited).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("skips an expired or too-narrow connection without calling LinkedIn", async () => {
+    const db = dbWith([me({ token_expires_at: "2026-01-01T00:00:00Z" }), page({ platform_metadata: { scope: "w_member_social" } })]);
+    const summary = await runFeedFigures(db.client as never, FEED_NOW);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(summary.member.reason).toMatch(/expired/);
+    expect(summary.page.reason).toMatch(/scope/);
+  });
+
+  it("reports a database failure instead of claiming rows were stored", async () => {
+    const db = dbWith([me()], { linkedin_feed_daily: { error: { message: "relation does not exist" } } });
+    const summary = await runFeedFigures(db.client as never, FEED_NOW);
+    expect(summary.rows).toBe(0);
+    expect(summary.errors.join(" ")).toMatch(/relation does not exist/);
+  });
+
+  it("does nothing when the platform company cannot be found", async () => {
+    const db = fakeSupabase({ companies: { data: null } });
+    const summary = await runFeedFigures(db.client as never, FEED_NOW);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(summary.errors.join(" ")).toMatch(/company/i);
   });
 });

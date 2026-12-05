@@ -83,6 +83,13 @@ stays where it is.
   are different migrations (`content_asset_image_prompts` and
   `blog_templates_canon`). Do not re-apply any of them.
 
+NOT YET APPLIED (5 December 2026): `20261205090000_linkedin_feed_daily.sql`
+adds `linkedin_feed_daily` (one row per account, day and metric for Michael's
+profile and the AGENCY page, each row naming its LinkedIn API call). Apply it
+before the code that writes it runs in production: until it exists the daily
+figures job reports a storing error in its `feed` block and stores nothing from
+the feed run (the post-by-post job still runs).
+
 ## Open item for Michael
 
 The live tables `ops_content_operations`, `ops_content_workflows`,
