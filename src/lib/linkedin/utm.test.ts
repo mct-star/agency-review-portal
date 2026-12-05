@@ -105,6 +105,18 @@ describe("tagWebsiteLinks", () => {
     const upper = "https://AgencyMedicalMarketing.com/book";
     expect(tagWebsiteLinks(upper, ctx)).toBe(upper);
   });
+  it("leaves a link with accented letters in its path exactly as written", () => {
+    for (const u of ["https://agencymedicalmarketing.com/café", "https://agencymedicalmarketing.com/blog/café/post", "https://agencymedicalmarketing.com/blog/xété"]) {
+      expect(tagWebsiteLinks(`See ${u}`, ctx)).toBe(`See ${u}`);
+    }
+  });
+  it("keeps punctuation after an untouched accented link", () => {
+    expect(tagWebsiteLinks("See https://agencymedicalmarketing.com/café\u2026", ctx)).toBe("See https://agencymedicalmarketing.com/café\u2026");
+    expect(tagWebsiteLinks("\u201CSee https://agencymedicalmarketing.com/café\u201D.", ctx)).toBe("\u201CSee https://agencymedicalmarketing.com/café\u201D.");
+  });
+  it("tags a plain link followed by an emoji", () => {
+    expect(tagWebsiteLinks("Go https://agencymedicalmarketing.com/book\u{1F680}", ctx)).toBe(`Go https://agencymedicalmarketing.com/book${T}\u{1F680}`);
+  });
   it("is idempotent", () => {
     const once = tagWebsiteLinks("https://agencymedicalmarketing.com/book", ctx);
     expect(tagWebsiteLinks(once, ctx)).toBe(once);

@@ -43,8 +43,9 @@ export function utmMediumFor(platform: string): UtmMedium {
 }
 
 const WEBSITE_HOSTS = new Set(["agencymedicalmarketing.com", "www.agencymedicalmarketing.com"]);
-// A link ends at the first space, bracket, quote or non-ASCII character (curly quotes, ellipsis, dashes).
-const URL_PATTERN = /https?:\/\/[^\s<>"'\u0080-\uFFFF]+/g;
+// A link runs through letters, digits and combining marks in any script plus the usual ASCII URL characters.
+// It ends at whitespace, a bracket or quote, or any other character (curly quotes, ellipsis, dashes, emoji).
+const URL_PATTERN = /https?:\/\/[\p{L}\p{N}\p{M}\\\-._~:/?#[\]@!$&()*+,;=%]+/gu;
 const TRAILING = /[.,;:!?)\]]+$/;
 
 function tagOne(raw: string, ctx: UtmContext): string {
