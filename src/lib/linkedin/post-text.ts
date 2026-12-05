@@ -2,7 +2,8 @@
  * The one definition of what a LinkedIn post says.
  *
  * The preview and the publish route both call toLinkedInText, so what you
- * approve in the preview is character for character what LinkedIn shows.
+ * approve in the preview is what LinkedIn shows, except that publishing adds
+ * tracking tags to agencymedicalmarketing.com links (see utm.ts).
  * Before this, the preview and the route each stripped markdown their own
  * way (the route dropped bullets and hashtags, the preview did not).
  *

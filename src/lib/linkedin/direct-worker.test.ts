@@ -74,6 +74,34 @@ describe("processLinkedInDirectJob", () => {
 
   });
 
+  describe("tracking tags on website links", () => {
+    const tagged = "https://agencymedicalmarketing.com/book?utm_source=linkedin&utm_medium=social-personal&utm_campaign=2026-W50&utm_content=piece-1";
+    it("posts the tagged link and the tagged first comment when the queued payload carries the campaign week", async () => {
+      state.piece.markdown_body = "The book: https://agencymedicalmarketing.com/book";
+      state.piece.first_comment = "Free sample\nhttps://agencymedicalmarketing.com/book";
+      state.account = { ...state.account, platform_metadata: { scope: "w_member_social w_member_social_feed" } };
+      const queued = { ...job, publish_payload: { ...job.publish_payload, utm_campaign: "2026-W50",
+        commentary: escapeLittleText("The book: " + tagged), first_comment: "Free sample\n" + tagged } };
+      expect(await processLinkedInDirectJob(fakeSupabase() as never, queued)).toBe("published");
+      const posted = vi.mocked(createPost).mock.calls.at(-1)?.[2] as string;
+      // Little-text escaping: the underscore is sent as \\_ and LinkedIn shows it as _.
+      expect(posted).toContain("utm\\_content=piece-1");
+      expect(vi.mocked(addComment).mock.calls.at(-1)?.[3]).toBe("Free sample\n" + tagged);
+    });
+    it("leaves a job queued before tagging existed exactly as queued", async () => {
+      state.piece.markdown_body = "The book: https://agencymedicalmarketing.com/book";
+      const queued = { ...job, publish_payload: { ...job.publish_payload, commentary: escapeLittleText("The book: https://agencymedicalmarketing.com/book") } };
+      expect(await processLinkedInDirectJob(fakeSupabase() as never, queued)).toBe("published");
+      expect(vi.mocked(createPost).mock.calls.at(-1)?.[2] as string).not.toContain("utm");
+    });
+    it("refuses a payload whose tagged text no longer matches the piece", async () => {
+      state.piece.markdown_body = "The book: https://agencymedicalmarketing.com/book";
+      const queued = { ...job, publish_payload: { ...job.publish_payload, utm_campaign: "2026-W50", commentary: escapeLittleText("The book: https://agencymedicalmarketing.com/book") } };
+      expect(await processLinkedInDirectJob(fakeSupabase() as never, queued)).toBe("failed");
+      expect(createPost).not.toHaveBeenCalled();
+    });
+  });
+
   it("converts a listed ＠name to mention markup only at publish time, and leaves an unlisted name as plain text", async () => {
     state.piece.markdown_body = "Thanks ＠Jane Smith and ＠Nobody Known";
     state.mentions = [{ name: "Jane Smith", urn: "urn:li:person:abc123", kind: "person" }];

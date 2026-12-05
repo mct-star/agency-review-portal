@@ -1,6 +1,6 @@
 import type { PieceMedia } from "@/lib/content/piece-media";
 import { postDateFor } from "./post-date";
-import { toLinkedInText } from "@/lib/linkedin/post-text";
+import { isoWeekLabel, platformForPostType, toTaggedLinkedInText, utmContextFor } from "@/lib/linkedin/utm";
 import { toSocialText } from "./social-text";
 import { networkFlags, networksFor } from "./networks";
 
@@ -136,6 +136,8 @@ function isCarouselPost(postType: string | null, imageCount: number): boolean {
 }
 
 export interface RowPiece {
+  /** The portal piece id; with it, a LinkedIn-only row carries tracking tags on website links. */
+  id?: string;
   markdown_body: string;
   first_comment: string | null;
   post_type: string | null;
@@ -180,9 +182,12 @@ export function buildMetricoolRow(args: {
   // Text: LinkedIn alone keeps its house style (no hashtags); any other
   // network gets the plain text with the hashtag block kept.
   const linkedinOnly = networks.length === 1 && networks[0] === "linkedin";
-  const toText = linkedinOnly ? toLinkedInText : toSocialText;
-  row[0] = toText(piece.markdown_body);
   row[1] = postDateFor(piece, args.weekStart);
+  const postDate = new Date(`${String(row[1]).slice(0, 10)}T12:00:00Z`);
+  const utm = linkedinOnly && piece.id && !Number.isNaN(postDate.getTime())
+    ? utmContextFor(piece.id, platformForPostType(piece.post_type), isoWeekLabel(postDate)) : null;
+  const toText = linkedinOnly ? (t: string) => toTaggedLinkedInText(t, utm) : toSocialText;
+  row[0] = toText(piece.markdown_body);
   let defaultedTime: string | null = null;
   if (piece.scheduled_time) {
     row[2] = piece.scheduled_time.length === 5 ? piece.scheduled_time + ":00" : piece.scheduled_time;

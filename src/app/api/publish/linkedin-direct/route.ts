@@ -3,7 +3,8 @@ import { requireAdmin, requireCompanyUser, createAdminSupabaseClient } from "@/l
 import { authoriseChannelManager } from "@/lib/auth/channel-manager";
 import { refuseHospitality } from "@/lib/hospitality/pack-guard";
 import { resolvePieceMedia } from "@/lib/content/piece-media";
-import { escapeLittleText, toLinkedInText } from "@/lib/linkedin/post-text";
+import { escapeLittleText } from "@/lib/linkedin/post-text";
+import { isoWeekLabel, toTaggedLinkedInText, utmContextFor } from "@/lib/linkedin/utm";
 import { oauthStateSecret } from "@/lib/linkedin/oauth-state";
 import { linkedInApp } from "@/lib/linkedin/app";
 import { defaultCarouselTitle } from "@/lib/linkedin/publish-preview";
@@ -87,7 +88,10 @@ export async function POST(request: Request) {
   const media = linkedInDirectMedia(piece.content_type, pieceMedia);
   if ("error" in media) return NextResponse.json({ error: media.error }, { status: 422 });
 
-  const postText = toLinkedInText(piece.markdown_body || "");
+  // The week the post goes out (its scheduled week, else this week); stored so the worker tags identically.
+  const utmCampaign = isoWeekLabel(scheduledFor ? new Date(scheduledFor) : new Date());
+  const utm = utmContextFor(piece.id, account.platform, utmCampaign);
+  const postText = toTaggedLinkedInText(piece.markdown_body || "", utm);
   const commentary = escapeLittleText(postText).trim();
   if (!commentary) return NextResponse.json({ error: "The post has no publishable text." }, { status: 400 });
   const jobId = directLinkedInJobId(body.companyId, piece.id, account.id);
@@ -107,7 +111,8 @@ export async function POST(request: Request) {
       video_url: media.videoUrl,
       thumbnail_url: media.thumbnailUrl,
       document_url: media.documentUrl,
-      first_comment: piece.first_comment ? toLinkedInText(piece.first_comment) : null,
+      first_comment: piece.first_comment ? toTaggedLinkedInText(piece.first_comment, utm) : null,
+      utm_campaign: utmCampaign,
       // Several images post as one PDF document; its title is the first line as the reader sees it, as on the Mac.
       // The page the person confirmed, so the worker can tell a chosen non-default page from a stale one.
       ...(account.platform === "linkedin_company" && body.confirmNonDefaultPage === account.id && !isDefaultPost ? { confirmed_non_default_page: account.id } : {}),
