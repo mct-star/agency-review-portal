@@ -287,6 +287,18 @@ function PiecePopover({
 }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  // Read during the first render, before autoFocus moves focus into the popover.
+  const openerRef = useRef<Element | null>(typeof document === "undefined" ? null : document.activeElement);
+
+  useEffect(() => {
+    const popover = popoverRef.current;
+    return () => {
+      const opener = openerRef.current;
+      const active = document.activeElement;
+      const focusWasInside = !active || active === document.body || (popover ? popover.contains(active) : false);
+      if (focusWasInside && opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, []);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -331,10 +343,11 @@ function PiecePopover({
       {/* Close button */}
       <button
         onClick={onClose}
+        autoFocus
         className="absolute top-1 right-1 flex h-11 w-11 items-center justify-center rounded-lg text-gray-600 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
         aria-label="Close preview"
       >
-        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
@@ -417,7 +430,7 @@ function MorePiecesPopover({
   return (
     <div
       ref={ref}
-      className="absolute z-40 w-56 rounded-lg border border-gray-200 bg-white shadow-lg p-1.5 space-y-0.5"
+      className="absolute z-40 w-56 rounded-lg border border-gray-200 bg-white shadow-lg p-1.5 space-y-1"
       style={{ top: "100%", left: 0, marginTop: 2 }}
     >
       {pieces.map((piece) => {
@@ -430,7 +443,7 @@ function MorePiecesPopover({
             <DraggablePill piece={piece}>
               <button
                 onClick={() => setExpandedPieceId(expandedPieceId === piece.id ? null : piece.id)}
-                className={`w-full text-left rounded px-1.5 py-0.5 text-xs font-medium leading-tight truncate text-gray-900 ${statusBg}`}
+                className={`min-h-6 w-full text-left rounded px-1.5 py-1 text-xs font-medium leading-tight truncate text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${statusBg}`}
                 style={{ borderLeft: `3px solid ${colors.accent}` }}
                 title={piece.title}
               >
@@ -787,7 +800,7 @@ export default function ContentCalendar({
         })();
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 md:pr-14">
       {/* Toolbar */}
       <div className="workspace-panel workspace-calendar-toolbar space-y-4 lg:flex lg:flex-wrap lg:items-center lg:gap-x-3 lg:gap-y-4 lg:space-y-0">
         {/* Row 1: Search bar + Recent button. On desktop the Plan view toggle joins this row. */}
@@ -802,7 +815,7 @@ export default function ContentCalendar({
               placeholder="Search posts by title or content..."
               value={searchQuery}
               onChange={(e) => enterSearchMode(e.target.value)}
-              className="min-h-11 w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-9 text-sm placeholder:text-gray-500 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+              className="min-h-11 w-full rounded-lg border border-gray-400 bg-white py-2 pl-10 pr-9 text-sm placeholder:text-gray-500 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
             />
             {(viewMode === "search" || viewMode === "recent") && (
               <button
@@ -823,7 +836,7 @@ export default function ContentCalendar({
             className={`flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
               viewMode === "recent"
                 ? "border-violet-300 bg-violet-50 text-violet-700"
-                : "border-gray-300 bg-white text-gray-600 hover:bg-gray-50"
+                : "border-gray-400 bg-white text-gray-600 hover:bg-gray-50"
             }`}
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
@@ -846,7 +859,7 @@ export default function ContentCalendar({
               className={`flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
                 viewMode === "search" && searchStatus === "pending"
                   ? "border-violet-300 bg-violet-50 text-violet-700"
-                  : "border-gray-300 bg-white text-gray-600 hover:bg-gray-50"
+                  : "border-gray-400 bg-white text-gray-600 hover:bg-gray-50"
               }`}
             >
               <span aria-hidden="true" className={`h-2 w-2 rounded-full ${viewMode === "search" && searchStatus === "pending" ? "bg-violet-500" : "bg-gray-400"}`} />
@@ -862,7 +875,7 @@ export default function ContentCalendar({
                   if (c) setSelectedCompany(c);
                 }}
                 aria-label="Select company"
-                className="min-h-11 min-w-0 basis-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500 sm:ml-auto sm:max-w-[16rem] sm:shrink-0 sm:basis-auto"
+                className="min-h-11 min-w-0 basis-full rounded-lg border border-gray-400 bg-white px-3 py-2 text-sm text-gray-900 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500 sm:ml-auto sm:max-w-[16rem] sm:shrink-0 sm:basis-auto"
               >
                 {companies.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -879,7 +892,7 @@ export default function ContentCalendar({
             <div className="flex flex-wrap items-center gap-3 empty:hidden">
               {viewMode !== "plan" && (<>
               {/* Navigation */}
-              <div className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white">
+              <div className="flex items-center gap-1 rounded-lg border border-gray-300 bg-white">
                 <button
                   onClick={() => navigate(-1)}
                   className="min-h-11 min-w-11 rounded-lg px-3 py-2 text-gray-600 hover:text-gray-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
@@ -891,7 +904,7 @@ export default function ContentCalendar({
                 </button>
                 <button
                   onClick={goToToday}
-                  className="min-h-11 rounded-lg px-3 py-2 text-xs font-medium text-gray-700 hover:text-gray-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
+                  className="min-h-11 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
                 >
                   Today
                 </button>
@@ -923,20 +936,20 @@ export default function ContentCalendar({
                   type="checkbox"
                   checked={showTemplate}
                   onChange={(e) => setShowTemplate(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-gray-300 text-violet-600 focus:ring-violet-500"
+                  className="h-4 w-4 rounded border-gray-500 text-violet-600 focus:ring-violet-500"
                 />
                 <span className="text-xs text-gray-600">Show schedule</span>
               </label>
               )}
 
               {/* View mode toggle */}
-              <div className="flex grow rounded-lg border border-gray-200 bg-white p-0.5 sm:grow-0">
+              <div className="flex grow rounded-lg border border-gray-300 bg-white p-0.5 sm:grow-0">
                 {(["plan", "week", "month"] as const).map((mode) => (
                   <button
                     key={mode}
                     aria-pressed={viewMode === mode}
                     onClick={() => setViewMode(mode)}
-                    className={`min-h-11 flex-1 rounded-md px-3 py-1.5 text-xs sm:flex-none font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
+                    className={`min-h-11 flex-1 rounded-md px-3 py-1.5 text-sm sm:flex-none font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
                       viewMode === mode
                         ? "bg-violet-100 text-violet-700"
                         : "text-gray-600 hover:text-gray-900"
@@ -985,7 +998,7 @@ export default function ContentCalendar({
       ) : (
         <>
         <div className="sm:hidden"><CalendarAgenda companyId={selectedCompany.id} cells={viewMode === "month" ? getMonthGrid().flat().filter(cell => cell.isCurrentMonth) : getWeekGrid()} /></div>
-        <div className="hidden sm:block md:pr-14">
+        <div className="hidden sm:block">
         <DndContext onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
           {viewMode === "month" ? (
             <MonthView
@@ -1018,7 +1031,7 @@ export default function ContentCalendar({
 
       {/* Legend */}
       {viewMode !== "plan" && (
-      <div className="flex flex-wrap items-center gap-4 rounded-lg border border-gray-200 bg-white px-4 py-3 md:mr-14">
+      <div className="flex flex-wrap items-center gap-4 rounded-lg border border-gray-200 bg-white px-4 py-3">
         <span className="text-xs font-medium text-gray-600">Post types:</span>
         {Object.entries(POST_TYPE_COLORS).slice(0, 8).map(([slug, colors]) => (
           <div key={slug} className="flex items-center gap-1.5">
@@ -1220,7 +1233,7 @@ function MonthDayCellView({
           )}
         </div>
 
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           {/* Actual content pieces */}
           {pieces.slice(0, 3).map((piece) => {
             const colors = POST_TYPE_COLORS[piece.post_type || ""] || {
@@ -1232,7 +1245,7 @@ function MonthDayCellView({
                 <DraggablePill piece={piece}>
                   <button
                     onClick={() => setExpandedPieceId(expandedPieceId === piece.id ? null : piece.id)}
-                    className={`w-full text-left block rounded px-1.5 py-0.5 text-xs font-medium leading-tight truncate ${statusBg} hover:opacity-80 transition-opacity`}
+                    className={`min-h-6 w-full text-left block rounded px-1.5 py-1 text-xs font-medium leading-tight truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${statusBg} hover:opacity-80 transition-opacity`}
                     style={{ borderLeft: `3px solid ${colors.accent}` }}
                     title={piece.title}
                   >
@@ -1265,7 +1278,7 @@ function MonthDayCellView({
             <div className="relative">
               <button
                 onClick={() => setExpandedDayKey(expandedDayKey === dateKey ? null : dateKey)}
-                className="rounded text-xs text-violet-700 font-medium px-1 hover:text-violet-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
+                className="inline-flex min-h-6 items-center rounded text-xs text-violet-700 font-medium px-1.5 hover:text-violet-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
               >
                 +{pieces.length - 3} more
               </button>
@@ -1288,7 +1301,7 @@ function MonthDayCellView({
                 const slug = slot.post_types?.slug || "";
                 router.push(calendarQuickCreateHref(companyId, dateKey, slot.scheduled_time, slug));
               }}
-              className="w-full text-left rounded border border-dashed border-gray-200 px-1.5 py-0.5 text-xs text-gray-500 cursor-pointer hover:border-violet-400 hover:bg-violet-50 transition-colors group"
+              className="min-h-6 w-full text-left rounded border border-dashed border-gray-200 px-1.5 py-1 text-xs text-gray-500 cursor-pointer hover:border-violet-400 hover:bg-violet-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 group"
             >
               <div className="flex items-center gap-1">
                 <div className="h-1.5 w-1.5 rounded-full border border-gray-300 flex-shrink-0 group-hover:border-violet-400" />

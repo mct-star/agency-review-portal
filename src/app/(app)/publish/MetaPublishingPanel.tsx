@@ -152,7 +152,7 @@ export default function MetaPublishingPanel({ companyId, canPublish, pieces = []
     {canPublish && configured === false && <p className="text-sm text-amber-800">Meta publishing is not configured for this portal.</p>}
     {!canPublish && <p className="text-sm text-gray-600">Publishing is not enabled for your account.</p>}
     {loadError && <div role="alert"><p className="text-sm text-red-700">{loadError}</p><button type="button" onClick={() => void reload()} className="min-h-11 text-sm font-medium text-violet-800 underline underline-offset-2 hover:text-violet-900">Try again</button></div>}
-    {notice && <p role="status" className="text-sm text-gray-700">{notice}</p>}
+    <p role="status" aria-live="polite" className="text-sm text-gray-700">{notice}</p>
     {choosing && <div className="space-y-3 rounded-lg border border-violet-200 bg-violet-50 p-4"><p className="text-sm font-medium text-gray-800">Choose the exact Facebook Page and linked Instagram account.</p>
       {pagesError && <div role="alert"><p className="text-sm text-red-700">{pagesError}</p><button type="button" onClick={() => void loadAvailablePages()} className="min-h-11 text-sm font-medium text-violet-800 underline underline-offset-2 hover:text-violet-900">Try loading Pages again</button></div>}
       {pagesLoading ? <p className="text-sm text-gray-600">Loading available Pages...</p> : pages.length === 0 ? <p className="text-sm text-gray-600">No Pages are available to this Meta account. Check Page access, then connect again.</p> : <>
