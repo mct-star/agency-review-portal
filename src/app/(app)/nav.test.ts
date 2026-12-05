@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import type { User } from "@/types/database";
-import { DETAIL_PAGES, HOME_HREF, adminSections, clientSections, hospitalitySections, sectionsFor } from "./nav";
+import { DETAIL_PAGES, HOME_HREF, adminSections, clientSections, hospitalitySections, isStrategyHidden, isStrategySourcedElsewhere, sectionsFor } from "./nav";
 
 const UUID = "11111111-1111-4111-8111-111111111111";
 const APP_GROUP = path.join(__dirname);
@@ -130,5 +130,60 @@ describe("the navigation map", () => {
     expect(hrefs.map((i) => i.href)).toContain("/coming-up");
     expect(hrefs.map((i) => i.label)).toContain("This week");
     expect(hrefs.map((i) => i.href)).toContain(`/setup/${UUID}/hospitality#brand`);
+  });
+});
+
+const titles = (sections: { title: string }[]) => sections.map((s) => s.title);
+const hrefsIn = (sections: { title: string; items: { href: string }[] }[], title: string) =>
+  sections.find((s) => s.title === title)?.items.map((i) => i.href) ?? [];
+
+describe("Strategise follows the company's strategy", () => {
+  const cases = [
+    { name: "interview complete", strategy: { completed: true }, hidden: true },
+    { name: "strategy sourced elsewhere", strategy: { sourcedElsewhere: true }, hidden: true },
+    { name: "neither", strategy: { completed: false, sourcedElsewhere: false }, hidden: false },
+    { name: "nothing known", strategy: undefined, hidden: false },
+  ];
+
+  for (const menu of ["admin", "client"] as const) {
+    for (const c of cases) {
+      it(`${menu} menu, ${c.name}: Strategise is ${c.hidden ? "hidden" : "shown"}`, () => {
+        const sections = menu === "admin" ? adminSections(admin, { weekBoard: false, strategy: c.strategy }) : clientSections(client, { strategy: c.strategy });
+        expect(titles(sections).includes("Strategise")).toBe(!c.hidden);
+        expect(isStrategyHidden(c.strategy)).toBe(c.hidden);
+        // The interview stays one click away: in Strategise, or under Settings once that is hidden.
+        expect(hrefsIn(sections, c.hidden ? "Settings" : "Strategise")).toContain("/strategy");
+      });
+    }
+  }
+
+  it("keeps Strategy Interview under Settings only when Strategise is hidden", () => {
+    const hidden = hrefsIn(adminSections(admin, { weekBoard: false, strategy: { completed: true } }), "Settings");
+    const shown = hrefsIn(adminSections(admin, { weekBoard: false }), "Settings");
+    expect(hidden).toContain("/strategy");
+    expect(shown).not.toContain("/strategy");
+  });
+
+  it("lists Competitor Analysis under Analytics, never under Strategise", () => {
+    for (const strategy of [undefined, { completed: true }]) {
+      for (const sections of [adminSections(admin, { weekBoard: false, strategy }), clientSections(client, { strategy })]) {
+        expect(hrefsIn(sections, "Analytics")).toEqual(["/analytics", "/strategy/competitor"]);
+        expect(hrefsIn(sections, "Strategise")).not.toContain("/strategy/competitor");
+        expect(hrefsIn(sections, "Review & Publish")).not.toContain("/analytics");
+      }
+    }
+  });
+
+  it("passes the strategy state through sectionsFor", () => {
+    expect(titles(sectionsFor(admin, "b2b", { weekBoard: false, strategy: { sourcedElsewhere: true } }))).not.toContain("Strategise");
+    expect(titles(sectionsFor(client, "b2b", { strategy: { completed: true } }))).not.toContain("Strategise");
+    expect(titles(sectionsFor(client, "b2b"))).toContain("Strategise");
+  });
+
+  it("marks only the platform company as strategy-sourced elsewhere", () => {
+    expect(isStrategySourcedElsewhere("agency-bristol")).toBe(true);
+    expect(isStrategySourcedElsewhere("star-linen")).toBe(false);
+    expect(isStrategySourcedElsewhere(null)).toBe(false);
+    expect(isStrategySourcedElsewhere("custom", "custom")).toBe(true);
   });
 });

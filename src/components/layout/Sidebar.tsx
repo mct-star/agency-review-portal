@@ -10,6 +10,7 @@ import {
   HOME_HREF,
   PLAN_RANK,
   sectionsFor,
+  type StrategyState,
   type ComplexityLevel,
   type NavItem,
   type PlanTier,
@@ -24,6 +25,8 @@ export interface SidebarProps {
   postPack?: string;
   /** Drafts and photos waiting for approval, shown beside "Waiting for you". */
   waitingCount?: number;
+  /** Where the strategy stands. Done or sourced elsewhere takes "1. Strategise" off the menu. */
+  strategy?: StrategyState;
   /** Replaces the default desktop layout classes (the phone drawer uses its own). */
   className?: string;
 }
@@ -78,7 +81,7 @@ const icons: Record<string, string> = {
     "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM21 15l-5-5L5 21",
 };
 
-export default function Sidebar({ user, platformLogoUrl, companyPlan = "free", complexity = "advanced", postPack, waitingCount = 0, className }: SidebarProps) {
+export default function Sidebar({ user, platformLogoUrl, companyPlan = "free", complexity = "advanced", postPack, waitingCount = 0, strategy, className }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const isAdmin = user.role === "admin";
@@ -103,7 +106,7 @@ export default function Sidebar({ user, platformLogoUrl, companyPlan = "free", c
     return false;
   }
 
-  const sections = sectionsFor(user, postPack);
+  const sections = sectionsFor(user, postPack, { strategy });
 
   function isVisible(item: NavItem): boolean {
     return (

@@ -116,3 +116,25 @@ describe("hospitality menu", () => {
     }
   });
 });
+
+describe("admin menu and Strategise", () => {
+  const admin: User = { ...client, id: "a1", role: "admin", full_name: "Admin Example" };
+  const renderAdmin = (strategy?: { completed?: boolean; sourcedElsewhere?: boolean }) =>
+    renderToStaticMarkup(createElement(ResponsiveSidebar, { user: admin, postPack: "b2b", strategy }));
+
+  it("shows 1. Strategise when the interview is still needed", () => {
+    expect(renderAdmin()).toContain("1. Strategise");
+    expect(renderAdmin({ completed: false, sourcedElsewhere: false })).toContain("1. Strategise");
+  });
+
+  it("shows no Strategise section when the interview is complete or the strategy is sourced elsewhere", () => {
+    for (const strategy of [{ completed: true }, { sourcedElsewhere: true }]) {
+      const html = renderAdmin(strategy);
+      expect(html).not.toContain("1. Strategise");
+      // The interview is reachable from Settings and Competitor Analysis sits with Analytics.
+      expect(hrefs(html)).toContain("/strategy");
+      expect(html).toContain("Strategy Interview");
+      expect(html).toContain("Competitor Analysis");
+    }
+  });
+});
