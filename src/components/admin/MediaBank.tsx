@@ -235,7 +235,7 @@ export default function MediaBank({ companies, initialCompanyId }: { companies: 
         </div>
       )}
 
-      <div className={loading ? "space-y-3" : undefined}>
+      <div className={loading ? "space-y-3" : "space-y-5"}>
       <p role="status" aria-live="polite" className={loading ? "text-sm font-medium text-gray-600" : "sr-only"}>{loading ? "Loading..." : ""}</p>
       {loading ? (
           <div aria-hidden="true" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -329,8 +329,12 @@ function Detail({ item, person, showSpokesperson, onClose, onSave, onRemove, onR
   const [opening, setOpening] = useState(false);
 
   // Return focus to whatever opened the dialog when it closes.
+  // Read during the first render, before autoFocus moves focus to Close.
+  const openerRef = useRef<HTMLElement | null>(
+    typeof document !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null
+  );
   useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener = openerRef.current;
     return () => { if (opener && opener.isConnected) opener.focus(); };
   }, []);
 
