@@ -25,6 +25,7 @@ import { basePostType, pieceFeed } from "@/lib/content/feed";
 import ContentSourceReference from "@/components/content/ContentSourceReference";
 import ReviewNotes from "@/components/content/ReviewNotes";
 import NewsletterCopyPanel from "@/components/content/NewsletterCopyPanel";
+import MarkPostedControl from "@/components/content/MarkPostedControl";
 import { buildNewsletterCopy } from "@/lib/publishing/newsletter-copy";
 import { canManageChannels } from "@/lib/auth/permissions";
 import QuestionsPanel from "@/components/content/QuestionsPanel";
@@ -83,7 +84,7 @@ export default async function ContentPiecePage({ params }: PageProps) {
   // Fetch company data for LinkedIn preview (spokesperson name, brand color)
   const { data: company } = await supabase
     .from("companies")
-    .select("name, logo_url, spokesperson_name, spokesperson_tagline, brand_color, profile_picture_url")
+    .select("name, logo_url, spokesperson_name, spokesperson_tagline, brand_color, profile_picture_url, post_pack")
     .eq("id", piece.company_id)
     .single();
 
@@ -117,6 +118,21 @@ export default async function ContentPiecePage({ params }: PageProps) {
         : { data: null };
       newsletterPublished = { by: by?.full_name || by?.email || null, at: job.published_at };
     }
+  }
+
+  // A LinkedIn post made by hand is marked with its link; this is what was recorded.
+  const canMarkPosted = canManageChannels(profile, piece.company_id)
+    && !["linkedin_article", "blog_article"].includes(piece.content_type)
+    && (profile.role === "admin" || company?.post_pack !== "hospitality");
+  let handPosted: { url: string | null; at: string | null } | null = null;
+  if (canMarkPosted) {
+    const adminDb = await createAdminSupabaseClient();
+    const { data: postedJob } = await adminDb.from("publishing_jobs").select("external_url, published_at")
+      .eq("content_piece_id", pieceId).eq("company_id", piece.company_id)
+      .in("target_platform", ["linkedin_personal", "linkedin_company"]).eq("status", "published")
+      .not("external_id", "is", null)
+      .order("published_at", { ascending: false }).limit(1).maybeSingle();
+    if (postedJob) handPosted = { url: postedJob.external_url, at: postedJob.published_at };
   }
 
   // Rendered videos written back by the Mac (phone clips and podcast hook clips).
@@ -362,6 +378,16 @@ export default async function ContentPiecePage({ params }: PageProps) {
           <h2 className="text-lg font-semibold">Publish this content</h2>
           <p className="text-sm text-gray-600">Choose a connected account and time, then confirm the publishing details.</p>
           <Link href={`/publish?companyId=${encodeURIComponent(piece.company_id)}&pieceId=${encodeURIComponent(piece.id)}`} className="workspace-button">Choose destination and time</Link>
+        </div>
+      )}
+
+      {canMarkPosted && (
+        <div className="workspace-panel space-y-3 p-5" data-testid="mark-posted-panel">
+          <div>
+            <h2 className="text-lg font-semibold">Posted it by hand?</h2>
+            <p className="text-sm text-gray-600">Paste the link to the LinkedIn post. The portal records it as published and reads its figures once a day. Nothing is posted to LinkedIn.</p>
+          </div>
+          <MarkPostedControl pieceId={piece.id} posted={handPosted} />
         </div>
       )}
 

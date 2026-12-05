@@ -3,6 +3,8 @@
 import { confirmNonDefaultMessage } from "@/lib/linkedin/default-page";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import MarkPostedControl from "@/components/content/MarkPostedControl";
+import { handPostable, postedByPiece, weekGroups } from "@/lib/publishing/hand-posted";
 import { useSearchParams } from "next/navigation";
 import { rememberConnectionReturn } from "@/lib/connections/return-context";
 import {
@@ -12,7 +14,7 @@ import {
 } from "@/lib/publishing/workspace";
 
 type Job = {
-  id: string; content_piece_id: string; social_account_id: string | null; target_platform: string; status: string;
+  id: string; published_at?: string | null; content_piece_id: string; social_account_id: string | null; target_platform: string; status: string;
   scheduled_for: string | null; external_url: string | null; error_message: string | null;
   needs_checking?: boolean; response_payload?: { outcome_uncertain?: boolean; comment_failed?: boolean } | null;
   content_piece?: { title: string | null }; social_account?: { account_name: string | null };
@@ -205,6 +207,18 @@ export default function PublishingWorkspace({ userId, companyId, canPublish, isH
       </>}
     </section>
     {existingJob && !jobs.some((job) => job.id === existingJob.id) && <section className="workspace-panel space-y-2 p-5 text-sm" aria-label="Earlier publishing attempt"><h2 className="font-semibold">Earlier publishing attempt</h2><p>{piece?.title}: {publishingStatus(existingJob)} | {account?.accountName}</p>{existingJob.error_message && <p className="text-red-700">{existingJob.error_message}</p>}{publishingStatus(existingJob) === "Needs checking" && <p className="text-amber-800">Check the destination before taking further action. This job was not retried automatically.</p>}{existingJob.external_url && <a href={existingJob.external_url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-violet-700 underline">View published content</a>}</section>}
+    {!isHospitality && !loading && !errors.includes("approved content") && (() => {
+      const groups = weekGroups(pieces.filter(handPostable));
+      if (!groups.length) return null;
+      const posted = postedByPiece(jobs);
+      return <section className="workspace-panel space-y-4 p-5 sm:p-6" aria-labelledby="hand-posted-heading" data-testid="hand-posted-panel">
+        <div><h2 id="hand-posted-heading" className="text-lg font-semibold">Posted it by hand?</h2><p className="mt-1 text-sm text-gray-600">Paste the link to the LinkedIn post against its piece. The portal records it as published and reads its figures once a day. Nothing is posted to LinkedIn.</p></div>
+        {groups.map((group, index) => <details key={group.key} open={index === 0} className="rounded-lg border border-gray-200 p-4">
+          <summary className="min-h-11 cursor-pointer text-sm font-medium">{group.label} | <span className="tabular-nums text-gray-600">{group.pieces.filter((item) => posted.has(item.id)).length} of {group.pieces.length} marked as posted</span></summary>
+          <ul className="mt-3 space-y-4">{group.pieces.map((item) => <li key={item.id} className="space-y-2 text-sm"><p className="font-medium">{item.title || "Untitled content"}</p><MarkPostedControl pieceId={item.id} posted={posted.get(item.id) || null} onMarked={() => setReload((value) => value + 1)} compact /></li>)}</ul>
+        </details>)}
+      </section>;
+    })()}
     <section className="workspace-panel space-y-4 p-5 sm:p-6" aria-labelledby="publishing-status-heading"><div className="flex flex-wrap items-center justify-between gap-3"><h2 id="publishing-status-heading" className="text-lg font-semibold">Recent publishing status</h2><button type="button" onClick={() => setReload((value) => value + 1)} disabled={saving || loading} className="min-h-11 text-sm text-violet-700 underline">Refresh status</button></div>
       <p className="text-xs text-gray-600">The latest 50 jobs. Selecting content above also checks its earlier attempts.</p>
       {errors.includes("publishing status") ? <p className="text-sm text-amber-800">Publishing status could not be loaded. Refresh before submitting another post.</p> : !loading && jobs.length === 0 ? <p className="text-sm text-gray-600">No publishing jobs yet.</p> : <ul className="space-y-3">{jobs.map((job) => <li key={job.id} className="space-y-2 rounded-lg border border-gray-200 p-4 text-sm"><div className="flex flex-wrap justify-between gap-2"><p className="font-medium">{job.content_piece?.title || "Content"}</p><span>{publishingStatus(job)}</span></div><p className="text-gray-600">{DESTINATION_LABELS[job.target_platform as DestinationPlatform] || job.target_platform}: {job.social_account?.account_name || "Account recorded with this job"}{job.scheduled_for && ` | ${new Date(job.scheduled_for).toLocaleString("en-GB")} (${timeZone})`}</p>{job.error_message && <p className="text-red-700">{job.error_message}</p>}{publishingStatus(job) === "Needs checking" && <p className="text-amber-800">Check the destination before taking further action. This job was not retried automatically.</p>}{job.external_url && <a href={job.external_url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-violet-700 underline">View published content</a>}</li>)}</ul>}

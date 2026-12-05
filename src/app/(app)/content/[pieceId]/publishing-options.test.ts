@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   approval: "approved",
   images: [] as Array<{ id: string; public_url: string; filename: string; sort_order: number }>,
   assets: [] as Array<{ id: string; asset_type: string; file_url: string; asset_metadata?: Record<string, unknown> }>,
+  posted: null as null | { external_url: string; published_at: string },
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -25,6 +26,10 @@ vi.mock("@/lib/supabase/server", () => ({
   }).client,
 }));
 
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminSupabaseClient: async () => fakeSupabase({ publishing_jobs: { data: state.posted }, users: { data: null } }).client,
+}));
+vi.mock("next/navigation", async (importOriginal) => ({ ...(await importOriginal<typeof import("next/navigation")>()), useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/components/content/ContentViewTabs", () => ({ default: () => null }));
 vi.mock("@/components/content/ApprovalButtons", () => ({ default: () => null }));
 vi.mock("@/components/content/QuestionsPanel", () => ({ default: () => null }));
@@ -52,6 +57,7 @@ beforeEach(() => {
   state.approval = "approved";
   state.images = [];
   state.assets = [];
+  state.posted = null;
 });
 
 describe("content detail's publishing route choice", () => {
@@ -102,5 +108,31 @@ describe("content detail's publishing route choice", () => {
     state.canPublish = canPublish;
     withImages(1);
     expect(await render()).not.toContain("Publish to LinkedIn");
+  });
+});
+
+describe("content detail's Mark as posted control", () => {
+  it("offers the link box on an ordinary social post, and says nothing is posted to LinkedIn", async () => {
+    state.type = "social_post";
+    const html = await render();
+    expect(html).toContain('data-testid="mark-posted-form"');
+    expect(html).toContain("Mark as posted");
+    expect(html).toContain("Nothing is posted to LinkedIn");
+  });
+
+  it("shows the recorded post instead of the box once it has been marked", async () => {
+    state.type = "social_post";
+    state.posted = { external_url: "https://www.linkedin.com/feed/update/urn:li:share:7203456789012345678", published_at: "2026-12-01T09:30:00Z" };
+    const html = await render();
+    expect(html).toContain('data-testid="mark-posted-done"');
+    expect(html).toContain("View the post on LinkedIn");
+    expect(html).not.toContain('data-testid="mark-posted-form"');
+  });
+
+  it("is hidden from a client without the publish right, and for a newsletter article", async () => {
+    state.type = "social_post"; state.role = "client"; state.canPublish = false;
+    expect(await render()).not.toContain("mark-posted-panel");
+    state.role = "admin"; state.type = "linkedin_article";
+    expect(await render()).not.toContain("mark-posted-panel");
   });
 });
