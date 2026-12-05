@@ -52,6 +52,15 @@ describe("LinkedIn callback", () => {
     expect(upserts()).toHaveLength(1);
     expect((upserts()[0].args[0] as { company_id: string }).company_id).toBe(A);
   });
+  it("stores the member's vanity name so a pasted post link can be matched to the profile", async () => {
+    state.profile.mockResolvedValue({ name: "Scott", sub: "li-1", givenName: "S", familyName: "S", vanityName: "scott-vanity" });
+    await callback({ companyId: A, userId: "u-a" });
+    expect((upserts()[0].args[0] as { platform_metadata: Record<string, unknown> }).platform_metadata).toMatchObject({ vanity_name: "scott-vanity" });
+  });
+  it("stores no vanity name when LinkedIn gave none", async () => {
+    await callback({ companyId: A, userId: "u-a" });
+    expect((upserts()[0].args[0] as { platform_metadata: Record<string, unknown> }).platform_metadata).not.toHaveProperty("vanity_name");
+  });
   it("refuses a client completing a state for another company, before any exchange or write", async () => {
     const res = await callback({ companyId: B, userId: "u-a" });
     expect(res.headers.get("location")).toContain("linkedin_error=not_authorised");

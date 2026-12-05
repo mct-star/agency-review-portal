@@ -48,6 +48,8 @@ export interface LinkedInProfile {
   familyName: string;
   picture?: string;
   email?: string;
+  /** The member's vanity name, from the public profile URL (linkedin.com/in/<vanityName>). Only /v2/me returns it. */
+  vanityName?: string;
 }
 
 export interface LinkedInPostResult {
@@ -238,7 +240,7 @@ export async function getProfile(accessToken: string, scope?: string | null): Pr
 type LocalisedPicture = { "displayImage~"?: { elements?: Array<{ identifiers?: Array<{ identifier?: string }> }> } };
 
 async function getBasicProfile(accessToken: string): Promise<LinkedInProfile> {
-  const projection = "(id,localizedFirstName,localizedLastName,profilePicture(displayImage~:playableStreams))";
+  const projection = "(id,localizedFirstName,localizedLastName,vanityName,profilePicture(displayImage~:playableStreams))";
   const request = (url: string) => fetch(url, {
     headers: { Authorization: `Bearer ${accessToken}` },
     signal: AbortSignal.timeout(LINKEDIN_REQUEST_TIMEOUT_MS),
@@ -250,14 +252,30 @@ async function getBasicProfile(accessToken: string): Promise<LinkedInProfile> {
     const errorBody = await res.text();
     throw new Error(`LinkedIn profile fetch failed (${res.status}): ${errorBody}`);
   }
-  const data = await res.json() as { id?: string; localizedFirstName?: string; localizedLastName?: string; profilePicture?: LocalisedPicture };
+  const data = await res.json() as { id?: string; localizedFirstName?: string; localizedLastName?: string; vanityName?: string; profilePicture?: LocalisedPicture };
   if (!data.id) throw new Error("LinkedIn returned a profile without a member id");
   const givenName = data.localizedFirstName || "";
   const familyName = data.localizedLastName || "";
   // The largest rendition is listed last.
   const pictures = data.profilePicture?.["displayImage~"]?.elements || [];
   const picture = pictures.map((e) => e.identifiers?.[0]?.identifier).filter((u): u is string => !!u).at(-1);
-  return { sub: data.id, name: `${givenName} ${familyName}`.trim() || "LinkedIn member", givenName, familyName, picture };
+  return { sub: data.id, name: `${givenName} ${familyName}`.trim() || "LinkedIn member", givenName, familyName, picture, ...(data.vanityName ? { vanityName: data.vanityName } : {}) };
+}
+
+/**
+ * Read-only: the member's vanity name from /v2/me with their own token (r_basicprofile),
+ * for matching a pasted post link to the profile. Null when LinkedIn gives none or refuses.
+ */
+export async function getMemberVanityName(accessToken: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${LINKEDIN_API_BASE}/v2/me?projection=(id,vanityName)`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(LINKEDIN_REQUEST_TIMEOUT_MS),
+    });
+    if (!res.ok) return null;
+    const data = await res.json() as { vanityName?: unknown };
+    return typeof data.vanityName === "string" && data.vanityName.trim() ? data.vanityName.trim() : null;
+  } catch { return null; }
 }
 
 // ============================================================
