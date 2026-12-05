@@ -73,7 +73,8 @@ export default async function HomePage() {
   // The operator's home: four panels of what is waiting across every client.
   if (isAdmin) {
     const panels = await loadAdminPanels(await createAdminSupabaseClient());
-    return <AdminHome greeting={greeting(firstName)} panels={panels} />;
+    // md:pr-14 keeps the floating help button (md and up) off the panels' trailing buttons.
+    return <div className="md:pr-14"><AdminHome greeting={greeting(firstName)} panels={panels} /></div>;
   }
 
   // ── Fetch counts for smart nudge ──
