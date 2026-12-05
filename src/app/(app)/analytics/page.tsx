@@ -147,12 +147,12 @@ export default async function AnalyticsPage() {
   const isAdmin = profile.role === "admin";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 md:pr-14">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <h1 className="workspace-title">LinkedIn analytics</h1>
-          <p className="workspace-description">
+          <p className="workspace-description max-w-2xl">
             Engagement for LinkedIn posts published through this platform. Other social networks and posts published outside this platform are not counted here.
           </p>
         </div>
@@ -260,7 +260,7 @@ export default async function AnalyticsPage() {
       )}
 
       {/* Performance Table */}
-      <div className="md:pr-14">
+      <div>
       <div className="workspace-panel overflow-hidden">
         <div className="border-b border-gray-200 px-6 py-4">
           <h2 id="recent-performance" className="workspace-section-title">
@@ -367,7 +367,7 @@ function SummaryCard({
       <dt className="min-h-[2.5em] text-sm text-gray-600 sm:min-h-0">
         {label}
       </dt>
-      <dd className={`mt-2 text-2xl font-medium tabular-nums [overflow-wrap:anywhere] sm:text-3xl${muted ? " text-gray-600" : ""}`}>{value}</dd>
+      <dd className={`mt-2 font-medium tabular-nums [overflow-wrap:anywhere] ${muted ? "text-xl text-gray-600 sm:text-2xl" : "text-2xl sm:text-3xl"}`}>{value}</dd>
       {sublabel && (
         <dd className="mt-auto pt-1 text-xs text-gray-600">{sublabel}</dd>
       )}

@@ -44,9 +44,9 @@ const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const EDGE: Record<string, string> = {
-  approved: "border-l-green-500",
-  changes_requested: "border-l-amber-500",
-  pending: "border-l-gray-400",
+  approved: "border-l-4 border-l-green-500",
+  changes_requested: "border-l-[6px] border-l-amber-500",
+  pending: "border-l-4 border-l-gray-400 [border-left-style:dashed]",
 };
 const STATUS_LABEL: Record<string, string> = {
   approved: "Approved",
@@ -87,8 +87,8 @@ function Thumb({ piece, selected, onSelect }: { piece: PlanPiece; selected: bool
       {...attributes}
       onClick={onSelect}
       title={`${label(piece.post_type)}, ${STATUS_LABEL[piece.approval_status] || piece.approval_status}. Tap, then tap a day.`}
-      className={`group cursor-grab rounded-md border border-gray-200 border-l-4 ${EDGE[piece.approval_status] || EDGE.pending} bg-white shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
-        selected ? "ring-2 ring-violet-500" : "hover:shadow"
+      className={`group cursor-grab rounded-md border border-gray-200 ${EDGE[piece.approval_status] || EDGE.pending} shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
+        selected ? "bg-violet-50 ring-2 ring-violet-600 ring-offset-1" : "bg-white hover:shadow"
       } ${isDragging ? "opacity-40" : ""}`}
     >
       <ThumbBody piece={piece} />
@@ -103,7 +103,7 @@ function ThumbBody({ piece }: { piece: PlanPiece }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={piece.cover_image_url} alt="" className="h-12 w-10 flex-shrink-0 rounded object-cover bg-gray-100" loading="lazy" />
       ) : (
-        <div className="flex h-12 w-10 flex-shrink-0 items-center justify-center rounded bg-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-600">
+        <div className="flex h-12 w-10 flex-shrink-0 items-center justify-center rounded bg-violet-50 text-xs font-semibold uppercase tracking-wide text-violet-800 ring-1 ring-inset ring-violet-100">
           Text
         </div>
       )}
@@ -232,17 +232,17 @@ export default function PlanBoard({ companyId, companyName }: { companyId: strin
 
   return (
     <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd}>
-      <div className="space-y-3 md:pr-14">
+      <div className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div className="min-w-0 space-y-0.5">
-            <p className="text-sm font-medium text-gray-900">{companyName} | Four-week plan | {shortDate(start)} to {new Date(addDaysIso(start, WEEKS_SHOWN * 7 - 1) + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p>
-            <p className="text-sm text-gray-600" aria-live="polite">
+            <h2 className="text-base font-semibold text-gray-900">{companyName} | Four-week plan | {shortDate(start)} to {new Date(addDaysIso(start, WEEKS_SHOWN * 7 - 1) + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</h2>
+            <p className="max-w-prose text-sm text-gray-600" aria-live="polite">
               {selected ? "Now tap a day, or the tray, to place it." : "Drag a post onto a day. On a phone, tap it, then tap a day."}
             </p>
           </div>
           <div className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white">
             <button onClick={() => setStart(addDaysIso(start, -7))} className="min-h-11 min-w-11 rounded-lg px-2.5 py-1.5 text-sm text-gray-600 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1" aria-label="Earlier week"><span aria-hidden="true">&larr;</span></button>
-            <button onClick={() => setStart(mondayOf(today))} className="min-h-11 rounded-lg px-3 py-1.5 text-xs font-medium text-gray-700 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1">This week</button>
+            <button onClick={() => setStart(mondayOf(today))} className="min-h-11 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1">This week</button>
             <button onClick={() => setStart(addDaysIso(start, 7))} className="min-h-11 min-w-11 rounded-lg px-2.5 py-1.5 text-sm text-gray-600 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1" aria-label="Later week"><span aria-hidden="true">&rarr;</span></button>
           </div>
         </div>
@@ -289,7 +289,7 @@ export default function PlanBoard({ companyId, companyName }: { companyId: strin
                   <header className="flex items-center justify-between border-b border-gray-100 px-3 py-2">
                     <h3 className="text-sm font-semibold text-gray-900">
                       {week ? `Week ${week.week_number}` : "No content week yet"}
-                      <span className="ml-2 font-normal text-gray-600">{shortDate(monday)} to {shortDate(addDaysIso(monday, 6))}</span>
+                      <span className="ml-2 font-normal tabular-nums text-gray-600">{shortDate(monday)} to {shortDate(addDaysIso(monday, 6))}</span>
                     </h3>
                     {week && (
                       <Link href={`/review/${week.id}`} className="-my-2 inline-flex min-h-11 items-center rounded px-2 text-xs font-medium text-violet-800 underline-offset-2 hover:text-violet-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1">Review this week</Link>
@@ -305,7 +305,7 @@ export default function PlanBoard({ companyId, companyName }: { companyId: strin
                           id={date}
                           date={date}
                           onTap={tapTarget(date)}
-                          className={`min-h-12 border-t border-gray-100 p-1.5 first:border-t-0 sm:min-h-24 sm:border-t-0 sm:border-l first:sm:border-l-0 focus-within:ring-2 focus-within:ring-inset focus-within:ring-violet-200 ${date === today ? "bg-violet-50" : ""} ${date < today ? "bg-gray-50" : ""} ${selected ? "cursor-pointer" : ""}`}
+                          className={`min-h-12 border-t border-gray-100 p-1.5 first:border-t-0 sm:min-h-24 sm:border-t-0 sm:border-l first:sm:border-l-0 focus-within:ring-2 focus-within:ring-inset focus-within:ring-violet-500 ${date === today ? "bg-violet-50" : ""} ${date < today ? "bg-gray-50" : ""} ${selected ? "cursor-pointer hover:bg-violet-50" : ""}`}
                         >
                           <p className={`mb-1 text-xs font-medium ${date === today ? "inline-flex rounded-md bg-violet-100 px-1.5 py-0.5 font-semibold text-violet-800" : "text-gray-600"}`} onClick={tapTarget(date)}>
                             {day} {shortDate(date)}
@@ -323,9 +323,9 @@ export default function PlanBoard({ companyId, companyName }: { companyId: strin
               );
             })}
             <p className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs text-gray-600">
-              <span className="inline-flex items-center"><span className="mr-1.5 inline-block h-3 w-1.5 rounded-sm bg-green-500" />Approved</span>
-              <span className="inline-flex items-center"><span className="mr-1.5 inline-block h-3 w-1.5 rounded-sm bg-gray-400" />Awaiting review</span>
-              <span className="inline-flex items-center"><span className="mr-1.5 inline-block h-3 w-1.5 rounded-sm bg-amber-500" />Changes requested</span>
+              <span className="inline-flex items-center"><span aria-hidden="true" className="mr-1.5 inline-block h-3 w-1 rounded-sm bg-green-500" />Approved</span>
+              <span className="inline-flex items-center"><span aria-hidden="true" className="mr-1.5 inline-block h-3 w-1 bg-[repeating-linear-gradient(to_bottom,var(--color-gray-400)_0_3px,transparent_3px_5px)]" />Awaiting review</span>
+              <span className="inline-flex items-center"><span aria-hidden="true" className="mr-1.5 inline-block h-3 w-1.5 rounded-sm bg-amber-500" />Changes requested</span>
             </p>
             </div>
           </div>
@@ -335,7 +335,7 @@ export default function PlanBoard({ companyId, companyName }: { companyId: strin
 
       <DragOverlay>
         {dragging ? (
-          <div className={`w-52 rounded-md border border-gray-200 border-l-4 ${EDGE[dragging.approval_status] || EDGE.pending} bg-white shadow-lg`}>
+          <div className={`w-52 rounded-md border border-gray-200 ${EDGE[dragging.approval_status] || EDGE.pending} bg-white shadow-lg`}>
             <ThumbBody piece={dragging} />
           </div>
         ) : null}

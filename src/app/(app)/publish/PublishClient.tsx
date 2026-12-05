@@ -44,12 +44,12 @@ export default function PublishClient({ userId }: { userId: string }) {
   const selected = companies.find((item) => item.id === selectedId);
   return <div className="space-y-6">
     <div><p className="workspace-eyebrow">Review and publish</p><h1 className="workspace-title">Publish content</h1></div>
-    <section aria-busy={loading} className="workspace-panel max-w-2xl p-5 sm:p-6">
+    <section aria-busy={loading} className="workspace-panel p-5 sm:p-6">
       <label htmlFor="publish-company" className="block text-sm font-medium">Company</label>
-      <select id="publish-company" value={selectedId} onChange={(event) => selectCompany(event.target.value)} disabled={loading} className="mt-2 block min-h-11 w-full max-w-md rounded-lg border border-gray-400 bg-white px-3 disabled:cursor-wait disabled:bg-gray-50"><option value="">Choose a company</option>{companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select>
-      {loading && <p role="status" className="mt-3 flex items-center gap-2 text-sm text-gray-600"><span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-violet-200 border-t-violet-700 motion-reduce:animate-none" />Loading companies...</p>}
-      {error && <div role="alert" className="mt-3 text-sm text-red-700"><p>{error}</p><button type="button" onClick={() => setRetry((value) => value + 1)} className="min-h-11 underline">Try again</button></div>}
-      {!loading && !error && !selected && <p className="mt-3 text-sm text-gray-600">Choose the company whose content you want to publish.</p>}
+      <select id="publish-company" value={selectedId} onChange={(event) => selectCompany(event.target.value)} disabled={loading} aria-describedby={error ? "publish-company-error" : !loading && !selected ? "publish-company-hint" : undefined} aria-invalid={error ? true : undefined} className="mt-2 block min-h-11 w-full max-w-2xl rounded-lg border border-gray-400 bg-white px-3 disabled:cursor-wait disabled:bg-gray-50"><option value="">Choose a company</option>{companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select>
+      <div role="status">{loading && <p className="mt-3 flex items-center gap-2 text-sm text-gray-600"><span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-violet-200 border-t-violet-700 motion-reduce:animate-none" />Loading companies...</p>}</div>
+      {error && <div role="alert" className="mt-3 text-sm text-red-700"><p id="publish-company-error">{error}</p><button type="button" onClick={() => setRetry((value) => value + 1)} className="inline-flex min-h-11 items-center rounded font-medium text-violet-800 underline underline-offset-2 hover:text-violet-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Try again</button></div>}
+      {!loading && !error && !selected && <p id="publish-company-hint" className="mt-3 text-sm text-gray-600">Choose the company whose content you want to publish.</p>}
     </section>
     {selected && !error && <PublishingWorkspace key={selected.id} userId={userId} companyId={selected.id} canPublish isHospitality={selected.post_pack === "hospitality"} />}
   </div>;
