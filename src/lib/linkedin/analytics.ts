@@ -31,14 +31,31 @@ export type ListedPost = { urn: string; publishedAt: string | null };
 /** What a listing found: the posts inside the window, and the newest post of any age, so an empty window can be told from an empty page. */
 export type PostListing = { posts: ListedPost[]; newestPublishedAt: string | null; reachedEnd: boolean };
 
+/**
+ * A refused call in words that can be read from a log: the status, the endpoint
+ * without its query string (so no ids or tokens), and LinkedIn's own message and
+ * serviceErrorCode, cut to 300 characters. A body that is not JSON is cut as is.
+ */
+export function describeFailure(path: string, status: number, body: string): string {
+  let detail = body;
+  try {
+    const parsed = JSON.parse(body) as { message?: unknown; serviceErrorCode?: unknown; code?: unknown };
+    const parts: string[] = [];
+    if (typeof parsed.message === "string") parts.push(parsed.message);
+    if (parsed.serviceErrorCode !== undefined && parsed.serviceErrorCode !== null) parts.push(`serviceErrorCode ${String(parsed.serviceErrorCode)}`);
+    if (typeof parsed.code === "string") parts.push(`code ${parsed.code}`);
+    if (parts.length) detail = parts.join(", ");
+  } catch { /* not JSON: keep the raw text */ }
+  return `LinkedIn request failed (${status}) for ${path.split("?")[0]}: ${detail.slice(0, 300)}`;
+}
+
 async function get(accessToken: string, path: string, finder = false): Promise<unknown> {
   const res = await fetch(`${API}${path}`, {
     headers: { Authorization: `Bearer ${accessToken}`, ...VERSION_HEADERS, ...(finder ? { "X-RestLi-Method": "FINDER" } : {}) },
     signal: AbortSignal.timeout(FIGURES_TIMEOUT_MS),
   });
   if (!res.ok) {
-    const body = await res.text();
-    throw new LinkedInApiError(`LinkedIn request failed (${res.status}): ${body.slice(0, 300)}`, res.status);
+    throw new LinkedInApiError(describeFailure(path, res.status, await res.text()), res.status);
   }
   return res.json();
 }
@@ -199,38 +216,57 @@ export const MAX_FEED_PAGES = 10;
 /** Called before every HTTP request a feed fetcher makes, so the caller can count and pace them. followUp is true for pages after the first. */
 export type RequestHook = (info: { followUp: boolean }) => void | Promise<void>;
 
-const pagingError = (path: string, why: string) => new Error(`paging not honoured for ${path.split("?")[0]}: ${why}`);
+const pageSummary = (pagings: unknown[]) => pagings.map((p) => JSON.stringify(p ?? null)).join(" ");
+const pagingError = (path: string, why: string, elements: number, pagings: unknown[]) =>
+  new Error(`paging not honoured for ${path.split("?")[0]}: ${why} (${elements} elements, ${pagings.length} page${pagings.length === 1 ? "" : "s"}, paging ${pageSummary(pagings)})`);
 
 const pointKey = (e: Record<string, unknown>) =>
   JSON.stringify((e.dateRange as { start?: unknown } | undefined)?.start ?? (e.timeRange as { start?: unknown } | undefined)?.start ?? e);
+
+/** Page size asked of the time-interval finders. LinkedIn defaults to 10, which is fewer than 28 days. */
+export const INTERVAL_PAGE_SIZE = 100;
 
 /**
  * A list reply with every page followed. The next page starts after the
  * elements already read and keeps the reply's own page size. It continues while
  * the reply's total says more exist, or, with no total, while a page comes back
- * full. LinkedIn's docs show paging only in the response, so the request's
- * start is checked, not trusted: a page that echoes a different start, or a
- * series with a repeated day, throws "paging not honoured" and nothing is kept.
+ * full. LinkedIn's docs show paging only in the response, so the request is
+ * checked, not trusted: a page that echoes a different start, or a series with
+ * a repeated day, throws "paging not honoured" and nothing is kept.
+ * With `pageSize`, the first request asks for start=0 and count=pageSize, and a
+ * reply capped at its own smaller count throws "count not honoured" instead of
+ * being taken for the whole series.
  * Past MAX_FEED_PAGES it throws, so a partial series is never stored as whole.
  */
-async function getAllPages(accessToken: string, path: string, onRequest?: RequestHook): Promise<{ elements: Array<Record<string, unknown>> }> {
+async function getAllPages(accessToken: string, path: string, onRequest?: RequestHook, pageSize?: number): Promise<{ elements: Array<Record<string, unknown>> }> {
   const elements: Array<Record<string, unknown>> = [];
-  let query = "";
+  const pagings: unknown[] = [];
+  let query = pageSize ? `&start=0&count=${pageSize}` : "";
   let requestedStart = 0;
   for (let page = 0; page < MAX_FEED_PAGES; page++) {
     await onRequest?.({ followUp: page > 0 });
     const data = await get(accessToken, `${path}${query}`) as { elements?: unknown; paging?: { count?: unknown; start?: unknown; total?: unknown } } | null;
+    pagings.push(data?.paging ?? null);
     const echoed = num(data?.paging?.start);
-    if (echoed !== null && echoed !== requestedStart) throw pagingError(path, `asked for start ${requestedStart}, got ${echoed}`);
+    if (echoed !== null && echoed !== requestedStart) throw pagingError(path, `asked for start ${requestedStart}, got ${echoed}`, elements.length, pagings);
     const got = elementsOf(data);
     elements.push(...got);
-    if (new Set(elements.map(pointKey)).size !== elements.length) throw pagingError(path, "a day came back more than once");
+    const seen = new Set<string>();
+    for (const e of elements) {
+      const key = pointKey(e);
+      if (seen.has(key)) throw pagingError(path, `a day came back more than once, first repeated key ${key}`, elements.length, pagings);
+      seen.add(key);
+    }
     const size = num(data?.paging?.count);
     const total = num(data?.paging?.total);
-    const more = got.length > 0 && (total !== null ? elements.length < total : size !== null && got.length >= size);
+    if (pageSize && size !== null && size < pageSize && got.length >= size && (total === null || elements.length < total) && got.length > 0) {
+      throw new Error(`count not honoured for ${path.split("?")[0]}: asked for ${pageSize}, LinkedIn capped the reply at ${size} (${elements.length} elements, ${pagings.length} page${pagings.length === 1 ? "" : "s"}, paging ${pageSummary(pagings)})`);
+    }
+    const step = pageSize ?? size;
+    const more = got.length > 0 && (total !== null ? elements.length < total : step !== null && got.length >= step);
     if (!more) return { elements };
     requestedStart = elements.length;
-    query = `&start=${requestedStart}&count=${size ?? got.length}`;
+    query = `&start=${requestedStart}&count=${step ?? got.length}`;
   }
   throw new Error(`LinkedIn paging did not end within ${MAX_FEED_PAGES} pages for ${path.split("?")[0]}`);
 }
@@ -252,19 +288,32 @@ const timeIntervals = (startMs: number, endMs: number) => `timeIntervals=(timeRa
 /** A page's daily follower gains (rw_organization_admin). LinkedIn serves 12 months, up to 2 days before the request. */
 export async function fetchOrganisationFollowerGains(accessToken: string, organisationUrn: string, startMs: number, endMs: number, onRequest?: RequestHook) {
   const path = `/rest/organizationalEntityFollowerStatistics?q=organizationalEntity&organizationalEntity=${encodeURIComponent(organisationUrn)}&${timeIntervals(startMs, endMs)}`;
-  return parseOrganisationFollowerGains(await getAllPages(accessToken, path, onRequest));
+  return parseOrganisationFollowerGains(await getAllPages(accessToken, path, onRequest, INTERVAL_PAGE_SIZE));
 }
 
 /** A page's daily page views (rw_organization_admin). */
 export async function fetchOrganisationPageViews(accessToken: string, organisationUrn: string, startMs: number, endMs: number, onRequest?: RequestHook) {
   const path = `/rest/organizationPageStatistics?q=organization&organization=${encodeURIComponent(organisationUrn)}&${timeIntervals(startMs, endMs)}`;
-  return parseOrganisationPageViews(await getAllPages(accessToken, path, onRequest));
+  return parseOrganisationPageViews(await getAllPages(accessToken, path, onRequest, INTERVAL_PAGE_SIZE));
 }
 
 /** A page's total followers today (networkSizes, rw_organization_admin). */
 export async function fetchOrganisationFollowerTotal(accessToken: string, organisationUrn: string, onRequest?: RequestHook): Promise<number | null> {
+  const query = "?edgeType=COMPANY_FOLLOWED_BY_MEMBER";
+  // Rest.li 2.0 wants the URN percent-encoded in a path key; the sample in LinkedIn's docs shows it bare, so a 400 is retried once that way.
   await onRequest?.({ followUp: false });
-  return parseNetworkSize(await get(accessToken, `/rest/networkSizes/${organisationUrn}?edgeType=COMPANY_FOLLOWED_BY_MEMBER`));
+  try {
+    return parseNetworkSize(await get(accessToken, `/rest/networkSizes/${encodeURIComponent(organisationUrn)}${query}`));
+  } catch (encodedErr) {
+    if (!(encodedErr instanceof LinkedInApiError) || encodedErr.status !== 400) throw encodedErr;
+    await onRequest?.({ followUp: true });
+    try {
+      return parseNetworkSize(await get(accessToken, `/rest/networkSizes/${organisationUrn}${query}`));
+    } catch (bareErr) {
+      if (!(bareErr instanceof LinkedInApiError) || bareErr.status !== 400) throw bareErr;
+      throw new LinkedInApiError(`networkSizes: URN encoded gave HTTP 400 (${encodedErr.message}); URN unencoded gave HTTP 400 (${bareErr.message})`, 400);
+    }
+  }
 }
 
 /**

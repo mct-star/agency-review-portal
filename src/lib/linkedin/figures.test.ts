@@ -367,6 +367,13 @@ describe("runFeedFigures", () => {
     expect(views).toContain(`timeRange:(start:${Date.UTC(2026, 10, 7) - 1},end:${Date.UTC(2026, 11, 5) - 1})`);
   });
 
+  it("puts the failing call's own message in feed.errors", async () => {
+    fetchMock.mockImplementation(async (url: string) => (String(url).includes("networkSizes") ? json({ message: "bad edge", serviceErrorCode: 100 }, 400) : json({ elements: [] })));
+    const db = dbWith([page()]);
+    const summary = await runFeedFigures(db.client as never, FEED_NOW);
+    expect(summary.errors.join(" ")).toMatch(/networkSizes[\s\S]*400[\s\S]*bad edge[\s\S]*serviceErrorCode 100/);
+  });
+
   it("stores no row for a follower gain LinkedIn left out", async () => {
     fetchMock.mockImplementation(async (url: string) => (String(url).includes("organizationalEntityFollowerStatistics")
       ? json({ elements: [{ timeRange: { start: Date.UTC(2026, 10, 7) }, followerGains: { organicFollowerGain: 4 } }] })
