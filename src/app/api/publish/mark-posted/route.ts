@@ -6,6 +6,7 @@ import { pieceFeed } from "@/lib/content/feed";
 import { resolveDefaultPage } from "@/lib/linkedin/default-page";
 import { decrypt } from "@/lib/crypto";
 import { getMemberVanityName } from "@/lib/linkedin/client";
+import { resolveActivityPost } from "@/lib/linkedin/resolve-activity";
 import { handleBelongsTo, parsePostLink, postedAtFromId } from "@/lib/linkedin/post-link";
 
 /**
@@ -17,11 +18,14 @@ import { handleBelongsTo, parsePostLink, postedAtFromId } from "@/lib/linkedin/p
  * publish_status to published. The daily figures job (src/lib/linkedin/figures.ts)
  * then finds the post through that row and reads its own figures.
  *
- * It never posts to LinkedIn and never calls it: it only records a post that
- * already exists. A /posts/ link names the profile or page that made it, and a
+ * It never posts to LinkedIn: it only records a post that already exists. The one
+ * read it makes is for an activity link, whose number is not the post's id: the
+ * real share or ugcPost id is read from LinkedIn's public page by exact activity
+ * match (resolve-activity.ts), kept as the page gives it, with the activity URN
+ * in publish_payload.activity_urn. If the page cannot be read, nothing is stored. A /posts/ link names the profile or page that made it, and a
  * link from anyone other than the connected account is refused. A feed link
- * carries no author, so it is accepted when exactly one account could own it,
- * and the row says the author was not checked.
+ * carries no author (an activity link's page shows it), so it is accepted when
+ * exactly one account could own it, and the row says the author was not checked.
  *
  * Safe to repeat: the same post on the same piece records nothing new and only
  * makes sure the status is set. A piece already marked with a different post,
@@ -75,6 +79,16 @@ export async function POST(request: Request) {
   const link = parsePostLink(url);
   if (!link.ok) return refuse(link.error, 422);
 
+  // An activity number is not a post id. The real share or ugcPost id is read from LinkedIn's public page, by exact activity match, and kept as the page gives it.
+  let postUrn = link.urn;
+  let handle = link.handle;
+  if (link.kind === "activity") {
+    const resolved = await resolveActivityPost(link.id);
+    if (!resolved.ok) return refuse("The portal could not read the post id from LinkedIn just now, so nothing was recorded. Paste the link again later.", 503);
+    postUrn = resolved.urn;
+    handle = handle ?? resolved.authorHandle;
+  }
+
   const platform = pieceFeed(piece.post_type) === "company_page" ? "linkedin_company" : "linkedin_personal";
   const { data: accountRows } = await supabase
     .from("company_social_accounts")
@@ -87,10 +101,10 @@ export async function POST(request: Request) {
   if (!accounts.length) return refuse(`No ${label} is connected for this company. Connect it in Settings first.`, 422);
 
   const vanity = (a: AccountRow) => (typeof a.platform_metadata?.vanity_name === "string" ? (a.platform_metadata.vanity_name as string) : null);
-  const belongs = (a: AccountRow) => handleBelongsTo(link.handle!, { accountName: a.account_name, vanityName: vanity(a) });
+  const belongs = (a: AccountRow) => handleBelongsTo(handle!, { accountName: a.account_name, vanityName: vanity(a) });
   let account: AccountRow | null = null;
-  let authorChecked = !!link.handle;
-  if (link.handle) {
+  let authorChecked = !!handle;
+  if (handle) {
     // A personal profile's vanity name is stored at connect; an older connection gets it here, read-only, with its own token.
     if (platform === "linkedin_personal") for (const a of accounts) if (!vanity(a)) await backfillVanity(supabase, a);
     const matching = accounts.filter(belongs);
@@ -102,7 +116,7 @@ export async function POST(request: Request) {
       if (unconfirmed.length === 1) { account = unconfirmed[0]; authorChecked = false; }
       else if (unconfirmed.length === 0) {
         const names = accounts.map((a) => a.account_name || "the connected account").join(", ");
-        return refuse(`That link is from another profile or page (${link.handle}). This piece belongs to ${names}. Use a link to a post from that ${label}.`, 422);
+        return refuse(`That link is from another profile or page (${handle}). This piece belongs to ${names}. Use a link to a post from that ${label}.`, 422);
       }
     }
   } else if (accounts.length === 1) {
@@ -114,17 +128,17 @@ export async function POST(request: Request) {
 
   const [byUrn, byPiece] = await Promise.all([
     supabase.from("publishing_jobs").select("id, content_piece_id, external_id, external_url, published_at, target_platform")
-      .eq("company_id", piece.company_id).eq("status", "published").eq("external_id", link.urn),
+      .eq("company_id", piece.company_id).eq("status", "published").eq("external_id", postUrn),
     supabase.from("publishing_jobs").select("id, content_piece_id, external_id, external_url, published_at, target_platform")
       .eq("company_id", piece.company_id).eq("status", "published").eq("content_piece_id", pieceId).in("target_platform", [...LINKEDIN]),
   ]);
-  const sameUrn = ((byUrn.data || []) as JobRow[]).filter((j) => j.external_id === link.urn);
+  const sameUrn = ((byUrn.data || []) as JobRow[]).filter((j) => j.external_id === postUrn);
   const pieceJobs = ((byPiece.data || []) as JobRow[]).filter((j) => j.content_piece_id === pieceId && (!j.target_platform || (LINKEDIN as readonly string[]).includes(j.target_platform)));
 
   const elsewhere = sameUrn.find((j) => j.content_piece_id !== pieceId);
   if (elsewhere) return refuse("That post is already marked against another piece of content.", 409);
   const alreadyThisPost = sameUrn.find((j) => j.content_piece_id === pieceId);
-  const different = pieceJobs.find((j) => j.external_id !== link.urn);
+  const different = pieceJobs.find((j) => j.external_id !== postUrn);
   if (!alreadyThisPost && different) {
     return refuse(`This piece is already marked as posted${different.external_url ? ` (${different.external_url})` : ""}. Ask for the record to be corrected rather than adding a second post.`, 409);
   }
@@ -141,11 +155,11 @@ export async function POST(request: Request) {
         target_platform: platform,
         social_account_id: account.id,
         status: "published",
-        external_id: link.urn,
+        external_id: postUrn,
         external_url: link.url,
         published_at: publishedAt,
         triggered_by: user.id,
-        publish_payload: { manual: true, source: "manual", author_checked: authorChecked, link_kind: link.kind },
+        publish_payload: { manual: true, source: "manual", author_checked: authorChecked, link_kind: link.kind, ...(link.kind === "activity" ? { activity_urn: link.urn } : {}) },
         response_payload: { source: "manual" },
       })
       .select("id, published_at, external_url")
