@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { addComment, createPost, exchangeCodeForTokens, getAdministeredOrganizations, getProfile, uploadDocument, uploadVideo } from "./client";
+import { addComment, createPost, exchangeCodeForTokens, getAdministeredOrganizations, getMemberVanityName, getProfile, uploadDocument, uploadVideo } from "./client";
 
 const VIDEO_URN = "urn:li:video:C5F10AQGKQg_6y2a4sQ";
 
@@ -121,6 +121,25 @@ describe("organisation publishing and member identity without OpenID", () => {
     const profile = await getProfile("access-token", "r_basicprofile w_member_social");
     expect(calls[0]).toMatch(/^https:\/\/api\.linkedin\.com\/v2\/me\?projection=/);
     expect(profile).toMatchObject({ sub: "mem-1", name: "Michael Colling-Tuck", givenName: "Michael", familyName: "Colling-Tuck", picture: "https://media.licdn.com/large.jpg" });
+  });
+
+  it("reads the member's vanity name from /v2/me, which the public profile URL is built from", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => { calls.push(url); return json({ id: "mem-1", localizedFirstName: "Michael", localizedLastName: "Colling-Tuck", vanityName: "mct-star" }); }));
+    expect(await getProfile("access-token", "r_basicprofile")).toMatchObject({ vanityName: "mct-star" });
+    expect(decodeURIComponent(calls[0])).toContain("vanityName");
+  });
+
+  it("reads only the vanity name for a lazy backfill, and returns null when LinkedIn gives none or refuses", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => { calls.push(url); return json({ id: "mem-1", vanityName: "mct-star" }); }));
+    expect(await getMemberVanityName("access-token")).toBe("mct-star");
+    expect(calls).toHaveLength(1);
+    expect(decodeURIComponent(calls[0])).toContain("/v2/me?projection=(id,vanityName)");
+    vi.stubGlobal("fetch", vi.fn(async () => json({ id: "mem-1" })));
+    expect(await getMemberVanityName("access-token")).toBeNull();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("no", { status: 403 })));
+    expect(await getMemberVanityName("access-token")).toBeNull();
   });
 
   it("falls back to the plain member record when LinkedIn refuses the picture projection", async () => {

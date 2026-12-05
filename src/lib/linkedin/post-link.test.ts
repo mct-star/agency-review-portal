@@ -53,6 +53,12 @@ describe("handleBelongsTo", () => {
   it("accepts the stored vanity name exactly", () => {
     expect(handleBelongsTo("mct-star", { accountName: "Michael Colling-Tuck", vanityName: "mct-star" })).toBe(true);
   });
+  it("matches a confirmed vanity name exactly, even when it differs from the display name", () => {
+    expect(handleBelongsTo("mct", { accountName: "Michael Colling-Tuck", vanityName: "mct" })).toBe(true);
+  });
+  it("does not let the display name through once the vanity name is confirmed", () => {
+    expect(handleBelongsTo("michael-colling-tuck-jr", { accountName: "Michael Colling-Tuck", vanityName: "mct" })).toBe(false);
+  });
   it("refuses another profile or page", () => {
     expect(handleBelongsTo("jane-smith-123", { accountName: "Michael Colling-Tuck" })).toBe(false);
     expect(handleBelongsTo("rebus-medicolegal", { accountName: "AGENCY Bristol" })).toBe(false);

@@ -87,6 +87,7 @@ export async function handleLinkedInCallback(request: Request): Promise<NextResp
             email: profile.email,
             given_name: profile.givenName,
             family_name: profile.familyName,
+            ...(profile.vanityName ? { vanity_name: profile.vanityName } : {}),
             scope: tokens.scope,
           },
           is_active: true,

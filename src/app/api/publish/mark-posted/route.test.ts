@@ -9,6 +9,9 @@ let pieceUpdateError: { message: string } | null;
 const inserted: Array<Record<string, unknown>> = [];
 const updated: Array<Record<string, unknown>> = [];
 
+const vanityLookup = vi.hoisted(() => ({ read: vi.fn() }));
+vi.mock("@/lib/crypto", () => ({ decrypt: (v: string) => v.replace(/^enc:/, "") }));
+vi.mock("@/lib/linkedin/client", () => ({ getMemberVanityName: vanityLookup.read }));
 vi.mock("@/lib/hospitality/pack-guard", () => ({ refuseHospitality: vi.fn(async () => null) }));
 vi.mock("@/lib/supabase/admin", () => ({
   requireCompanyUser: vi.fn(async (companyId: string) => {
@@ -39,7 +42,7 @@ import { POST } from "./route";
 
 const ID = "7203456789012345678";
 const req = (body: unknown) => new Request("http://localhost/api/publish/mark-posted", { method: "POST", body: JSON.stringify(body) });
-const me = { id: "acc-me", platform: "linkedin_personal", account_id: "abc", account_name: "Michael Colling-Tuck", is_active: true, platform_metadata: {} };
+const me = { id: "acc-me", platform: "linkedin_personal", account_id: "abc", account_name: "Michael Colling-Tuck", is_active: true, platform_metadata: {}, access_token_encrypted: "enc:tok", token_expires_at: "2099-01-01T00:00:00Z" };
 const page = { id: "acc-page", platform: "linkedin_company", account_id: "123", account_name: "AGENCY Bristol", is_active: true, platform_metadata: {} };
 const mine = `https://www.linkedin.com/posts/michael-colling-tuck_launch-activity-${ID}-AbCd`;
 
@@ -49,6 +52,7 @@ beforeEach(() => {
   accounts = [me];
   jobs = [];
   insertError = null; pieceUpdateError = null;
+  vanityLookup.read.mockReset().mockResolvedValue(null);
   user = { id: "u-michael", role: "admin", company_id: null };
 });
 
@@ -71,6 +75,7 @@ describe("POST /api/publish/mark-posted", () => {
   });
 
   it("refuses a link from another profile", async () => {
+    accounts = [{ ...me, platform_metadata: { vanity_name: "michael-colling-tuck" } }];
     const res = await POST(req({ pieceId: "p1", url: `https://www.linkedin.com/posts/jane-smith-9f2_hello-share-${ID}-AbCd` }));
     expect(res.status).toBe(422);
     expect((await res.json()).error).toMatch(/another profile or page/i);
@@ -167,5 +172,87 @@ describe("POST /api/publish/mark-posted", () => {
     const res = await POST(req({ pieceId: "p1", url: mine }));
     expect(res.status).toBe(500);
     expect((await res.json()).error).toMatch(/try again/i);
+  });
+});
+
+describe("a personal profile whose vanity name differs from its display name", () => {
+  const own = `https://www.linkedin.com/posts/mct_launch-share-${ID}-AbCd`;
+
+  it("accepts a link matching the stored vanity name, as checked", async () => {
+    accounts = [{ ...me, platform_metadata: { vanity_name: "mct" } }];
+    const res = await POST(req({ pieceId: "p1", url: own }));
+    expect(res.status).toBe(200);
+    expect((await res.json()).authorChecked).toBe(true);
+    expect(vanityLookup.read).not.toHaveBeenCalled();
+  });
+
+  it("reads the vanity name with the account's own token when it is not stored, stores it, and accepts", async () => {
+    vanityLookup.read.mockResolvedValue("mct");
+    const res = await POST(req({ pieceId: "p1", url: own }));
+    expect(vanityLookup.read).toHaveBeenCalledWith("tok");
+    expect(res.status).toBe(200);
+    expect((await res.json()).authorChecked).toBe(true);
+    expect(updated.find((u) => u.table === "company_social_accounts")).toMatchObject({ platform_metadata: { vanity_name: "mct" } });
+  });
+
+  it("refuses when the token's own vanity name shows the link is from another profile, and still stores it", async () => {
+    vanityLookup.read.mockResolvedValue("mct");
+    const res = await POST(req({ pieceId: "p1", url: `https://www.linkedin.com/posts/someone-else_hi-share-${ID}-AbCd` }));
+    expect(res.status).toBe(422);
+    expect(inserted).toHaveLength(0);
+    expect(updated.find((u) => u.table === "company_social_accounts")).toMatchObject({ platform_metadata: { vanity_name: "mct" } });
+  });
+
+  it("accepts as not checked, instead of refusing, when the vanity name cannot be confirmed", async () => {
+    vanityLookup.read.mockResolvedValue(null);
+    const res = await POST(req({ pieceId: "p1", url: own }));
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    expect(data.authorChecked).toBe(false);
+    expect(inserted[0]).toMatchObject({ publish_payload: { author_checked: false } });
+  });
+
+  it("accepts as not checked when the token cannot be read at all", async () => {
+    accounts = [{ ...me, access_token_encrypted: null }];
+    const res = await POST(req({ pieceId: "p1", url: own }));
+    expect(res.status).toBe(200);
+    expect((await res.json()).authorChecked).toBe(false);
+    expect(vanityLookup.read).not.toHaveBeenCalled();
+  });
+
+  it("does not tell the person to paste a link containing their profile name when it refuses", async () => {
+    accounts = [{ ...me, platform_metadata: { vanity_name: "mct" } }];
+    const res = await POST(req({ pieceId: "p1", url: `https://www.linkedin.com/posts/jane-smith_hi-share-${ID}-AbCd` }));
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).not.toMatch(/profile name/i);
+  });
+});
+
+describe("several company pages", () => {
+  const pageA = { ...page, id: "pg-a", account_name: "AGENCY Bristol", platform_metadata: { default_page: true } };
+  const pageB = { ...page, id: "pg-b", account_name: "AGENCY Bristol Events", platform_metadata: {} };
+  const pageC = { ...page, id: "pg-c", account_name: "Rebus MedicoLegal", platform_metadata: { default_page: true } };
+  const pagePiece = () => { piece = { ...(piece as object), post_type: "agency_problem_diagnosis" }; };
+
+  it("picks the default page among the pages that match the link, when one of them is the default", async () => {
+    pagePiece(); accounts = [pageA, pageB];
+    const res = await POST(req({ pieceId: "p1", url: `https://www.linkedin.com/posts/agency-bristol-events_hi-share-${ID}-AbCd` }));
+    expect(res.status).toBe(200);
+    expect(inserted[0]).toMatchObject({ social_account_id: "pg-a" });
+  });
+
+  it("never uses a default page that does not match the link", async () => {
+    pagePiece();
+    accounts = [{ ...pageA, platform_metadata: {} }, pageB, pageC];
+    const res = await POST(req({ pieceId: "p1", url: `https://www.linkedin.com/posts/agency-bristol-events_hi-share-${ID}-AbCd` }));
+    expect(res.status).toBe(422);
+    expect(inserted).toHaveLength(0);
+  });
+
+  it("for a feed link, takes the default page and no other", async () => {
+    pagePiece(); accounts = [{ ...pageA, platform_metadata: {} }, pageB, pageC];
+    const res = await POST(req({ pieceId: "p1", url: `https://www.linkedin.com/feed/update/urn:li:share:${ID}/` }));
+    expect(res.status).toBe(200);
+    expect(inserted[0]).toMatchObject({ social_account_id: "pg-c" });
   });
 });

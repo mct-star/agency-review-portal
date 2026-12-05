@@ -37,7 +37,7 @@ export default function MarkPostedControl({ pieceId, posted, onMarked, compact =
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not mark this post as posted.");
       setDone(true);
-      if (data.authorChecked === false) setNote("Recorded. This link does not show who posted it, so the profile could not be checked.");
+      if (data.authorChecked === false) setNote("Recorded, but the portal could not confirm this post is from your own profile or page. Check the link is to your own post.");
       onMarked?.();
       router.refresh();
     } catch (e) {

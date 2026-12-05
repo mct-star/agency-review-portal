@@ -42,17 +42,18 @@ const squash = (value: string) => value.normalize("NFKD").replace(/[̀-ͯ]/g, ""
 
 /**
  * Whether the profile or page named in a /posts/ link is the connected account.
- * LinkedIn builds the handle from the name, often with a numeric or hex suffix,
- * so the name must be the whole of the start of the handle. A vanity name stored
- * on the connection (platform_metadata.vanity_name) matches the same way.
+ * A /posts/ link carries the account's vanity name, so a confirmed vanity name
+ * (platform_metadata.vanity_name) must match it exactly. Without one, LinkedIn
+ * builds the handle from the name, often with a numeric or hex suffix, so the
+ * name must be the whole of the start of the handle.
  */
 export function handleBelongsTo(handle: string, account: { accountName: string | null | undefined; vanityName?: string | null }): boolean {
   const wanted = squash(handle);
   if (!wanted) return false;
-  return [account.vanityName, account.accountName].some((name) => {
-    const own = name ? squash(name) : "";
-    return own.length >= 4 && wanted.startsWith(own);
-  });
+  const vanity = account.vanityName ? squash(account.vanityName) : "";
+  if (vanity) return wanted === vanity;
+  const own = account.accountName ? squash(account.accountName) : "";
+  return own.length >= 4 && wanted.startsWith(own);
 }
 
 const FIRST_LINKEDIN_YEAR = Date.UTC(2012, 0, 1);
