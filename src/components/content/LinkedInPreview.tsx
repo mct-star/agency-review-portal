@@ -24,8 +24,11 @@ interface LinkedInPreviewProps {
 const WIDTH: Record<FeedDevice, number> = { desktop: 555, mobile: 375 };
 
 /**
- * LinkedIn feed preview, built to match what the publish route sends:
- * the same text (toLinkedInText), the same media (resolvePieceMedia), the
+ * LinkedIn feed preview, built to match what the publish route sends,
+ * with one difference: website links here show as written, while the
+ * publish route adds tracking tags (utm_*) to agencymedicalmarketing.com
+ * links in the post and first comment (see linkedin/utm.ts). Apart from
+ * those tags the text is the same (toLinkedInText), and so is the media (resolvePieceMedia), the
  * fold where LinkedIn puts "...more" on desktop and on a phone. Nothing is
  * shown that will not post: a text-only post shows no image.
  */

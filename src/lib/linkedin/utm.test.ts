@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isoWeekLabel, utmMediumFor, utmContextFor, platformForPostType, tagWebsiteLinks, toTaggedLinkedInText } from "./utm";
+import { isoWeekLabel, utmMediumFor, utmContextFor, platformForPostType, campaignWeekFor, tagWebsiteLinks, toTaggedLinkedInText } from "./utm";
 
 const ctx = { pieceId: "11111111-2222-3333-4444-555555555555", campaign: "2026-W49", medium: "social-personal" as const };
 
@@ -12,6 +12,30 @@ describe("isoWeekLabel", () => {
     expect(isoWeekLabel(new Date("2026-12-31T10:00:00Z"))).toBe("2026-W53");
     expect(isoWeekLabel(new Date("2027-01-01T10:00:00Z"))).toBe("2026-W53");
     expect(isoWeekLabel(new Date("2024-12-30T10:00:00Z"))).toBe("2025-W01");
+  });
+});
+
+describe("isoWeekLabel in London time", () => {
+  it("puts 00:30 BST on a Monday in that Monday's week, not the previous one", () => {
+    // 2026-06-07 23:30Z is 00:30 BST on Monday 8 June (ISO week 24); UTC says Sunday, week 23.
+    expect(isoWeekLabel(new Date("2026-06-07T23:30:00Z"))).toBe("2026-W24");
+  });
+  it("keeps a winter Monday morning in its own week", () => {
+    expect(isoWeekLabel(new Date("2026-12-07T00:30:00Z"))).toBe("2026-W50");
+    expect(isoWeekLabel(new Date("2026-12-06T23:30:00Z"))).toBe("2026-W49");
+  });
+});
+
+describe("campaignWeekFor", () => {
+  const now = new Date("2026-12-05T10:00:00Z");
+  it("uses the piece's scheduled date, not today", () => {
+    expect(campaignWeekFor("2026-12-14", now)).toBe("2026-W51");
+    expect(campaignWeekFor("2026-12-14T09:00:00+00:00", now)).toBe("2026-W51");
+  });
+  it("falls back to now only when there is no usable date", () => {
+    expect(campaignWeekFor(null, now)).toBe("2026-W49");
+    expect(campaignWeekFor("", now)).toBe("2026-W49");
+    expect(campaignWeekFor("Monday", now)).toBe("2026-W49");
   });
 });
 
@@ -59,6 +83,27 @@ describe("tagWebsiteLinks", () => {
   it("leaves other sites and look-alike hosts untouched", () => {
     const text = "https://example.com/a https://notagencymedicalmarketing.com/a https://agencymedicalmarketing.com.evil.io/a";
     expect(tagWebsiteLinks(text, ctx)).toBe(text);
+  });
+  const T = "?utm_source=linkedin&utm_medium=social-personal&utm_campaign=2026-W49&utm_content=11111111-2222-3333-4444-555555555555";
+  it("ends the link at a curly quote, an ellipsis, a dash or a full stop that touches it", () => {
+    const u = "https://agencymedicalmarketing.com/guide";
+    expect(tagWebsiteLinks(`Read ${u}\u201D`, ctx)).toBe(`Read ${u}${T}\u201D`);
+    expect(tagWebsiteLinks(`Read ${u}\u2026`, ctx)).toBe(`Read ${u}${T}\u2026`);
+    expect(tagWebsiteLinks(`Read ${u}\u2013 now`, ctx)).toBe(`Read ${u}${T}\u2013 now`);
+    expect(tagWebsiteLinks(`Read ${u}\u2014now`, ctx)).toBe(`Read ${u}${T}\u2014now`);
+    expect(tagWebsiteLinks(`\u201CSee ${u}.\u201D`, ctx)).toBe(`\u201CSee ${u}${T}.\u201D`);
+    expect(tagWebsiteLinks(`\u201C${u}\u201D.`, ctx)).toBe(`\u201C${u}${T}\u201D.`);
+  });
+  it("strips curly trailing punctuation too", () => {
+    expect(tagWebsiteLinks("See https://agencymedicalmarketing.com/guide\u2019.", ctx)).toBe(`See https://agencymedicalmarketing.com/guide${T}\u2019.`);
+  });
+  it("leaves a link untouched when the URL parser would change its host or path as written", () => {
+    const odd = "https://agencymedicalmarketing.com/a\\b";
+    expect(tagWebsiteLinks(odd, ctx)).toBe(odd);
+    const dots = "https://agencymedicalmarketing.com/a/../book";
+    expect(tagWebsiteLinks(dots, ctx)).toBe(dots);
+    const upper = "https://AgencyMedicalMarketing.com/book";
+    expect(tagWebsiteLinks(upper, ctx)).toBe(upper);
   });
   it("is idempotent", () => {
     const once = tagWebsiteLinks("https://agencymedicalmarketing.com/book", ctx);

@@ -3,7 +3,7 @@ import { requireCompanyUser, createAdminSupabaseClient } from "@/lib/supabase/ad
 import { resolvePieceMedia } from "@/lib/content/piece-media";
 import { pieceFeed } from "@/lib/content/feed";
 import { toLinkedInText } from "@/lib/linkedin/post-text";
-import { isoWeekLabel, platformForPostType, toTaggedLinkedInText, utmContextFor } from "@/lib/linkedin/utm";
+import { campaignWeekFor, platformForPostType, toTaggedLinkedInText, utmContextFor } from "@/lib/linkedin/utm";
 import { toMetaCaption } from "@/lib/meta/direct-publish";
 import { toDirectSocialText } from "@/lib/publishing/direct-social";
 
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   const supabase = await createAdminSupabaseClient();
   const { data, error } = await supabase
     .from("content_pieces")
-    .select("id, title, content_type, post_type, approval_status, week_id, markdown_body, first_comment, cover_image_url, week:weeks(id, week_number, date_start, date_end, pillar, theme, title)")
+    .select("id, title, content_type, post_type, approval_status, week_id, markdown_body, first_comment, cover_image_url, scheduled_date, week:weeks(id, week_number, date_start, date_end, pillar, theme, title)")
     .eq("company_id", companyId)
     .eq("approval_status", "approved")
     .order("created_at", { ascending: false });
@@ -53,10 +53,14 @@ export async function GET(request: Request) {
   const assetGroups = new Map<string, NonNullable<typeof assets.data>>();
   for (const row of images.data || []) imageGroups.set(row.content_piece_id, [...(imageGroups.get(row.content_piece_id) || []), row]);
   for (const row of assets.data || []) assetGroups.set(row.content_piece_id, [...(assetGroups.get(row.content_piece_id) || []), row]);
-  return NextResponse.json({ data: (data || []).map(({ markdown_body, first_comment, cover_image_url, post_type, ...piece }) => ({
+  return NextResponse.json({ data: (data || []).map(({ markdown_body, first_comment, cover_image_url, post_type, scheduled_date, ...piece }) => {
+    // The tags the queued job will carry: the post's own feed and its scheduled week.
+    const utm = utmContextFor(piece.id, platformForPostType(post_type), campaignWeekFor(scheduled_date));
+    return {
     ...piece,
     feed: pieceFeed(post_type),
-    preview: { linkedin: toTaggedLinkedInText(markdown_body || "", utmContextFor(piece.id, platformForPostType(post_type), isoWeekLabel(new Date()))), meta: toMetaCaption(markdown_body || ""), social: toDirectSocialText(markdown_body || ""), firstComment: first_comment ? toTaggedLinkedInText(first_comment, utmContextFor(piece.id, platformForPostType(post_type), isoWeekLabel(new Date()))) : null },
+    preview: { linkedin: toTaggedLinkedInText(markdown_body || "", utm), meta: toMetaCaption(markdown_body || ""), social: toDirectSocialText(markdown_body || ""), firstComment: first_comment ? toTaggedLinkedInText(first_comment, utm) : null },
     media: resolvePieceMedia({ title: piece.title, cover_image_url }, imageGroups.get(piece.id) || [], assetGroups.get(piece.id) || []),
-  })) }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+    };
+  }) }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }

@@ -18,9 +18,12 @@ export interface UtmContext {
   medium: UtmMedium;
 }
 
-/** ISO week of a date as `YYYY-Www`, with the ISO year (week 1 holds the first Thursday). */
+const LONDON_DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** ISO week of a date as `YYYY-Www`, with the ISO year (week 1 holds the first Thursday). The calendar day is the one in London. */
 export function isoWeekLabel(date: Date): string {
-  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const parts = Object.fromEntries(LONDON_DAY.formatToParts(date).map((p) => [p.type, p.value]));
+  const d = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
   const day = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() + 4 - day);
   const yearStart = Date.UTC(d.getUTCFullYear(), 0, 1);
@@ -28,12 +31,20 @@ export function isoWeekLabel(date: Date): string {
   return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
 
+/** The campaign week for a piece: the week of its scheduled date (YYYY-MM-DD), else this week. */
+export function campaignWeekFor(scheduledDate: string | null | undefined, now: Date = new Date()): string {
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(scheduledDate || "");
+  const day = m ? new Date(`${m[1]}T12:00:00Z`) : null;
+  return isoWeekLabel(day && !Number.isNaN(day.getTime()) ? day : now);
+}
+
 export function utmMediumFor(platform: string): UtmMedium {
   return platform === "linkedin_company" ? "social-company" : "social-personal";
 }
 
 const WEBSITE_HOSTS = new Set(["agencymedicalmarketing.com", "www.agencymedicalmarketing.com"]);
-const URL_PATTERN = /https?:\/\/[^\s<>"']+/g;
+// A link ends at the first space, bracket, quote or non-ASCII character (curly quotes, ellipsis, dashes).
+const URL_PATTERN = /https?:\/\/[^\s<>"'\u0080-\uFFFF]+/g;
 const TRAILING = /[.,;:!?)\]]+$/;
 
 function tagOne(raw: string, ctx: UtmContext): string {
@@ -42,6 +53,9 @@ function tagOne(raw: string, ctx: UtmContext): string {
   let url: URL;
   try { url = new URL(link); } catch { return raw; }
   if (!WEBSITE_HOSTS.has(url.hostname.toLowerCase())) return raw;
+  // If the parser would rewrite the host or path as written (case, backslashes, dot segments), leave the link alone.
+  const written = link.match(/^https?:\/\/([^/?#]*)([^?#]*)/);
+  if (!written || written[1] !== url.host || (written[2] || "/") !== url.pathname) return raw;
   url.searchParams.set("utm_source", "linkedin");
   url.searchParams.set("utm_medium", ctx.medium);
   url.searchParams.set("utm_campaign", ctx.campaign);

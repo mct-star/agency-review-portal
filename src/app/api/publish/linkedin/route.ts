@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin, createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { escapeLittleText } from "@/lib/linkedin/post-text";
-import { isoWeekLabel, platformForPostType, toTaggedLinkedInText, utmContextFor } from "@/lib/linkedin/utm";
+import { campaignWeekFor, platformForPostType, toTaggedLinkedInText, utmContextFor } from "@/lib/linkedin/utm";
 import { resolvePieceMedia } from "@/lib/content/piece-media";
 import { defaultCarouselTitle, type LinkedInPublishPayload } from "@/lib/linkedin/publish-preview";
 
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   }
 
   // The exact text and media the preview showed.
-  const utm = utmContextFor(pieceId, platformForPostType(piece.post_type), isoWeekLabel(new Date()));
+  const utm = utmContextFor(pieceId, platformForPostType(piece.post_type), campaignWeekFor(piece.scheduled_date));
   const postText = toTaggedLinkedInText(piece.markdown_body || "", utm);
   const commentary = escapeLittleText(postText);
   const firstComment = piece.first_comment ? toTaggedLinkedInText(piece.first_comment, utm) : null;
